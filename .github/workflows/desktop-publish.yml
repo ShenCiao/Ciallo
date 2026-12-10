@@ -209,6 +209,15 @@ jobs:
           mkdir -p "$contents" packages
           mv build/publish "$contents/MacOS"
           for binary in "$contents/MacOS/Ciallo" "$contents/MacOS/libCialloPaint.dylib"; do lipo "$binary" -verify_arch arm64; done
+          # codesign treats regular files in MacOS as nested native code. Keep CLR
+          # assemblies/data in Resources; preserve apphost-relative lookup paths.
+          mkdir -p "$contents/Resources"
+          for entry in "$contents/MacOS"/*; do
+            if [[ -f "$entry" && "$(file -b "$entry")" == *Mach-O* ]]; then continue; fi
+            name="${entry##*/}"
+            mv "$entry" "$contents/Resources/$name"
+            ln -s "../Resources/$name" "$entry"
+          done
           cp .github/packaging/Info.plist "$contents/Info.plist"
           for key in CFBundleVersion CFBundleShortVersionString; do plutil -replace "$key" -string "$VERSION" "$contents/Info.plist"; done
       - name: Import signing certificate

@@ -20,7 +20,7 @@ jobs:
         include:
           - { os: windows-2022, rid: win-x64, args: '-A x64' }
           - { os: ubuntu-22.04, rid: linux-x64, args: '' }
-          - { os: macos-15, rid: osx-arm64, args: '-DCMAKE_OSX_ARCHITECTURES=arm64' }
+          - { os: macos-26, rid: osx-arm64, args: '-DCMAKE_OSX_ARCHITECTURES=arm64' }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -41,6 +41,8 @@ jobs:
           if-no-files-found: error
   pack:
     needs: build
+    outputs:
+      version: ${{ steps.pack.outputs.version }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -52,7 +54,13 @@ jobs:
           path: stage
       - name: Pack the three tested binaries
         shell: pwsh
-        run: ./Ciallo/Geometry/Native/pack/Pack.ps1 -Stage stage -Output feed
+        id: pack
+        run: |
+          $pack = 'Ciallo/Geometry/Native/pack'
+          & "./$pack/Pack.ps1" -Stage stage -Output feed
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $version = ([xml](Get-Content "$pack/Geometry.nuspec" -Raw)).package.metadata.version
+          "version=$version" >> $env:GITHUB_OUTPUT
       - uses: actions/upload-artifact@v4
         with:
           name: native-package-candidate
@@ -60,27 +68,6 @@ jobs:
           if-no-files-found: error
   consume:
     needs: pack
-    strategy:
-      matrix:
-        include:
-          - { os: windows-2022, rid: win-x64 }
-          - { os: ubuntu-22.04, rid: linux-x64 }
-          - { os: macos-15, rid: osx-arm64 }
-    runs-on: ${{ matrix.os }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
-        with:
-          global-json-file: Ciallo/global.json
-      - uses: actions/download-artifact@v4
-        with:
-          name: native-package-candidate
-          path: feed
-      - name: Restore only from the candidate feed, then run without a native build
-        shell: pwsh
-        run: |
-          $proj = 'Ciallo/Geometry/Native/pack/smoke/Smoke.csproj'
-          '<configuration><packageSources><clear/><add key="candidate" value="."/></packageSources></configuration>' | Set-Content feed/NuGet.Config
-          dotnet restore $proj --configfile feed/NuGet.Config --packages "$pwd/packages"
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          dotnet run --project $proj -c Release --no-restore
+    uses: ./.github/workflows/geometry-runtime.yml
+    with:
+      candidate_version: ${{ needs.pack.outputs.version }}

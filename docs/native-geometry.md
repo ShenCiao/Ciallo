@@ -12,10 +12,10 @@
 pwsh -File Geometry/Native/Build.ps1
 ```
 
-脚本构建 Release 动态库，运行 CTest，再通过 C# 测试**刚构建的库**，不修改 NuGet 缓存或仓库的包。首次配置会校验并缓存锁定的 CGAL 和 Boost 头文件；用 `-HeaderCache` 指定共享缓存，或在内存紧张的机器上用 `-Jobs 1`。
+脚本构建 Release 动态库，运行 CTest，不修改 NuGet 缓存或仓库的包。首次配置会校验并缓存锁定的 CGAL 和 Boost 头文件；用 `-HeaderCache` 指定共享缓存，或在内存紧张的机器上用 `-Jobs 1`。
 
 ## 更新预编译包
 
-1. 为新内容分配新包版本，同时更新 `Geometry.nuspec`、`Smoke.csproj` 和应用的 `PackageReference`；不要替换同版本的包。
-2. **Native geometry** 在三个原生 runner 上构建，先运行 CTest，再合并为 `native-package-candidate`；三个 `consume` 作业从该候选包分别还原并运行 C# 几何测试。
+1. 为新内容分配新包版本，同时更新 `Geometry.nuspec`；推广该包时才更新应用的 `CialloGeometryVersion` 默认值；不要替换同版本的包。
+2. **Native geometry** 在三个原生 runner 上构建，先运行 CTest，再合并为 `native-package-candidate`；三个 `consume` 作业从本次运行的候选包还原指定版本，通过正式应用程序集运行 `Ciallo.Tests` 的 `NativeGeometryTests`。
 3. 测试通过后，把候选 `.nupkg` 放入 `packages/`，和源代码及引用版本一起提交。**Geometry package runtime** 另外校验实际提交的 LFS 包，全程不编译 C++。这两个工作流都不发布到远程包服务器。

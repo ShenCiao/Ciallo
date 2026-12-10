@@ -4,6 +4,7 @@
     <TargetFramework>net11.0</TargetFramework>
     <RootNamespace>Ciallo</RootNamespace>
     <AssemblyName>Ciallo</AssemblyName>
+    <CialloGeometryVersion Condition="'$(CialloGeometryVersion)' == ''">0.3.0-preview.2</CialloGeometryVersion>
     <Version>0.0.5</Version>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <ApplicationIcon>Icon/ciallo.ico</ApplicationIcon>
@@ -27,7 +28,7 @@
     <PackageReference Include="Serilog.Sinks.File" Version="7.0.0" />
     <PackageReference Include="Serilog.Formatting.Compact" Version="3.0.0" />
     <PackageReference Include="Clipper2" Version="2.0.0" />
-    <PackageReference Include="Ciallo.Geometry.Native" Version="[0.3.0-preview.2]" />
+    <PackageReference Include="Ciallo.Geometry.Native" Version="[$(CialloGeometryVersion)]" />
     <PackageReference Include="Svg.Controls.Avalonia" Version="12.0.0.17" />
     <PackageReference Include="ScottPlot.Avalonia" Version="5.1.59" />
     <PackageReference Include="Dock.Avalonia" Version="12.1.5" />

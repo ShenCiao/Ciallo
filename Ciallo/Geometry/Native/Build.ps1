@@ -1,4 +1,4 @@
-# Build and exercise the working C++ source without modifying the package or the NuGet cache.
+# Build and test the native sources; package integration is tested by Ciallo.Tests.
 [CmdletBinding()]
 param([string]$HeaderCache, [int]$Jobs = 2)
 $ErrorActionPreference = 'Stop'
@@ -28,6 +28,3 @@ try {
     & $cmake --install $build --config Release --prefix "$build/install"
     if ($LASTEXITCODE) { throw 'Native install failed.' }
 } finally { $env:PATH = $previousPath }
-$name = if ($IsWindows) { 'CialloGeometry.dll' } elseif ($IsMacOS) { 'libCialloGeometry.dylib' } else { 'libCialloGeometry.so' }
-dotnet run --project "$PSScriptRoot/pack/smoke/Smoke.csproj" -c Release --artifacts-path "$build/smoke" "--property:GeometryDevLibrary=$build/install/native/$name"
-exit $LASTEXITCODE

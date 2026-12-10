@@ -1,0 +1,15 @@
+# CGAL needs only headers. Resolve the exact tree unpacked by dependencies.cmake,
+# not an installed Boost binary distribution or CMake's deprecated FindBoost module.
+set(Boost_INCLUDE_DIRS "${boost_headers_SOURCE_DIR}")
+file(STRINGS "${Boost_INCLUDE_DIRS}/boost/version.hpp" _boost_version_line REGEX "^#define BOOST_VERSION [0-9]+$")
+string(REGEX MATCH "[0-9]+$" _boost_version_number "${_boost_version_line}")
+math(EXPR _boost_major "${_boost_version_number} / 100000")
+math(EXPR _boost_minor "${_boost_version_number} / 100 % 1000")
+math(EXPR _boost_patch "${_boost_version_number} % 100")
+set(Boost_VERSION "${_boost_major}.${_boost_minor}.${_boost_patch}")
+include(FindPackageHandleStandardArgs)
+find_package_handle_standard_args(Boost REQUIRED_VARS Boost_INCLUDE_DIRS VERSION_VAR Boost_VERSION HANDLE_COMPONENTS)
+if(Boost_FOUND AND NOT TARGET Boost::boost)
+  add_library(Boost::boost INTERFACE IMPORTED)
+  set_target_properties(Boost::boost PROPERTIES INTERFACE_INCLUDE_DIRECTORIES "${Boost_INCLUDE_DIRS}")
+endif()

@@ -1,31 +1,53 @@
 name: Geometry package runtime
 on:
   pull_request:
-    paths: ['Ciallo/packages/*.nupkg', 'Ciallo/Geometry/StrokeArrangement*.cs', 'Ciallo/Geometry/PolygonMesh.cs', 'Ciallo/Geometry/Triangulation/**', 'Ciallo/Geometry/Native/pack/smoke/**', '.github/workflows/geometry-runtime.yml']
+    paths: &package_paths
+      - 'Ciallo/packages/Ciallo.Geometry.Native.*.nupkg'
+      - 'Ciallo/Geometry/StrokeArrangement*.cs'
+      - 'Ciallo/Geometry/PolygonMesh.cs'
+      - 'Ciallo/Geometry/Triangulation/**'
+      - 'Ciallo/Tests/Geometry/NativeGeometryTests.cs'
+      - '.github/workflows/geometry-runtime.yml'
   push:
-    paths: ['Ciallo/packages/*.nupkg', 'Ciallo/Geometry/StrokeArrangement*.cs', 'Ciallo/Geometry/PolygonMesh.cs', 'Ciallo/Geometry/Triangulation/**', 'Ciallo/Geometry/Native/pack/smoke/**', '.github/workflows/geometry-runtime.yml']
+    paths: *package_paths
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      candidate_version:
+        description: Test this version from this run's native-package-candidate artifact.
+        type: string
+        required: true
 permissions:
   contents: read
 jobs:
-  smoke:
-    runs-on: ${{ matrix.os }}
+  test:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2022, ubuntu-22.04, macos-15]
+        os: [windows-2022, ubuntu-22.04, macos-26]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
         with:
           lfs: true
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v5
         with:
           global-json-file: Ciallo/global.json
-      - name: Test the checked-in package (no CMake)
+      - name: Download the candidate from this run
+        if: inputs.candidate_version != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: native-package-candidate
+          path: ${{ runner.temp }}/geometry-candidate
+      - name: Use the exact candidate, even if the checkout already contains this version
+        if: inputs.candidate_version != ''
         shell: pwsh
-        run: |
-          $proj = 'Ciallo/Geometry/Native/pack/smoke/Smoke.csproj'
-          '<configuration><packageSources><clear/><add key="local" value="."/></packageSources></configuration>' | Set-Content Ciallo/packages/NuGet.Config
-          dotnet restore $proj --configfile Ciallo/packages/NuGet.Config --packages "$env:RUNNER_TEMP/geometry-consumer"
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          dotnet run --project $proj -c Release --no-restore
+        env:
+          VERSION: ${{ inputs.candidate_version }}
+        run: Copy-Item -LiteralPath "$env:RUNNER_TEMP/geometry-candidate/Ciallo.Geometry.Native.$env:VERSION.nupkg" -Destination Ciallo/packages -Force
+      - name: Exercise the geometry package through the application assembly
+        working-directory: Ciallo
+        env:
+          NUGET_PACKAGES: ${{ runner.temp }}/geometry-test-packages
+          CialloGeometryVersion: ${{ inputs.candidate_version }}
+        run: dotnet test Tests/Ciallo.Tests.csproj -c Release --filter FullyQualifiedName~Ciallo.Tests.NativeGeometryTests -- RunConfiguration.TreatNoTestsAsError=true

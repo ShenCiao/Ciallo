@@ -175,7 +175,8 @@ jobs:
         include:
           - { name: Windows, runner: windows-2022, rid: win-x64 }
           - { name: Linux, runner: ubuntu-24.04, rid: linux-x64 }
-          - { name: macOS, runner: macos-15, rid: osx-arm64 }
+          # The .NET publish RID and Metal clang -arch both target Apple Silicon.
+          - { name: macOS, runner: macos-26-intel, rid: osx-arm64 }
     steps:
       - uses: actions/checkout@v5
         with:
@@ -207,7 +208,7 @@ jobs:
           contents=build/macos/Ciallo.app/Contents
           mkdir -p "$contents" packages
           mv build/publish "$contents/MacOS"
-          test -x "$contents/MacOS/Ciallo"
+          for binary in "$contents/MacOS/Ciallo" "$contents/MacOS/libCialloPaint.dylib"; do lipo "$binary" -verify_arch arm64; done
           cp .github/packaging/Info.plist "$contents/Info.plist"
           for key in CFBundleVersion CFBundleShortVersionString; do plutil -replace "$key" -string "$VERSION" "$contents/Info.plist"; done
       - name: Import signing certificate

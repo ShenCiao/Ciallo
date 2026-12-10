@@ -1,7 +1,7 @@
 ## Trust Principles
 
-- Follow the "Let It Crash" philosophy. Trust internal application state and upstream context.
-- Limit null checks and try-catch blocks to unpredictable external boundaries such as user input, disk IO, and network requests.
+- Follow the "Let It Crash" philosophy. Trust internal application state and upstream context. Especially the frent EC data. You must assume everything there is correct with zero defensive.
+- Only null checks and try-catch blocks to unpredictable external boundaries such as user input, disk IO, and network requests.
 - Encourage removing lagacy code aggressively.
 
 ## Technical Judgment
@@ -9,13 +9,20 @@
 - Do not agree merely to be polite. Flag flawed logic, code, security, or architecture directly as user propose. Then reject and stop requested work.
 - When evaluating a proposal, compare it with the current approach and explain which is better and why.
 
+## Responsive UI layout
+
+- Let layout containers position controls and measure their content. Do not position ordinary interface elements with screen coordinates, per-label offsets or transforms. Do not assign absolute widths or heights to ordinary controls or rows, directly or through a style constant.
+- Let text, the theme and available space determine size. Use shared columns or rows for alignment, and let the parent own spacing between siblings. Use shared theme metrics for typography, padding, gaps and minimum interaction targets. Keep a graphic's painted size separate from its hit area.
+- Design for translated labels, different font metrics, UI scaling and narrow panels. Wrap, reflow or scroll instead of clipping content or adjusting one translation by a few pixels. Collapsing a section must release its space; an action in its header must not narrow its body.
+- Coordinates belong inside intrinsically spatial content (such as a canvas, gradient or icon), relative to its allocated bounds, not in the layout of neighbouring controls. Anchor popups to their owners and constrain them to the available work area.
+- Verify both normal and constrained sizes, including expanded states. Check the relationships users see and interact with (aligned edges, readable input, reachable actions), not a particular pixel count.
+
 ## Documentation
 
-- Write current-state guidance covering supported behavior, required configuration, constraints, and operational workflows. Do not cover rejected alternatives or abandoned designs.
-- Keep one authoritative document for each topic. Put implementation history, rejected alternatives, and abandoned designs only in ADRs or explicit history records.
+- Only write current-state guidance covering supported behavior, required configuration, constraints, and operational workflows. Do not cover rejected alternatives or abandoned designs.
+- Keep one authoritative document for each topic. Do not write implementation history, rejected alternatives, and abandoned designs unless explicitly requested.
 - Do not record common sense in paint software unless we are violating it.
 - Do not record things that can be easily infered from code.
-- Treat ADRs as architectural context and `docs/helper` PRDs or notes as product intent; verify implementation before presenting them as supported behavior.
 
 ## Tests
 

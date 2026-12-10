@@ -78,7 +78,6 @@ The name "Ciallo" is a combination of the Italian "Ciao" and English "Hello", an
 - [DuckDB.NET.Data.Full](https://www.nuget.org/packages/DuckDB.NET.Data.Full): `.ciallo` project file persistence.
 - [MessagePack](https://github.com/MessagePack-CSharp/MessagePack-CSharp): Binary serialization.
 - [Newtonsoft.Json](https://www.newtonsoft.com/json): JSON serialization.
-- [GodotSharp.SourceGenerators](https://github.com/Cat-Lips/GodotSharp.SourceGenerators): Godot auxiliary.
 - [Stateless](https://github.com/dotnet-state-machine/stateless): Managing complex interactive states (tool system).
 - ~~Godot~~: Removed since v0.0.5.
 
@@ -126,8 +125,7 @@ SIGGRAPH 2023 Talk
 
 ## Build Guide
 
-See the [Contributing Guide](.github/CONTRIBUTING.md#how-to-build) to prepare the
-custom Godot editor with `./engine.sh setup` and build Ciallo.
+See the [Contributing Guide](.github/CONTRIBUTING.md#how-to-build) to build the Avalonia desktop app.
 
 ## Tech FAQ
 

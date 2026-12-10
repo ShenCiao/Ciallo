@@ -1,0 +1,11 @@
+--- a/src/Avalonia.Vulkan/VulkanContext.cs
++++ b/src/Avalonia.Vulkan/VulkanContext.cs
+@@ -63,6 +63,8 @@
+     {
+         foreach (var surf in surfaces)
+         {
++            if (surf is IVulkanFrameSink sink)
++                return new VulkanFrameSinkTarget(this, sink);
+             IVulkanKhrSurfacePlatformSurface khrSurface;
+             if (surf is IVulkanKhrSurfacePlatformSurface khr)
+                 khrSurface = khr;

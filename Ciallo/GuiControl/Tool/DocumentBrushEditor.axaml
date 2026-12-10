@@ -1,0 +1,80 @@
+<ContentControl xmlns="https://github.com/avaloniaui"
+                xmlns:loc="using:Ciallo.Localization" xmlns:cmd="using:Ciallo.Command"
+                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                xmlns:d="using:Ciallo.Data" xmlns:local="using:Ciallo.GuiControl" xmlns:w="using:Ciallo.Widget"
+                x:Class="Ciallo.GuiControl.DocumentBrushEditor" HorizontalContentAlignment="Stretch">
+  <ContentControl.DataTemplates>
+    <DataTemplate DataType="local:DocumentBrushOptions">
+      <StackPanel Classes="properties" EditScope.History="{Binding History}">
+        <TextBlock Text="{Binding Title}" FontWeight="SemiBold"/>
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource UI.ItemSpacing}">
+          <StackPanel Classes="brushActions" VerticalAlignment="Top" Spacing="{DynamicResource UI.ItemSpacing}">
+            <Panel>
+              <Button Classes="iconOnly" ContentTemplate="{StaticResource BrushAddIcon}" Content="{loc:Tr Manage brushes}" IsVisible="{Binding Stroke}" Click="OpenLibrary"/>
+              <Button Classes="iconOnly" ContentTemplate="{StaticResource BrushAddIcon}" Content="{loc:Tr New fill brush}" IsVisible="{Binding !Stroke}" Click="NewFillBrush"/>
+            </Panel>
+            <StackPanel Spacing="{DynamicResource UI.ItemSpacing}" IsEnabled="{Binding Selected, Converter={x:Static ObjectConverters.IsNotNull}}">
+              <Button Classes="iconOnly" ContentTemplate="{StaticResource BrushDuplicateIcon}" Content="{loc:Tr Duplicate}" Click="CopyBrush"/>
+              <Button Classes="iconOnly" ContentTemplate="{StaticResource BrushDeleteIcon}" Content="{loc:Tr Delete}" Click="DeleteBrush"/>
+              <Button Classes="iconOnly" ContentTemplate="{StaticResource BrushSettingsIcon}" Content="{loc:Tr Document brush settings}" IsVisible="{Binding Stroke}" Click="EditBrush"/>
+            </StackPanel>
+          </StackPanel>
+          <local:BrushGridList Grid.Column="1" MaxHeight="200" VerticalAlignment="Top" Initialized="PaletteInitialized"
+                               ItemsSource="{Binding Choices}" SelectedItem="{Binding Selected, Mode=TwoWay}"/>
+        </Grid>
+        <w:PropertyRow Header="{loc:Tr Brush radius}" IsVisible="{Binding Stroke}">
+          <Panel>
+            <w:NumberSlider Classes="brushRadius" IsVisible="{Binding BrushWithRadius, Converter={x:Static ObjectConverters.IsNull}}"
+                            Value="{Undoable {Binding Brushes.CurrentStrokeRadius}, Label='Set document brush radius'}"/>
+            <ContentControl Content="{Binding BrushWithRadius}" HorizontalContentAlignment="Stretch"
+                            IsVisible="{Binding BrushWithRadius, Converter={x:Static ObjectConverters.IsNotNull}}">
+              <ContentControl.ContentTemplate>
+                <DataTemplate DataType="d:StrokeBrushSetting">
+                  <w:NumberSlider Classes="brushRadius" Value="{Undoable {Binding IndependentRadius}, Part={x:Static local:BrushParts.EnabledRadius}, Label='Set independent brush radius'}"/>
+                </DataTemplate>
+              </ContentControl.ContentTemplate>
+            </ContentControl>
+          </Panel>
+        </w:PropertyRow>
+        <ContentControl x:Name="FillFieldsHost" Content="{Binding FillBrush}" HorizontalContentAlignment="Stretch"
+                        IsVisible="{Binding FillBrush, Converter={x:Static ObjectConverters.IsNotNull}}">
+          <ContentControl.DataTemplates>
+            <DataTemplate DataType="d:FillBrushSetting">
+              <StackPanel Classes="properties">
+                <w:PropertyRow Header="{loc:Tr Name}">
+                  <TextBox Text="{Undoable {Binding Name}, Label='Rename fill brush'}"/>
+                </w:PropertyRow>
+                <w:PropertyRow HorizontalContentAlignment="Left">
+                  <w:PropertyRow.Header>
+                    <CheckBox x:Name="UseFillRgb" Content="{loc:Tr Independent color}"
+                              IsChecked="{Undoable {Binding ActiveBrushFlags}, Part={local:BrushFlag {x:Static d:FillBrushFlags.UseShapeRgb}, Inverted=True},
+                                                   Policy={x:Static cmd:CommitPolicy.Separate}, Label='Set fill color source'}"/>
+                  </w:PropertyRow.Header>
+                  <w:ColorPickerButton EditAlpha="False" Deferred="True" PaletteDocument="{Binding #FillFieldsHost.((local:DocumentBrushOptions)DataContext).Document}"
+                                       Color="{Undoable {Binding FillColor}, Part={x:Static local:BrushParts.Rgb}, Label='Set fill brush color'}"/>
+                </w:PropertyRow>
+                <w:PropertyRow>
+                  <w:PropertyRow.Header>
+                    <CheckBox x:Name="UseFillAlpha" Content="{loc:Tr Independent opacity}"
+                              IsChecked="{Undoable {Binding ActiveBrushFlags}, Part={local:BrushFlag {x:Static d:FillBrushFlags.UseShapeAlpha}, Inverted=True},
+                                                   Policy={x:Static cmd:CommitPolicy.Separate}, Label='Set fill color source'}"/>
+                  </w:PropertyRow.Header>
+                  <w:NumberSlider Classes="brushAlpha"
+                                  Value="{Undoable {Binding FillColor}, Part={x:Static local:BrushParts.Alpha}, Label='Set fill brush opacity'}"/>
+                </w:PropertyRow>
+              </StackPanel>
+            </DataTemplate>
+          </ContentControl.DataTemplates>
+        </ContentControl>
+        <w:PropertyRow HorizontalContentAlignment="Left" Header="{loc:Tr Color}" IsVisible="{Binding Stroke}">
+          <Panel>
+            <w:ColorPickerButton IsVisible="{Binding WholeColor, Converter={x:Static ObjectConverters.IsNotNull}}" Deferred="True" PaletteDocument="{Binding Document}"
+                                 Color="{Undoable {Binding WholeColor}, Label='Set brush color'}"/>
+            <w:ColorPickerButton IsVisible="{Binding WholeColor, Converter={x:Static ObjectConverters.IsNull}}" Deferred="True" PaletteDocument="{Binding Document}"
+                                 Color="{Binding MixedColor, Mode=TwoWay}"/>
+          </Panel>
+        </w:PropertyRow>
+      </StackPanel>
+    </DataTemplate>
+  </ContentControl.DataTemplates>
+</ContentControl>

@@ -1,0 +1,18 @@
+<StackPanel xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+            xmlns:w="using:Ciallo.Widget" xmlns:d="using:Ciallo.Data" xmlns:loc="using:Ciallo.Localization"
+            x:Class="Ciallo.GuiControl.BrushDashFields" x:DataType="d:StrokeBrushSetting" Classes="properties">
+  <Design.Width>500</Design.Width>
+  <Design.DataContext><d:StrokeBrushSetting/></Design.DataContext>
+  <w:PropertyRow Header="{loc:Tr Dash length}">
+    <w:NumberSlider FormatString="G7" Minimum="0" Maximum="32" InputMaximum="10000" Increment="0.1"
+                    Value="{Undoable {Binding DashLength}, Label='Dash length'}"/>
+  </w:PropertyRow>
+  <w:PropertyRow Header="{loc:Tr Gap length}">
+    <w:NumberSlider FormatString="G7" Minimum="0" Maximum="32" InputMaximum="10000" Increment="0.1"
+                    Value="{Undoable {Binding GapLength}, Label='Gap length'}"/>
+  </w:PropertyRow>
+  <w:PropertyRow Header="{loc:Tr Dash speed}">
+    <w:NumberSlider FormatString="G7" Minimum="-32" Maximum="32" InputMinimum="-1000" InputMaximum="1000" Increment="0.1"
+                    Value="{Undoable {Binding DashForwardSpeed}, Label='Dash speed'}"/>
+  </w:PropertyRow>
+</StackPanel>

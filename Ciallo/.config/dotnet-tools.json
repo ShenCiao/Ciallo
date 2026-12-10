@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "isRoot": true,
+  "tools": {
+    "zafiro.avalonia.mcp.tool": {
+      "version": "0.1.23",
+      "commands": ["zafiro-avalonia-mcp"]
+    }
+  }
+}

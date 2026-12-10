@@ -1,0 +1,73 @@
+<DataTemplate xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+              xmlns:local="using:Ciallo.GuiControl" xmlns:t="using:Ciallo.Tool" xmlns:loc="using:Ciallo.Localization" xmlns:w="using:Ciallo.Widget" DataType="t:PolylineSelectTool">
+  <Design.PreviewWith>
+    <ContentControl HorizontalContentAlignment="Stretch" Design.Width="310" Content="{x:Static local:PreviewSamples.SelectionTool}"/>
+  </Design.PreviewWith>
+  <StackPanel Classes="properties">
+    <TextBlock Text="{loc:Tr SelectionHint}" TextWrapping="Wrap" IsVisible="{Binding !HasSelection}"/>
+    <WrapPanel Classes="actions"><Button Content="{loc:Tr SelectAll}" Command="{Binding SelectAll}"/><Button Content="{loc:Tr DeselectShapes}" Command="{Binding Deselect}"/></WrapPanel>
+    <w:PropertyRow Header="{loc:Tr SelectionHitArea}">
+      <ComboBox SelectedValue="{Binding PickByPath.Value, Mode=TwoWay}" SelectedValueBinding="{Binding Tag, DataType={x:Type ComboBoxItem}}">
+        <ComboBoxItem Content="{loc:Tr ShapeCoverage}"><ComboBoxItem.Tag><x:Boolean>False</x:Boolean></ComboBoxItem.Tag></ComboBoxItem>
+        <ComboBoxItem Content="{loc:Tr ShapePath}"><ComboBoxItem.Tag><x:Boolean>True</x:Boolean></ComboBoxItem.Tag></ComboBoxItem>
+      </ComboBox>
+    </w:PropertyRow>
+    <w:PropertyRow IsVisible="{Binding PickByPath.Value}" Header="{loc:Tr ShapePathRadius}">
+      <w:NumberSlider Minimum="0" Maximum="32" Increment="0.5" AllowAboveMaximum="True" Value="{Binding PathRadiusPixels.Value, Mode=TwoWay}"/>
+    </w:PropertyRow>
+    <w:PropertyRow Header="{loc:Tr ShapeEditMode}">
+      <ComboBox SelectedValue="{Binding Mode.Value, Mode=TwoWay}" SelectedValueBinding="{Binding Tag, DataType={x:Type ComboBoxItem}}">
+        <ComboBoxItem Tag="{x:Static t:SelectMode.RectTransform}" Content="{loc:Tr RectTransform}"/>
+        <ComboBoxItem Tag="{x:Static t:SelectMode.BezierDeform}" Content="{loc:Tr BezierDeform}" ToolTip.Tip="{loc:Tr Bezier Deform Tooltip}"/>
+      </ComboBox>
+    </w:PropertyRow>
+    <StackPanel Classes="properties" IsVisible="{Binding HasSelection}">
+      <w:PropertyRow HorizontalContentAlignment="Left" Header="{loc:Tr Color}" Description="{loc:Tr Selected Color Tooltip}">
+        <w:ColorPickerButton Color="{Binding SelectedColor,Mode=OneWay}" ApplyColor="{Binding ApplySelectedColor}"/>
+      </w:PropertyRow>
+      <TextBlock Text="{loc:Tr MixedShapeColors}" IsVisible="{Binding MixedColors}"/>
+      <WrapPanel Classes="actions"><Button Content="{loc:Tr SendToBack}" Command="{Binding SendToBack}"/><Button Content="{loc:Tr BringToFront}" Command="{Binding BringToFront}"/></WrapPanel>
+      <Button Content="{loc:Tr ConvertToStrokes}" IsEnabled="{Binding CanConvertToStroke}" Command="{Binding ConvertToStrokes}" ToolTip.Tip="{loc:Tr Convert To Strokes Tooltip}"/>
+      <Button Content="{loc:Tr ConvertToFills}" IsEnabled="{Binding CanConvertToFill}" Command="{Binding ConvertToFill}" ToolTip.Tip="{loc:Tr Convert To Filled Polygons Tooltip}"/>
+      <WrapPanel Classes="actions" IsVisible="{Binding CanCombine}"><Button Content="{loc:Tr PolygonUnion}" Command="{Binding Union}" ToolTip.Tip="{loc:Tr Combine Selected Polygons Tooltip}"/><Button Content="{loc:Tr PolygonSubtract}" Command="{Binding Subtract}" ToolTip.Tip="{loc:Tr Subtract Selected Polygons Tooltip}"/>
+        <Button Content="{loc:Tr PolygonIntersect}" Command="{Binding Intersect}"/><Button Content="{loc:Tr PolygonExclude}" Command="{Binding Exclude}"/></WrapPanel>
+    </StackPanel>
+    <StackPanel Classes="properties" IsVisible="{Binding OnlyStrokes}">
+      <w:PropertyRow Header="{loc:Tr RadiusMultiplier}" Description="{loc:Tr Stroke Radius Multiplier Tooltip}">
+        <w:NumberSlider Minimum="0.25" Maximum="4" IsExponential="True" Increment="0.01" AllowAboveMaximum="True" Unit="×" Value="{Binding StrokeRadiusMultiplier.Value, Mode=TwoWay}"/>
+      </w:PropertyRow>
+      <Button Content="{loc:Tr ApplyStrokeRadii}" Command="{Binding MultiplyRadii}"/></StackPanel>
+    <StackPanel Classes="properties" IsVisible="{Binding HasPaths}">
+      <w:PropertyRow Header="{loc:Tr SimplificationTolerance}" Description="{loc:Tr Simplification Tolerance Tooltip}">
+        <w:NumberSlider Minimum="0.001" Maximum="2" IsExponential="True" Increment="0.001" AllowAboveMaximum="True" Value="{Binding SimplificationTolerance.Value, Mode=TwoWay}"/>
+      </w:PropertyRow>
+      <WrapPanel Classes="actions"><Button Content="{loc:Tr SimplifyPath}" Command="{Binding Simplify}"/><Button Content="{loc:Tr SmoothPath}" Command="{Binding Smooth}"/>
+        <Button Content="{loc:Tr CurvedSubdivide}" Command="{Binding CurveSubdivide}"/><Button Content="{loc:Tr LinearSubdivide}" Command="{Binding LinearSubdivide}"/></WrapPanel></StackPanel>
+    <StackPanel Classes="properties" IsVisible="{Binding HasUsedStrokeBrushes}">
+      <TextBlock Text="{loc:Tr StrokeBrushList}" FontWeight="SemiBold"/>
+      <ItemsControl ItemsSource="{Binding UsedStrokeBrushes}">
+        <ItemsControl.ItemsPanel><ItemsPanelTemplate><local:BrushGridPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate><DataTemplate x:DataType="t:UsedSelectionBrush">
+            <ToggleButton HorizontalAlignment="Stretch" VerticalAlignment="Stretch" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Padding="{DynamicResource UI.Inset}" IsChecked="{Binding Selected,Mode=OneWay}" Command="{Binding Toggle}" ToolTip.Tip="{loc:Tr ToggleMatchingStrokes}"><local:BrushTile DataContext="{Binding Preview}"/></ToggleButton>
+          </DataTemplate></ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <StackPanel Classes="properties" IsVisible="{Binding HasSelection}">
+        <ComboBox x:Name="NewStroke" ItemsSource="{Binding StrokeBrushes}" PlaceholderText="{loc:Tr ReplacementBrush}"><ComboBox.ItemTemplate><DataTemplate x:DataType="t:SelectionBrush"><local:BrushTile DataContext="{Binding Preview}"/></DataTemplate></ComboBox.ItemTemplate></ComboBox>
+        <Button Content="{loc:Tr ChangeStrokeBrush}" IsEnabled="{Binding #NewStroke.SelectedItem, Converter={x:Static ObjectConverters.IsNotNull}}" Command="{Binding AssignStrokeBrush}" CommandParameter="{Binding #NewStroke.SelectedItem}"/>
+      </StackPanel>
+    </StackPanel>
+    <StackPanel Classes="properties" IsVisible="{Binding HasUsedFillBrushes}">
+      <TextBlock Text="{loc:Tr FillBrushList}" FontWeight="SemiBold"/>
+      <ItemsControl ItemsSource="{Binding UsedFillBrushes}">
+        <ItemsControl.ItemsPanel><ItemsPanelTemplate><local:BrushGridPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate><DataTemplate x:DataType="t:UsedSelectionBrush">
+            <ToggleButton HorizontalAlignment="Stretch" VerticalAlignment="Stretch" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Padding="{DynamicResource UI.Inset}" IsChecked="{Binding Selected,Mode=OneWay}" Command="{Binding Toggle}" ToolTip.Tip="{loc:Tr ToggleMatchingFills}"><local:BrushTile DataContext="{Binding Preview}"/></ToggleButton>
+          </DataTemplate></ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <StackPanel Classes="properties" IsVisible="{Binding HasSelection}">
+        <ComboBox x:Name="NewFill" ItemsSource="{Binding FillBrushes}" PlaceholderText="{loc:Tr ReplacementBrush}"><ComboBox.ItemTemplate><DataTemplate x:DataType="t:SelectionBrush"><local:BrushTile DataContext="{Binding Preview}"/></DataTemplate></ComboBox.ItemTemplate></ComboBox>
+        <Button Content="{loc:Tr ChangeFillBrush}" IsEnabled="{Binding #NewFill.SelectedItem, Converter={x:Static ObjectConverters.IsNotNull}}" Command="{Binding AssignFillBrush}" CommandParameter="{Binding #NewFill.SelectedItem}"/>
+      </StackPanel>
+    </StackPanel>
+  </StackPanel>
+</DataTemplate>

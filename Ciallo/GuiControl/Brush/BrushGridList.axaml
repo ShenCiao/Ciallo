@@ -1,0 +1,29 @@
+<ListBox xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+         xmlns:local="using:Ciallo.GuiControl" xmlns:w="using:Ciallo.Widget"
+         x:Class="Ciallo.GuiControl.BrushGridList" Design.Width="320" Design.Height="200"
+         ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Visible">
+  <AdornerLayer.Adorner>
+    <Canvas x:Name="DropHint" IsHitTestVisible="False" IsVisible="False" ClipToBounds="True">
+      <Border x:Name="DropMark" BorderBrush="{DynamicResource UI.HighlightBrush}"/>
+      <Border x:Name="DragCaption" Background="{DynamicResource UI.SurfaceBrush}" Padding="{DynamicResource UI.CompactPadding}"
+              CornerRadius="{DynamicResource ControlCornerRadius}">
+        <TextBlock x:Name="DragText" Foreground="{DynamicResource UI.HighlightBrush}" TextTrimming="CharacterEllipsis"/>
+      </Border>
+    </Canvas>
+  </AdornerLayer.Adorner>
+  <ListBox.ItemsPanel>
+    <ItemsPanelTemplate><local:BrushGridPanel/></ItemsPanelTemplate>
+  </ListBox.ItemsPanel>
+  <ListBox.ItemTemplate>
+    <DataTemplate x:DataType="local:BrushChoice"><local:BrushTile/></DataTemplate>
+  </ListBox.ItemTemplate>
+  <ListBox.Styles>
+    <Style Selector="ListBoxItem" x:DataType="local:BrushChoice">
+      <Setter Property="ToolTip.Tip" Value="{Binding Name.Value}"/>
+      <Setter Property="Padding" Value="{DynamicResource UI.Inset}"/>
+      <Setter Property="Margin" Value="0"/>
+      <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+      <Setter Property="VerticalContentAlignment" Value="Stretch"/>
+    </Style>
+  </ListBox.Styles>
+</ListBox>

@@ -1,48 +1,36 @@
-using System;
+using System.Numerics;
 using System.Runtime.Serialization;
-using Godot;
 using R3;
 
 namespace Ciallo.Data;
 
 [DataContract, ToSerialize]
-public class FillBrushSetting
+public sealed partial class FillBrushSetting
 {
-    [DataMember, ProjectField]
-    public ReactiveProperty<string> Name = new("");
+    [DataMember] public BindableReactiveProperty<string> Name { get; } = new("");
+    [DataMember] public BindableReactiveProperty<ImageTexture?> MarkerTexture { get; } = new();
+    [DataMember] public BindableReactiveProperty<Vector4> MarkerColor { get; } = new(new(0, 0, 0, 1));
+    [DataMember] public BindableReactiveProperty<Vector4> FillColor { get; } = new(new(0, 0, 0, 1));
+    [DataMember] public BindableReactiveProperty<FillBrushFlags> ActiveBrushFlags { get; } = new(FillBrushFlags.UseShapeRgb);
 
-    [DataMember, ProjectField(StorageKind.Blob)]
-    public ReactiveProperty<ImageTexture> MarkerTexture = new(null);
-    [DataMember, ProjectField]
-    public ReactiveProperty<Color> MarkerColor = new(Colors.Black);
-
-    [DataMember, ProjectField]
-    public ReactiveProperty<Color> FillColor = new(Colors.Black);
-    [DataMember, ProjectField]
-    public ReactiveProperty<FillBrushFlags> ActiveBrushFlags = new();
-
-    public Color ResolveColor(Color shapeColor) => new(
-        ActiveBrushFlags.Value.HasFlag(FillBrushFlags.UseShapeRgb) ? shapeColor : FillColor.Value)
+    public Vector4 ResolveColor(Vector4 shapeColor)
     {
-        A = ActiveBrushFlags.Value.HasFlag(FillBrushFlags.UseShapeAlpha) ? shapeColor.A : FillColor.Value.A,
-    };
-
-    public FillBrushSetting Clone()
-    {
-        return new FillBrushSetting
-        {
-            Name = { Value = Name.Value },
-            MarkerTexture = { Value = MarkerTexture.Value },
-            MarkerColor = { Value = MarkerColor.Value },
-            FillColor = { Value = FillColor.Value },
-            ActiveBrushFlags = { Value = ActiveBrushFlags.Value },
-        };
+        var flags = ActiveBrushFlags.Value;
+        var color = flags.HasFlag(FillBrushFlags.UseShapeRgb) ? shapeColor : FillColor.Value;
+        color.W = flags.HasFlag(FillBrushFlags.UseShapeAlpha) ? shapeColor.W : FillColor.Value.W;
+        return color;
     }
+
+    public FillBrushSetting CopySettings() => new()
+    {
+        Name = { Value = Name.Value },
+        MarkerTexture = { Value = MarkerTexture.Value },
+        MarkerColor = { Value = MarkerColor.Value },
+        FillColor = { Value = FillColor.Value },
+        ActiveBrushFlags = { Value = ActiveBrushFlags.Value },
+    };
 }
 
 [Flags]
-public enum FillBrushFlags
-{
-    UseShapeRgb = 1 << 0,
-    UseShapeAlpha = 1 << 1,
-}
+public enum FillBrushFlags { UseShapeRgb = 1 << 0, UseShapeAlpha = 1 << 1 }
+

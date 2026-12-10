@@ -1,0 +1,25 @@
+<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:w="using:Ciallo.Widget">
+  <Design.PreviewWith>
+    <StackPanel Margin="12" Spacing="6"><TextBlock Text="Layer color"/><w:ColorPickerButton/><w:NullableColorPickerButton HorizontalAlignment="Left"/></StackPanel>
+  </Design.PreviewWith>
+  <Styles.Resources>
+    <ControlTheme x:Key="ColorPickerButtonTheme" TargetType="w:ColorPickerButtonBase" BasedOn="{StaticResource {x:Type Button}}">
+      <Setter Property="Padding" Value="{DynamicResource UI.Inset}"/>
+      <Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="VerticalContentAlignment" Value="Stretch"/>
+    </ControlTheme>
+    <ControlTheme x:Key="{x:Type w:ColorPickerButton}" TargetType="w:ColorPickerButton" BasedOn="{StaticResource ColorPickerButtonTheme}"/>
+    <ControlTheme x:Key="{x:Type w:NullableColorPickerButton}" TargetType="w:NullableColorPickerButton" BasedOn="{StaticResource ColorPickerButtonTheme}">
+      <Setter Property="ContentTemplate">
+        <DataTemplate x:DataType="w:ColorSample">
+          <StackPanel Orientation="Horizontal" Spacing="{DynamicResource UI.ItemSpacing}" VerticalAlignment="Center">
+            <ContentPresenter Content="{Binding}"/>
+            <w:AppIcon Classes="inline" Glyph="chevron-down"/>
+          </StackPanel>
+        </DataTemplate>
+      </Setter>
+    </ControlTheme>
+  </Styles.Resources>
+  <Style Selector="FlyoutPresenter.colorPicker">
+    <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
+  </Style>
+</Styles>

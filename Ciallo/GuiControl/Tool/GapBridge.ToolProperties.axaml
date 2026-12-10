@@ -1,0 +1,16 @@
+<DataTemplate xmlns="https://github.com/avaloniaui" xmlns:loc="using:Ciallo.Localization"
+              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+              xmlns:t="using:Ciallo.Tool" xmlns:local="using:Ciallo.GuiControl" xmlns:w="using:Ciallo.Widget"
+              DataType="t:GapBridgeTool">
+  <Design.PreviewWith>
+    <ContentControl HorizontalContentAlignment="Stretch" Design.Width="310">
+      <ContentControl.Content><t:GapBridgeTool/></ContentControl.Content>
+    </ContentControl>
+  </Design.PreviewWith>
+  <StackPanel Classes="properties">
+    <TextBlock Opacity="0.8" Text="{loc:Tr CanvasEditingNotImplemented}"/>
+    <w:PropertyRow Header="{loc:Tr MaximumGapLength}">
+      <w:NumberSlider Minimum="1" Maximum="128" IsExponential="True" Increment="1" AllowAboveMaximum="True" Value="{Binding DetectMaxGapLength.Value, Mode=TwoWay}"/>
+    </w:PropertyRow>
+  </StackPanel>
+</DataTemplate>

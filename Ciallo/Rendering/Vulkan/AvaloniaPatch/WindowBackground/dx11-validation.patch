@@ -1,0 +1,48 @@
+--- a/src/Windows/Avalonia.Win32/OpenGl/Angle/AngleWin32EglDisplay.cs
++++ b/src/Windows/Avalonia.Win32/OpenGl/Angle/AngleWin32EglDisplay.cs
+@@ -61,7 +61,12 @@
+             };
+ 
+             var dxgiFactoryGuid = MicroComRuntime.GetGuidFor(typeof(IDXGIFactory1));
+-            DirectXUnmanagedMethods.CreateDXGIFactory1(ref dxgiFactoryGuid, out var pDxgiFactory);
++            AppContext.TryGetSwitch("Ciallo.Dx11Validation", out var validation);
++            void* pDxgiFactory;
++            if (validation)
++                DirectXUnmanagedMethods.CreateDXGIFactory2(1 /* DXGI_CREATE_FACTORY_DEBUG */, ref dxgiFactoryGuid, out pDxgiFactory);
++            else
++                DirectXUnmanagedMethods.CreateDXGIFactory1(ref dxgiFactoryGuid, out pDxgiFactory);
+             IDXGIAdapter1? chosenAdapter = null;
+             if (pDxgiFactory != null)
+             {
+@@ -136,7 +141,7 @@
+             using (chosenAdapter)
+                 DirectXUnmanagedMethods.D3D11CreateDevice(chosenAdapter?.GetNativeIntPtr() ?? IntPtr.Zero,
+                     D3D_DRIVER_TYPE.D3D_DRIVER_TYPE_UNKNOWN,
+-                    IntPtr.Zero, 0, featureLevels, (uint)featureLevels.Length,
++                    IntPtr.Zero, validation ? 2u /* D3D11_CREATE_DEVICE_DEBUG */ : 0u, featureLevels, (uint)featureLevels.Length,
+                     7, out pD3dDevice, out _, null);
+ 
+ 
+--- a/src/Windows/Avalonia.Win32/DirectX/DirectXUnmanagedMethods.cs
++++ b/src/Windows/Avalonia.Win32/DirectX/DirectXUnmanagedMethods.cs
+@@ -17,6 +17,9 @@
+         [DllImport("dxgi", ExactSpelling = true, PreserveSig = false)]
+         internal static extern void CreateDXGIFactory1(ref Guid riid, out void* ppFactory);
+ 
++        [DllImport("dxgi", ExactSpelling = true, PreserveSig = false)]
++        internal static extern void CreateDXGIFactory2(uint flags, ref Guid riid, out void* ppFactory);
++
+         [DllImport("d3d11", ExactSpelling = true, PreserveSig = false)]
+         public static extern void D3D11CreateDevice(
+             IntPtr adapter, D3D_DRIVER_TYPE DriverType,
+--- a/src/Windows/Avalonia.Win32/OpenGl/Angle/D3D11AngleWin32PlatformGraphics.cs
++++ b/src/Windows/Avalonia.Win32/OpenGl/Angle/D3D11AngleWin32PlatformGraphics.cs
+@@ -61,6 +61,8 @@
+             display?.Dispose();
+             Logger.TryGet(LogEventLevel.Error, "OpenGL")
+                 ?.Log(null, "Unable to initialize ANGLE-based rendering with DirectX11 : {0}", e);
++            if (AppContext.TryGetSwitch("Ciallo.Dx11Validation", out var validation) && validation)
++                throw; // Explicit validation must not fall back to an unvalidated renderer.
+             return null;
+         }
+ 

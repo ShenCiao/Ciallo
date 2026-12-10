@@ -1,0 +1,22 @@
+<?xml version="1.0"?>
+<package>
+  <metadata>
+    <id>Ciallo.Avalonia.WindowBackground</id>
+    <version>12.1.5-ciallo.6</version>
+    <authors>AvaloniaUI; Ciallo contributors</authors>
+    <description>Avalonia 12.1.5: uncapped single-device Win32 DXGI presentation, present opaque Win32 Vulkan windows with their first frame and use the window background for X11 mapping.</description>
+    <license type="file">licence.md</license>
+    <repository type="git" url="https://github.com/AvaloniaUI/Avalonia" commit="5825bf8c66fba0c11e67c980d8ece6444576bffa" />
+    <dependencies><group targetFramework="net10.0">
+      <dependency id="Avalonia.Win32" version="[12.1.5]" /><dependency id="Avalonia.X11" version="[12.1.5]" />
+    </group></dependencies>
+  </metadata>
+  <files>
+    <file src="$upstream$/src/Windows/Avalonia.Win32/bin/Release/net10.0/Avalonia.Win32.dll" target="runtimes/win/lib/net10.0" />
+    <file src="$upstream$/src/Avalonia.X11/bin/Release/net10.0/Avalonia.X11.dll" target="runtimes/linux/lib/net10.0" />
+    <file src="$upstream$/licence.md" target="/" />
+    <file src="dx11-immediate.patch" target="/" />
+    <file src="dxgi-resize.patch" target="/" />
+    <file src="native-background.patch" target="/" />
+  </files>
+</package>

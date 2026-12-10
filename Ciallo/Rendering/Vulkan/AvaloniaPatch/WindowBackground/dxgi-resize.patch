@@ -1,0 +1,11 @@
+--- a/src/Windows/Avalonia.Win32/DirectX/DxgiRenderTarget.cs
++++ b/src/Windows/Avalonia.Win32/DirectX/DxgiRenderTarget.cs
+@@ -54,6 +54,8 @@
+             dxgiSwapChainDesc.AlphaMode = DXGI_ALPHA_MODE.DXGI_ALPHA_MODE_IGNORE;
+             dxgiSwapChainDesc.Width = (uint)_window.Size.Width;
+             dxgiSwapChainDesc.Height = (uint)_window.Size.Height;
++            // A resized HWND may be composed before the next frame. Keep the last frame at native pixel size.
++            dxgiSwapChainDesc.Scaling = DXGI_SCALING.DXGI_SCALING_NONE;
+             dxgiSwapChainDesc.BufferCount = 2U;
+             dxgiSwapChainDesc.SwapEffect = DXGI_SWAP_EFFECT.DXGI_SWAP_EFFECT_FLIP_DISCARD;
+ 

@@ -1,162 +1,168 @@
-using System;
-using System.Collections.Generic;
 using System.Collections.Immutable;
-using System.IO;
-using System.Linq;
+using System.Globalization;
 using System.Runtime.Serialization;
 using System.Text;
+using Avalonia.Controls;
+using Avalonia.Media;
 using Ciallo.Geometry;
 using Ciallo.Tool;
-using Godot;
+using Ciallo.GuiControl;
 using Newtonsoft.Json;
-using Newtonsoft.Json.Linq;
+using Newtonsoft.Json.Converters;
+using System.Numerics;
 using ObservableCollections;
 using R3;
 
 namespace Ciallo.Data;
 
 [DataContract]
-public class Preference
+public sealed class Preference : IDisposable
 {
-    public readonly ReactiveProperty<float> MouseWheelZoomFactor = new(0.1f);
-    public readonly ReactiveProperty<float> MouseWheelRotateFactor = new(Mathf.Pi / 36);
+    public const double MinimumUIScale = 0.1;
+    public static readonly ImmutableArray<string> SupportedLanguages =
+        ["en", "fr", "de", "ja", "ko", "zh-CN", "zh-TW"];
 
-    public static readonly List<string> SupportedLanguages =
-    [
-        "en",
-        "fr",
-        "de",
-        "ja",
-        "ko",
-        "zh_CN",
-        "zh_TW",
-    ];
+    public BindableReactiveProperty<float> MouseWheelZoomFactor { get; } = new(0.1f);
+    public BindableReactiveProperty<float> MouseWheelRotateFactor { get; } = new(MathF.PI / 36);
 
-    [DataMember]
-    public Window.ModeEnum WindowMode;
-    [DataMember]
-    public Vector2I WindowPosition = new(0, 0);
-    [DataMember]
-    public Vector2I WindowSize = new(1920, 1080);
-    [DataMember]
-    public ReactiveProperty<string> Language = new("en");
-    [DataMember]
-    public ReactiveProperty<float> UIScale = new(1.0f);
-    [DataMember, JsonProperty(ObjectCreationHandling = ObjectCreationHandling.Replace)]
-    public ObservableList<string> RecentFiles = [];
-    [DataMember]
-    public ReactiveProperty<ToolButton.Type?> PressedToolButton = new(ToolButton.Type.PaintStroke);
-    [DataMember]
-    public ReactiveProperty<int> CommandHistoryLimit = new(50);
+    internal InputMap InputMap { get; } = new();
+    [JsonProperty(ObjectCreationHandling = ObjectCreationHandling.Replace)]
+    private ShortcutSettingsData Shortcuts { get => InputMap.Snapshot(); set => InputMap.Restore(value); }
+    [DataMember] public ToolSelection ToolSelection { get; } = new();
+    [DataMember] internal ToolPreferences Tools { get; } = new();
+    [DataMember] internal ColorPickerPreferences ColorPicker { get; } = new();
+    [DataMember] internal MainWindowSettings MainWindow { get; } = new();
+    [DataMember] public double TimelineTrackHeaderFraction { get; set; } = 1d / 3;
+    [DataMember] public BindableReactiveProperty<string> Language { get; } = new("en");
+    [DataMember] public BindableReactiveProperty<double> UIScale { get; } = new(1);
+    [DataMember] public ObservableList<string> RecentFiles { get; } = [];
+    internal void RememberProject(string path)
+    {
+        var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        for (int i = RecentFiles.Count - 1; i >= 0; i--)
+            if (string.Equals(RecentFiles[i], path, comparison)) RecentFiles.RemoveAt(i);
+        RecentFiles.Insert(0, path);
+    }
 
-    [DataMember]
-    public ReactiveProperty<TimeSpan> RecoverySnapshotInterval = new(TimeSpan.FromMinutes(5));
-    [DataMember]
-    public ReactiveProperty<int> RecoverySnapshotLimitPerDocument = new(24);
-    [DataMember]
-    public ReactiveProperty<int> RecoverySnapshotAccountFileLimit = new(256);
-    [DataMember]
-    public ReactiveProperty<long> RecoverySnapshotAccountByteLimit = new(2L * 1024 * 1024 * 1024);
+    [DataMember] public BindableReactiveProperty<int> CommandHistoryLimit { get; } = new(50);
+    [DataMember] public BindableReactiveProperty<TimeSpan> RecoverySnapshotInterval { get; } = new(TimeSpan.FromMinutes(5));
+    [DataMember] public BindableReactiveProperty<int> RecoverySnapshotLimitPerDocument { get; } = new(24);
+    [DataMember] public BindableReactiveProperty<int> RecoverySnapshotAccountFileLimit { get; } = new(256);
+    [DataMember] public BindableReactiveProperty<long> RecoverySnapshotAccountByteLimit { get; } = new(2L * 1024 * 1024 * 1024);
+    [DataMember] public float StrokeWireframeRadius { get; set; } = 2;
+    [DataMember] public float StrokeDotRadius { get; set; } = 12;
+    [DataMember] public BindableReactiveProperty<ImmutableArray<Vector2>> PenPressureRemapCurve { get; } = new(MappingCurveFactory.Linear());
 
-    [DataMember]
-    public Color StrokeWireframeColor = Colors.Orange;
-    [DataMember]
-    public float StrokeWireframeRadius = 2f;
-    [DataMember]
-    public float StrokeDotRadius = 12f;
-
-    [DataMember]
-    public ReactiveProperty<ImmutableArray<BezierPoint>> PenPressureRemapCurve = new(BezierCurveFactory.Linear());
-
-    [DataMember]
-    public ToolPreferences Tools => InteractionManager.Tools;
-
-    #region Save Load Json
-
-    public static readonly string Path = "user://Preference.json";
-
-    // Nested preference objects use [DataContract] and [DataMember], just like this root.
-    // Their initialized fields supply defaults when loading older JSON that omits them.
-    // PopulateObject reuses nested instances; ReactivePropertyConverter updates Value in place,
-    // preserving existing bindings/subscriptions while storing only the inner value in JSON.
     public static readonly JsonSerializerSettings JsonOptions = new()
     {
-        Converters =
-        {
-            ReactivePropertyConverter.Instance,
-            new PreferenceColorConverter(),
-        }
+        Formatting = Formatting.Indented,
+        Converters = { ReactivePropertyConverter.Instance, new StringEnumConverter(),
+            new PreferenceColorConverter(), new RecentFilesConverter() }
     };
 
-    public bool TryLoad()
+    public bool TryLoad(string? path = null)
     {
-        if (AppCommandLineOptions.FactoryStartup) return false;
-        string path = ProjectSettings.GlobalizePath(Path);
-        if (!File.Exists(path))
-            return false;
+        path ??= AppPaths.PreferenceFile;
         try
         {
+            if (!File.Exists(path)) return false;
             PopulateFromJson(File.ReadAllText(path));
             return true;
         }
-        catch (Exception e)
+        catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException or JsonException or ArgumentException or FormatException or OverflowException)
         {
-            GD.PrintErr($"Cannot load preferences '{path}': {e.Message}");
-            if (e is JsonException or InvalidDataException)
-                UserDataFiles.TryDelete(path);
+            Serilog.Log.Error(error, "PreferencesLoadFailed");
             return false;
         }
     }
 
-    internal void PopulateFromJson(string content)
+    public void PopulateFromJson(string content)
     {
-        // Tool preferences populate shared state instances, so snapshot them along with the root.
-        string previous = JsonConvert.SerializeObject(this, JsonOptions);
-        try
+        // Validate an isolated copy first: malformed input must not reach live subscribers.
+        using var candidate = new Preference();
+        JsonConvert.PopulateObject(JsonConvert.SerializeObject(this, JsonOptions), candidate, JsonOptions);
+        JsonConvert.PopulateObject(content, candidate, JsonOptions);
+        candidate.Validate();
+        JsonConvert.PopulateObject(JsonConvert.SerializeObject(candidate, JsonOptions), this, JsonOptions);
+    }
+
+    public void Save(string? path = null)
+    {
+        Validate();
+        UserDataFiles.WriteAtomic(path ?? AppPaths.PreferenceFile,
+            Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(this, JsonOptions)));
+    }
+
+    private void Validate()
+    {
+        if (!ToolSelection.IsValid || !Tools.IsValid || !SupportedLanguages.Contains(Language.Value) ||
+            !double.IsFinite(UIScale.Value) || UIScale.Value is < MinimumUIScale or > 2 ||
+            !MainWindow.IsValid || !ColorPicker.IsValid || TimelineTrackHeaderFraction is not (> 0 and < 1) ||
+            RecentFiles.Any(string.IsNullOrWhiteSpace) || CommandHistoryLimit.Value < 0 ||
+            RecoverySnapshotInterval.Value <= TimeSpan.Zero || RecoverySnapshotLimitPerDocument.Value < 1 ||
+            RecoverySnapshotAccountFileLimit.Value < 1 || RecoverySnapshotAccountByteLimit.Value < 1 ||
+            !float.IsFinite(StrokeWireframeRadius) || StrokeWireframeRadius < 0 ||
+            !float.IsFinite(StrokeDotRadius) || StrokeDotRadius < 0 ||
+            !NaturalCubicSpline.IsValidMapping(PenPressureRemapCurve.Value))
+            throw new InvalidDataException("Preferences contain invalid settings.");
+    }
+
+    public static string DetectLanguage()
+    {
+        var culture = CultureInfo.CurrentUICulture;
+        while (culture.Name.Length > 0)
         {
-            JsonConvert.PopulateObject(content, this, JsonOptions);
-            if (Language.Value == null || RecentFiles == null || RecentFiles.Any(path => path == null) ||
-                !float.IsFinite(UIScale.Value) || UIScale.Value < 0.1f || UIScale.Value > 2.0f ||
-                PenPressureRemapCurve.Value.IsDefaultOrEmpty || PenPressureRemapCurve.Value.Length < 2 ||
-                PenPressureRemapCurve.Value.Any(point => !point.P.IsFinite() || !point.In.IsFinite() || !point.Out.IsFinite()))
-                throw new InvalidDataException("Preferences contain invalid UI or pen pressure settings.");
+            if (SupportedLanguages.Contains(culture.Name)) return culture.Name;
+            if (culture.Name == "zh-Hans") return "zh-CN";
+            if (culture.Name == "zh-Hant") return "zh-TW";
+            culture = culture.Parent;
         }
-        catch
+        return "en";
+    }
+
+    public void Dispose() => Disposable.Dispose(ToolSelection, Tools, ColorPicker, MouseWheelZoomFactor, MouseWheelRotateFactor, Language,
+        UIScale, CommandHistoryLimit, RecoverySnapshotInterval, RecoverySnapshotLimitPerDocument,
+        RecoverySnapshotAccountFileLimit, RecoverySnapshotAccountByteLimit, PenPressureRemapCurve);
+
+    private sealed class PreferenceColorConverter : JsonConverter
+    {
+        public override bool CanConvert(Type type) => type == typeof(Color) || type == typeof(Color?);
+        public override void WriteJson(JsonWriter writer, object? value, JsonSerializer serializer) =>
+            writer.WriteValue(value?.ToString());
+        public override object? ReadJson(JsonReader reader, Type type, object? existingValue, JsonSerializer serializer)
         {
-            JsonConvert.PopulateObject(previous, this, JsonOptions);
-            throw;
+            if (reader.TokenType == JsonToken.Null && type == typeof(Color?)) return null;
+            return reader.Value is string text && Color.TryParse(text, out var color)
+                ? color : throw new JsonSerializationException("Expected an RGBA color string.");
         }
     }
 
-    public void Save()
+    private sealed class RecentFilesConverter : JsonConverter<ObservableList<string>>
     {
-        if (AppCommandLineOptions.FactoryStartup) return;
-        var content = JsonConvert.SerializeObject(this, JsonOptions);
-        UserDataFiles.WriteAtomic(ProjectSettings.GlobalizePath(Path), Encoding.UTF8.GetBytes(content));
-    }
+        public override void WriteJson(JsonWriter writer, ObservableList<string>? value, JsonSerializer serializer) =>
+            serializer.Serialize(writer, value!.ToArray());
 
-    // Godot's HSV/8-bit setters are derived views; replaying them would alter the saved RGBA channels.
-    private sealed class PreferenceColorConverter : JsonConverter<Color>
-    {
-        public override void WriteJson(JsonWriter writer, Color value, JsonSerializer serializer) =>
-            serializer.Serialize(writer, new { value.R, value.G, value.B, value.A });
-
-        public override Color ReadJson(JsonReader reader, Type objectType, Color existingValue,
-            bool hasExistingValue, JsonSerializer serializer)
+        public override ObservableList<string> ReadJson(JsonReader reader, Type objectType,
+            ObservableList<string>? existingValue, bool hasExistingValue, JsonSerializer serializer)
         {
-            var data = JObject.Load(reader);
-            float Channel(string name)
-            {
-                if (data[name]?.Type is not (JTokenType.Integer or JTokenType.Float))
-                    throw new JsonSerializationException($"Invalid color channel '{name}'.");
-                float value = data[name]!.Value<float>();
-                if (!float.IsFinite(value)) throw new JsonSerializationException($"Invalid color channel '{name}'.");
-                return value;
-            }
-            return new Color(Channel("R"), Channel("G"), Channel("B"), Channel("A"));
+            var paths = serializer.Deserialize<string[]>(reader)
+                ?? throw new JsonSerializationException("Expected a recent files array.");
+            var list = existingValue ?? [];
+            list.Clear();
+            list.AddRange(paths);
+            return list;
         }
     }
-
-    #endregion
-
 }
+
+[DataContract]
+internal sealed class MainWindowSettings
+{
+    [DataMember] public SavedWindowBounds? NormalBounds { get; set; }
+    [DataMember] public WindowState State { get; set; }
+
+    internal bool IsValid => Enum.IsDefined(State) && (NormalBounds == null || NormalBounds is { Width: > 0 and <= 100_000, Height: > 0 and <= 100_000 });
+}
+
+// X/Y are desktop pixels; Width/Height are the normal client size in logical units.
+internal sealed record SavedWindowBounds(int X, int Y, double Width, double Height);

@@ -31,7 +31,7 @@ jobs:
   export:
     name: Export feature test
     needs: source
-    uses: ./.github/workflows/godot-export.yml
+    uses: ./.github/workflows/desktop-publish.yml
     permissions:
       contents: read
     with:

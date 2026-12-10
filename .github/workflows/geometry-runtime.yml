@@ -1,0 +1,31 @@
+name: Geometry package runtime
+on:
+  pull_request:
+    paths: ['Ciallo/packages/*.nupkg', 'Ciallo/Geometry/StrokeArrangement*.cs', 'Ciallo/Geometry/PolygonMesh.cs', 'Ciallo/Geometry/Triangulation/**', 'Ciallo/Geometry/Native/pack/smoke/**', '.github/workflows/geometry-runtime.yml']
+  push:
+    paths: ['Ciallo/packages/*.nupkg', 'Ciallo/Geometry/StrokeArrangement*.cs', 'Ciallo/Geometry/PolygonMesh.cs', 'Ciallo/Geometry/Triangulation/**', 'Ciallo/Geometry/Native/pack/smoke/**', '.github/workflows/geometry-runtime.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, ubuntu-22.04, macos-15]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: Ciallo/global.json
+      - name: Test the checked-in package (no CMake)
+        shell: pwsh
+        run: |
+          $proj = 'Ciallo/Geometry/Native/pack/smoke/Smoke.csproj'
+          '<configuration><packageSources><clear/><add key="local" value="."/></packageSources></configuration>' | Set-Content Ciallo/packages/NuGet.Config
+          dotnet restore $proj --configfile Ciallo/packages/NuGet.Config --packages "$env:RUNNER_TEMP/geometry-consumer"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          dotnet run --project $proj -c Release --no-restore

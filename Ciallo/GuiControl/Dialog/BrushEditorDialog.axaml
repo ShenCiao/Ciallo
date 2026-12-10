@@ -1,0 +1,19 @@
+<local:EditorDialog xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:local="using:Ciallo.GuiControl" xmlns:d="using:Ciallo.Data"
+                    x:Class="Ciallo.GuiControl.BrushEditorDialog" Width="570" Height="720" MinWidth="390" MinHeight="340">
+  <Grid RowDefinitions="*,3*">
+    <Border x:Name="PreviewHost" ClipToBounds="True"/>
+    <ScrollViewer x:Name="FieldsHost" Grid.Row="1" Padding="{DynamicResource DialogContentPadding}" HorizontalScrollBarVisibility="Disabled"/>
+  </Grid>
+  <Design.DesignStyle>
+    <Style Selector="ScrollViewer#FieldsHost">
+      <Setter Property="Content">
+        <Template>
+          <local:StrokeBrushFields>
+            <local:StrokeBrushFields.DataContext><d:StrokeBrushSetting/></local:StrokeBrushFields.DataContext>
+          </local:StrokeBrushFields>
+        </Template>
+      </Setter>
+    </Style>
+  </Design.DesignStyle>
+</local:EditorDialog>

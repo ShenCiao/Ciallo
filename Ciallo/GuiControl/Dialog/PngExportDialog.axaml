@@ -1,0 +1,32 @@
+<local:EditorDialog xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:local="using:Ciallo.GuiControl" xmlns:w="using:Ciallo.Widget" xmlns:loc="using:Ciallo.Localization"
+                    x:Class="Ciallo.GuiControl.PngExportDialog" Title="{loc:Tr Export as image…}"
+                    Width="360" SizeToContent="Height" CanResize="False">
+  <StackPanel Classes="dialogBody">
+    <StackPanel Classes="properties">
+      <StackPanel x:Name="Settings" Classes="properties">
+        <w:PropertyRow Header="{loc:Tr Scale}"><NumericUpDown x:Name="Scale" w:NumberEdit.MinWidthSample="0.25" InnerRightContent="×" Value="1" Minimum="0" Increment="0.1"/></w:PropertyRow>
+        <w:OptionalColorRow x:Name="BackgroundColor" Label="{loc:Tr Background}"/>
+        <StackPanel x:Name="SequenceFields" Classes="properties">
+          <w:PropertyRow Header="{loc:Tr Filename prefix}"><TextBox x:Name="Prefix" Text="frame_"/></w:PropertyRow>
+          <w:PropertyRow Header="{loc:Tr Filename suffix}"><TextBox x:Name="Suffix"/></w:PropertyRow>
+          <w:PropertyRow Header="{loc:Tr Start number}"><NumericUpDown x:Name="StartNumber" w:NumberEdit.MinWidthSample="1000000" Value="0" Minimum="0" Maximum="1000000" Increment="1" FormatString="0"/></w:PropertyRow>
+        </StackPanel>
+      </StackPanel>
+      <w:PropertyRow Header="{loc:Tr Export output}">
+        <TextBlock x:Name="OutputSize" TextWrapping="Wrap" VerticalAlignment="Center"/>
+      </w:PropertyRow>
+      <Expander x:Name="Advanced" Header="{loc:Tr Export details}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+        <StackPanel Classes="properties">
+          <TextBlock x:Name="TileDetails" TextWrapping="Wrap"/>
+          <TextBlock x:Name="BandDetails" TextWrapping="Wrap"/>
+          <TextBlock x:Name="MemoryDetails" TextWrapping="Wrap"/>
+          <TextBlock Text="{loc:Tr GPU estimate excludes document resources and driver overhead.}" TextWrapping="Wrap"/>
+        </StackPanel>
+      </Expander>
+      <TextBlock x:Name="Status" IsVisible="False" TextWrapping="Wrap"/>
+      <ProgressBar x:Name="ExportProgress" IsVisible="False" Minimum="0" Maximum="100" ShowProgressText="True"/>
+    </StackPanel>
+    <WrapPanel x:Name="Actions" Classes="actions" HorizontalAlignment="Right"/>
+  </StackPanel>
+</local:EditorDialog>

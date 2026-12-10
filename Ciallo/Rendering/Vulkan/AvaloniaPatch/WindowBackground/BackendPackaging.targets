@@ -1,0 +1,12 @@
+<Project>
+  <!-- Compile each upstream backend against 12.1.5 implementation assemblies (friend APIs),
+       retaining its own interop generators without rebuilding the entire Avalonia solution. -->
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Avalonia.Win32' or '$(MSBuildProjectName)' == 'Avalonia.X11'">
+    <ProjectReference Remove="@(ProjectReference)" />
+    <ProjectReference Include="$(Upstream)/src/tools/DevGenerators/DevGenerators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
+    <PackageReference Include="$(MSBuildProjectName)" VersionOverride="[12.1.5]" IncludeAssets="runtime" PrivateAssets="all" />
+    <Reference Include="$(NuGetPackageRoot)/avalonia/12.1.5/lib/net10.0/*.dll" />
+    <Reference Condition="'$(MSBuildProjectName)' == 'Avalonia.Win32'" Include="$(NuGetPackageRoot)/avalonia.win32/12.1.5/lib/net10.0/Avalonia.Win32.Automation.dll;$(NuGetPackageRoot)/microcom.runtime/0.11.6/lib/net8.0/MicroCom.Runtime.dll" />
+    <Reference Condition="'$(MSBuildProjectName)' == 'Avalonia.X11'" Include="$(NuGetPackageRoot)/avalonia.freedesktop*/12.1.5/lib/net10.0/*.dll;$(NuGetPackageRoot)/avalonia.skia/12.1.5/lib/net10.0/*.dll" />
+  </ItemGroup>
+</Project>

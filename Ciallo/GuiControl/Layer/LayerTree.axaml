@@ -1,0 +1,12 @@
+<ScrollViewer xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+              x:Class="Ciallo.GuiControl.LayerTree" Focusable="True"
+              VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+  <Grid>
+    <StackPanel x:Name="Rows" Spacing="{DynamicResource LayerRowSpacing}"/>
+    <Canvas IsHitTestVisible="False">
+      <Border x:Name="DropHint" IsVisible="False" BorderBrush="{DynamicResource UI.HighlightBrush}"/>
+      <TextBlock x:Name="DragLabel" IsVisible="False" Padding="4,1"
+                 Background="{DynamicResource UI.SelectedBrush}" Foreground="{DynamicResource UI.TextBrush}"/>
+    </Canvas>
+  </Grid>
+</ScrollViewer>

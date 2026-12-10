@@ -1,0 +1,1 @@
+The shaders are adapted from Shen Ciao and contributors, `ShenCiao/brush-rendering-tutorial` (commit `ab13de828b351076800a76b938680910ec41fc7a`), via `ciallo-renderer/web/src/shaders.ts`, under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The native versions use per-draw camera and compositing constants.

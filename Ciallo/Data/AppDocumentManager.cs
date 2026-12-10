@@ -1,150 +1,150 @@
-using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
-using System.Threading.Tasks;
-using Ciallo.Command;
-using Ciallo.GuiControl;
-using Ciallo.Tool;
+using Ciallo.Geometry;
+using System.Numerics;
+using Ciallo.Localization;
+using Ciallo.Prefab;
 using Frent;
-using Godot;
 using R3;
 
 namespace Ciallo.Data;
 
-/// <summary>
-/// A document entity is a special singleton entity of a world object.
-/// All the "document-level singleton data" should be stored in this "document" entity. (For the program-level singletons we commonly use static class).
-/// The "document-level singleton data" is the data one per document, such as DocumentSetting, CommandManager, etc.
-/// The document entity also acts as the root of the layer tree.
-/// </summary>
+/// <summary>Owns the one working document. Call from the editor thread.</summary>
 public static partial class AppDocumentManager
 {
-    public static readonly ReactiveProperty<Entity> WorkingDocument = new(Entity.Null);
+    private static DataWorld? _workingWorld;
+    private static readonly ReactiveProperty<Entity> Current = new(Entity.Null);
+    public static ReadOnlyReactiveProperty<Entity> WorkingDocument => Current;
+    internal static CommandManager WorkingHistory => RequireWorkingWorld().Document.Get<CommandManager>();
 
-    public static bool WorkingDocumentModified => !WorkingDocument.Value.IsNull &&
-                                                  WorkingDocument.Value.Get<CommandManager>().DocumentModified.CurrentValue;
-    private static readonly Dictionary<World, Entity> WorldToDocument = [];
-    public static Entity Document([NotNull] this World world) => WorldToDocument[world];
+    public static Entity Create(string name, Vector2? referenceSize = null, Vector4? backgroundColor = null)
+        => Create(name, referenceSize, backgroundColor, null);
 
-    public static Entity Create([NotNull] DocumentSetting settings)
+    internal static Entity CreateFromImage(ImportedImage image) =>
+        Create(image.Name, new(image.Texture.Width, image.Texture.Height), Vector4.Zero, image);
+
+    private static Entity Create(string name, Vector2? referenceSize, Vector4? backgroundColor, ImportedImage? initialImage)
     {
-        // Only one loaded world is supported for current version.
-        Clear();
-        var world = new World();
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        if (referenceSize is { } s && (s.X is not (> 0 and <= DocumentSetting.MaxReferenceDimension) ||
+                                       s.Y is not (> 0 and <= DocumentSetting.MaxReferenceDimension)))
+            throw new ArgumentOutOfRangeException(nameof(referenceSize), $"Each canvas dimension must be positive and at most {DocumentSetting.MaxReferenceDimension}.");
 
-        // Init empty document
-        var document = world.Create();
-
-        document.Add(settings);
-        var root = new LayerTreeNode();
-        document.Add(root); // Document entity is layer tree root
-        document.Add(new FolderLayerSetting()); // Document entity is also a folder layer
-        document.Add(new TimelineSetting());
-        // Add managers
-        document.Add(new SelectionManager());
-        document.Get<SelectionManager>().InitWorkingCelFolder(root);
-        document.Add(new CommandManager());
-        document.Add(new BrushManager());
-        document.Add(new ColorManager());
-
-        WorldToDocument.Add(world, document);
-
-        return document;
-    }
-
-    public static void InitializeEmptyDocumentForUser(Entity document)
-    {
-        // Cel folder layer has one cel holding a shape layer
-        var celFolder = document.World.Create();
-        var cel = document.World.Create();
-        var shapeLayer = document.World.Create();
-        var cmd = new CommandBuilder("Create Initial Document", celFolder)
-            .NewCelFolder()
-            .AddToLayerTree(document)
-            .SetTarget(cel)
-            .NewFolderLayer()
-            .SetProperty(e => e.Get<CommonLayerSetting>().Name, "1")
-            .AddToLayerTree(celFolder)
-            .SetTarget(shapeLayer)
-            .NewShapeLayer()
-            .AddToLayerTree(cel)
-            .SetTarget(celFolder)
-            .SetObservableCollection(e => e.Get<FolderLayerSetting>().Exposures, exposures => exposures.Add(0, cel))
-            .SetTarget(shapeLayer)
-            .SelectLayers(recordCelSelectionPreference: true);
-
-        // Fill brush
-        var fillBrush = document.World.Create();
-        cmd.SetTarget(fillBrush)
-            .NewVectorFillBrush()
-            .SetProperty(e => e.Get<FillBrushSetting>().Name, "Default brush".Tr())
-            .SetProperty(e => e.Get<FillBrushSetting>().MarkerColor, Colors.White)
-            .SetProperty(e => e.Document.Get<SelectionManager>().WorkingVectorFillBrush, fillBrush);
-
-        // Stroke brush
-        // Guard when users delete all built-in brushes for whatever reason.
-        if (AppStrokeBrushLibrary.BrushSettings.Count > 0)
+        return BuildWorkingDocument(document =>
         {
-            var strokeBrush = document.World.Create();
-            cmd.SetTarget(strokeBrush)
-            .NewStrokeBrush(AppStrokeBrushLibrary.BrushSettings[0])
-            .SetWorkingStrokeBrush();
-        }
+            var settings = document.Get<DocumentSetting>();
+            settings.Name.Value = name;
+            if (referenceSize is { } size) settings.ArtboardBounds.Value = Bounds2D.Centered(size);
+            if (backgroundColor is { } color) settings.BackgroundColor.Value = color;
 
-        cmd.Do();
-        InteractionManager.RequestTool(ToolButton.Type.PaintStroke);
+            Entity layer;
+            if (initialImage != null)
+            {
+                layer = AddObject(document, new ImageLayerPrefab(initialImage.Texture), document);
+                layer.Get<CommonLayerSetting>().Name.Value = initialImage.Name;
+            }
+            else
+            {
+                var folder = AddObject(document, new FolderLayerPrefab(isCelFolder: true), document);
+                var cel = AddObject(document, new FolderLayerPrefab(), folder);
+                cel.Get<CommonLayerSetting>().Name.Value = "1";
+                layer = AddObject(document, new ShapeLayerPrefab(), cel);
+                var track = folder.Get<FolderLayerSetting>();
+                track.Exposures!.Add(0, cel);
+                track.PreferredNamesForCelSelection.Value = [layer.Get<CommonLayerSetting>().Name.Value];
+            }
+            var fill = AddObject(document, new FillBrushPrefab(Localizer.Current["DefaultBrush"]));
+            fill.Get<FillBrushSetting>().MarkerColor.Value = Vector4.One;
+            var selection = document.Get<SelectionManager>();
+            selection.SelectedLayers.Value = [layer];
+            selection.WorkingFillBrush.Value = fill;
+            if (AppStrokeBrushLibrary.Brushes.FirstOrDefault() is {} initial)
+                selection.WorkingStrokeBrush.Value = AddObject(document, new StrokeBrushPrefab(source: initial));
+        });
     }
 
-    public static void Remove(Entity document)
+    public static Entity Open(string filePath)
     {
-        DisplayServer.WindowSetTitle("Ciallo");
-
-        AppDocumentDurability.OnDocumentClosing(document);
-        InteractionManager.CloseDocument();
-        WorkingDocument.Value = Entity.Null;
-
-        // Dispose world
-        // Warning: Dispose a world don't trigger it's entities' deletion events.
-        var world = document.World;
-        var allQuery = world.CreateQuery().Build();
-        foreach (Entity e in allQuery.EnumerateWithEntities())
-            e.Delete();
-        WorldToDocument.Remove(world);
-        world.Dispose();
+        using var source = DuckDbProjectSerializer.Load(filePath);
+        return CopyDataWorld(source);
     }
 
-    public static void Clear()
+    public static Entity Reload() => Open(WorkingFilePath());
+
+    public static void Save()
     {
-        if (WorkingDocument.Value.IsNull) return;
-        Remove(WorkingDocument.Value);
+        var world = RequireWorkingWorld();
+        var history = world.Document.Get<CommandManager>();
+        history.EnsureIdle();
+        DuckDbProjectSerializer.Save(world, WorkingFilePath());
+        history.OnSave();
     }
 
-    // If false, user cancels the close operation.
-    public static async Task<bool> UserCloseWorkingDocument()
+    public static void SaveAs(string filePath)
     {
-        if (WorkingDocument.Value.IsNull) return true;
-
-        if (WorkingDocumentModified)
+        var world = RequireWorkingWorld();
+        var history = world.Document.Get<CommandManager>();
+        history.EnsureIdle();
+        var settings = world.Document.Get<DocumentSetting>();
+        var path = Path.GetFullPath(filePath);
+        using var saved = new DocumentSetting
         {
-            var result = await AppDialogHost.SaveChangeDialog.PopupCollectInput();
-            if (result == 1) // Yes
-            {
-                if (!SaveWorkingDocument())
-                    return false;
-                Remove(WorkingDocument.Value);
-                return true;
-            }
+            Name = { Value = Path.GetFileNameWithoutExtension(path) },
+            ArtboardBounds = { Value = settings.ArtboardBounds.Value },
+            BackgroundColor = { Value = settings.BackgroundColor.Value },
+            FilePath = path,
+        };
+        DuckDbProjectSerializer.Save(world, path, saved);
+        settings.CopyFrom(saved);
+        history.OnSave();
+    }
 
-            if (result == 0) // No
-            {
-                Remove(WorkingDocument.Value);
-                return true;
-            }
+    public static void Close() => SetWorkingWorld(null);
 
-            // Cancel
-            return false;
+    private static DataWorld RequireWorkingWorld() => _workingWorld ?? throw new InvalidOperationException("No working document.");
+
+    private static string WorkingFilePath()
+    {
+        var path = RequireWorkingWorld().Document.Get<DocumentSetting>().FilePath;
+        return path.Length != 0 ? path : throw new InvalidOperationException("The document has no file path. Use SaveAs first.");
+    }
+
+    private static Entity BuildWorkingDocument(Action<Entity> build)
+    {
+        var next = DataWorld.CreateEmpty();
+        try { build(next.Document); }
+        catch { next.Dispose(); throw; }
+        var history = new CommandManager(next.Document);
+        if (next.Document.Get<DocumentSetting>().FilePath.Length == 0) history.MarkUnsaved();
+        next.Document.Add(history);
+        next.Document.Add(new Rendering.DocumentView(next.Document));
+        SetWorkingWorld(next);
+        return next.Document;
+    }
+
+    private static void SetWorkingWorld(DataWorld? next)
+    {
+        var previous = _workingWorld;
+        _workingWorld = next;
+        if (previous != null) Serilog.Log.Information("DocumentClosed {HistoryId}", previous.Document.Get<CommandManager>().HistoryId);
+        if (next != null) Serilog.Log.Information("DocumentActivated {HistoryId}", next.Document.Get<CommandManager>().HistoryId);
+        try { Current.Value = next?.Document ?? Entity.Null; }
+        finally
+        {
+            if (previous is not null)
+            {
+                // Discard detached entities before Frent tears down the rest of the World.
+                try { previous.Document.Get<CommandManager>().Dispose(); }
+                finally { previous.Dispose(); }
+            }
         }
+    }
 
-        Remove(WorkingDocument.Value);
-        return true;
+    private static Entity AddObject(Entity document, EntityPrefab prefab, Entity parent = default,
+        Entity copyEntity = default, Func<Entity, Entity>? remapReference = null)
+    {
+        var target = document.World.Create();
+        prefab.Instantiate(target, document, copyEntity, remapReference);
+        prefab.EnterDocument(target, document);
+        if (!parent.IsNull) parent.Get<LayerTreeNode>().AddChild(target);
+        return target;
     }
 }

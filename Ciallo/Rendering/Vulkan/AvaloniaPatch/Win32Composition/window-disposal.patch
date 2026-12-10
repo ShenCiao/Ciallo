@@ -1,0 +1,18 @@
+diff --git a/src/Avalonia.Base/Media/MediaContext.Compositor.cs b/src/Avalonia.Base/Media/MediaContext.Compositor.cs
+index 984e420..d09bf3c 100644
+--- a/src/Avalonia.Base/Media/MediaContext.Compositor.cs
++++ b/src/Avalonia.Base/Media/MediaContext.Compositor.cs
+@@ -105,7 +105,12 @@ private void SyncWaitCompositorBatch(Compositor compositor, CompositionBatch bat
+                 Loop.RunsInBackground: true
+             })
+         {
+-            (waitFullRender ? batch.Rendered : batch.Processed).Wait();
++            var completion = waitFullRender ? batch.Rendered : batch.Processed;
++            // Only target destruction waits for Processed. Leave synchronous paints and
++            // the normal render loop alone; the HWND must outlive renderer disposal.
++            if (!waitFullRender && OperatingSystem.IsWindows() && !completion.IsCompleted)
++                Win32CompositionWait.WaitForSentMessages(completion);
++            completion.Wait();
+         }
+         else
+         {

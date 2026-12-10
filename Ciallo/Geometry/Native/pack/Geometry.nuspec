@@ -1,0 +1,22 @@
+<?xml version="1.0"?>
+<package>
+  <metadata>
+    <id>Ciallo.Geometry.Native</id>
+    <version>0.3.0-preview.2</version>
+    <authors>Ciallo contributors</authors>
+    <description>Native geometry runtime for Ciallo.</description>
+    <license type="expression">AGPL-3.0-only</license>
+    <repository type="git" url="https://github.com/ShenCiao/Ciallo-no-godot" />
+  </metadata>
+  <files>
+    <file src="source/**/*" target="src/" />
+    <file src="win-x64/native/CialloGeometry.dll" target="runtimes/win-x64/native/" />
+    <file src="linux-x64/native/libCialloGeometry.so" target="runtimes/linux-x64/native/" />
+    <file src="osx-arm64/native/libCialloGeometry.dylib" target="runtimes/osx-arm64/native/" />
+    <file src="win-x64/notices/CGAL-LICENSE.txt" target="notices/" />
+    <file src="win-x64/notices/LICENSE.GPL" target="notices/" />
+    <file src="win-x64/notices/LICENSE.LGPL" target="notices/" />
+    <file src="win-x64/notices/LICENSE_1_0.txt" target="notices/" />
+    <file src="win-x64/notices/Ciallo-LICENSE.txt" target="notices/" />
+  </files>
+</package>

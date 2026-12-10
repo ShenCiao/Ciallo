@@ -1,0 +1,423 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Start" xml:space="preserve"><value>开始</value></data>
+  <data name="NewDocument" xml:space="preserve"><value>新建文档</value></data>
+  <data name="OpenDocument" xml:space="preserve"><value>打开文档</value></data>
+  <data name="Untitled" xml:space="preserve"><value>未命名</value></data>
+  <data name="RecentDocuments" xml:space="preserve"><value>最近的文档</value></data>
+  <data name="NoRecentDocuments" xml:space="preserve"><value>还没有最近打开的文档。</value></data>
+  <data name="RemoveRecent" xml:space="preserve"><value>从最近文件中移除</value></data>
+  <data name="Settings" xml:space="preserve"><value>设置</value></data>
+  <data name="UIScale" xml:space="preserve"><value>界面缩放</value></data>
+  <data name="ResetScale" xml:space="preserve"><value>重置为 100%</value></data>
+  <data name="Language" xml:space="preserve"><value>语言</value></data>
+  <data name="PressureLibrary" xml:space="preserve"><value>笔压校准</value></data>
+  <data name="PressureLibraryHint" xml:space="preserve"><value>选择你的数位板和笔，用内置的实测数据校准笔压。</value></data>
+  <data name="Brand" xml:space="preserve"><value>品牌</value></data>
+  <data name="Pen" xml:space="preserve"><value>压感笔</value></data>
+  <data name="Tablet" xml:space="preserve"><value>数位板</value></data>
+  <data name="NoMeasurements" xml:space="preserve"><value>还没有选择测量记录。</value></data>
+  <data name="Timeline" xml:space="preserve"><value>时间轴</value></data>
+  <data name="Layers" xml:space="preserve"><value>图层</value></data>
+  <data name="Folder" xml:space="preserve"><value>文件夹</value></data>
+  <data name="CelFolder" xml:space="preserve"><value>赛璐珞文件夹</value></data>
+  <data name="DefaultBrush" xml:space="preserve"><value>默认笔刷</value></data>
+  <data name="Image" xml:space="preserve"><value>图像</value></data>
+  <data name="PaintLayer" xml:space="preserve"><value>绘图层</value></data>
+  <data name="VectorFillLayer" xml:space="preserve"><value>矢量填色图层</value></data>
+  <data name="Color" xml:space="preserve"><value>颜色</value></data>
+  <data name="MeasurementDate" xml:space="preserve"><value>测量记录</value></data>
+  <data name="SelectedMeasurement" xml:space="preserve"><value>{0} · 共 {1} 个测量点</value></data>
+  <data name="PhysicalForce" xml:space="preserve"><value>笔尖力度（克）</value></data>
+  <data name="PressureOutput" xml:space="preserve"><value>笔压</value></data>
+  <data name="RawPressure" xml:space="preserve"><value>笔的原始读数</value></data>
+  <data name="MeasuredPressure" xml:space="preserve"><value>实测笔压</value></data>
+  <data name="MappedPressure" xml:space="preserve"><value>调整后</value></data>
+  <data name="PressureMapping" xml:space="preserve"><value>笔压曲线</value></data>
+  <data name="FullPressureReading" xml:space="preserve"><value>笔读数达到多少算「满压」</value></data>
+  <data name="AutoCalibrate" xml:space="preserve"><value>自动校准</value></data>
+  <data name="AutoCalibrationHint" xml:space="preserve"><value>自动校准会根据实测数据生成一条尽量简单的曲线，让笔压随下笔力度均匀变化。想用更轻的力度画出满压，先调低满压读数，再校准一次。</value></data>
+  <data name="CalibrationUnavailable" xml:space="preserve"><value>这份测量数据在当前满压读数以下没有可用数据，无法校准。</value></data>
+  <data name="LinearCurve" xml:space="preserve"><value>恢复直线</value></data>
+  <data name="SoftCurve" xml:space="preserve"><value>柔和</value></data>
+  <data name="FirmCurve" xml:space="preserve"><value>偏硬</value></data>
+  <data name="SCurve" xml:space="preserve"><value>S 形曲线</value></data>
+  <data name="MappingCurveHint" xml:space="preserve"><value>在曲线上点击可添加控制点，并能立即拖动（最多 12 个）。要删除控制点，把它拖出图表外再松手；拖回图表内则保留。也可以选中后按 Delete。至少保留 1 个点。首尾两个点之外，笔压保持不变。方向键微调，Shift 加快，Esc 取消拖动。</value></data>
+  <data name="TopologyRepair" xml:space="preserve"><value>线稿修复</value></data>
+  <data name="RepairMethod" xml:space="preserve"><value>修复方式</value></data>
+  <data name="GapRepair" xml:space="preserve"><value>补上缺口</value></data>
+  <data name="Trim" xml:space="preserve"><value>修剪</value></data>
+  <data name="MaximumGapLength" xml:space="preserve"><value>能补上的最大缺口</value></data>
+  <data name="CanvasEditingNotImplemented" xml:space="preserve"><value>这个工具暂时还不能直接在画布上操作。</value></data>
+  <data name="TrimNoBoundaries" xml:space="preserve"><value>当前图层没有可修剪的线稿。</value></data>
+  <data name="TrimDrag" xml:space="preserve"><value>在要删掉的线段上拖动。</value></data>
+  <data name="TrimRelease" xml:space="preserve"><value>松开即可删除划过的线段，取消则保持原样。</value></data>
+  <data name="SelectAll" xml:space="preserve"><value>全选</value></data>
+  <data name="DeselectShapes" xml:space="preserve"><value>取消选择</value></data>
+  <data name="SelectionHint" xml:space="preserve"><value>点选线条、填色或填色标记，就能单独移动或改色。</value></data>
+  <data name="SelectionHitArea" xml:space="preserve"><value>选取依据</value></data>
+  <data name="ShapeCoverage" xml:space="preserve"><value>画到的区域</value></data>
+  <data name="ShapePath" xml:space="preserve"><value>线条中心线 / 色块边缘</value></data>
+  <data name="ShapePathRadius" xml:space="preserve"><value>点选距离（px）</value></data>
+  <data name="ShapeEditMode" xml:space="preserve"><value>编辑模式</value></data>
+  <data name="RectTransform" xml:space="preserve"><value>变换框</value></data>
+  <data name="BezierDeform" xml:space="preserve"><value>曲线变形</value></data>
+  <data name="MixedShapeColors" xml:space="preserve"><value>选区包含多种颜色</value></data>
+  <data name="SendToBack" xml:space="preserve"><value>置于底层</value></data>
+  <data name="BringToFront" xml:space="preserve"><value>置于顶层</value></data>
+  <data name="ConvertToStrokes" xml:space="preserve"><value>转为线条</value></data>
+  <data name="ConvertToFills" xml:space="preserve"><value>转为色块</value></data>
+  <data name="PolygonUnion" xml:space="preserve"><value>合并</value></data>
+  <data name="PolygonSubtract" xml:space="preserve"><value>减去</value></data>
+  <data name="PolygonIntersect" xml:space="preserve"><value>相交</value></data>
+  <data name="PolygonExclude" xml:space="preserve"><value>排除重叠</value></data>
+  <data name="RadiusMultiplier" xml:space="preserve"><value>粗细倍率</value></data>
+  <data name="ApplyStrokeRadii" xml:space="preserve"><value>应用到选中的线条</value></data>
+  <data name="SimplificationTolerance" xml:space="preserve"><value>简化程度</value></data>
+  <data name="SimplifyPath" xml:space="preserve"><value>减少节点</value></data>
+  <data name="SmoothPath" xml:space="preserve"><value>平滑</value></data>
+  <data name="CurvedSubdivide" xml:space="preserve"><value>增加节点（曲线）</value></data>
+  <data name="LinearSubdivide" xml:space="preserve"><value>增加节点（直线）</value></data>
+  <data name="StrokeBrushList" xml:space="preserve"><value>线条笔刷</value></data>
+  <data name="FillBrushList" xml:space="preserve"><value>填色笔刷</value></data>
+  <data name="ToggleMatchingStrokes" xml:space="preserve"><value>选中或取消选中所有使用这支笔刷的线条。</value></data>
+  <data name="ToggleMatchingFills" xml:space="preserve"><value>选中或取消选中所有使用这支笔刷的填色和填色标记。</value></data>
+  <data name="ReplacementBrush" xml:space="preserve"><value>换成这支笔刷</value></data>
+  <data name="ChangeStrokeBrush" xml:space="preserve"><value>更换线条笔刷</value></data>
+  <data name="ChangeFillBrush" xml:space="preserve"><value>更换填色笔刷</value></data>
+  <data name="MissingShapeBrush" xml:space="preserve"><value>无笔刷</value></data>
+  <data name="ShortcutEditingHint" xml:space="preserve"><value>点击键位可重新录入，点击 + 可添加另一个键位。</value></data>
+  <data name="Keyboard shortcuts" xml:space="preserve"><value>快捷键</value></data>
+  <data name="Keyboard shortcuts…" xml:space="preserve"><value>快捷键…</value></data>
+  <data name="File" xml:space="preserve"><value>文件</value></data>
+  <data name="Edit" xml:space="preserve"><value>编辑</value></data>
+  <data name="Profile" xml:space="preserve"><value>快捷键方案</value></data>
+  <data name="Duplicate…" xml:space="preserve"><value>复制方案…</value></data>
+  <data name="Rename…" xml:space="preserve"><value>重命名…</value></data>
+  <data name="Delete" xml:space="preserve"><value>删除</value></data>
+  <data name="Search actions or keys" xml:space="preserve"><value>搜索功能或按键</value></data>
+  <data name="Import…" xml:space="preserve"><value>导入…</value></data>
+  <data name="Export…" xml:space="preserve"><value>导出…</value></data>
+  <data name="Reset profile…" xml:space="preserve"><value>重置方案…</value></data>
+  <data name="Close" xml:space="preserve"><value>关闭</value></data>
+  <data name="Save" xml:space="preserve"><value>保存</value></data>
+  <data name="Save as…" xml:space="preserve"><value>另存为…</value></data>
+  <data name="Copy" xml:space="preserve"><value>复制</value></data>
+  <data name="Cut" xml:space="preserve"><value>剪切</value></data>
+  <data name="Paste" xml:space="preserve"><value>粘贴</value></data>
+  <data name="Select all" xml:space="preserve"><value>全选</value></data>
+  <data name="Undo" xml:space="preserve"><value>撤销</value></data>
+  <data name="Redo" xml:space="preserve"><value>重做</value></data>
+  <data name="Confirm" xml:space="preserve"><value>确认</value></data>
+  <data name="Cancel" xml:space="preserve"><value>取消</value></data>
+  <data name="Selection" xml:space="preserve"><value>选择</value></data>
+  <data name="Paint brush" xml:space="preserve"><value>画笔</value></data>
+  <data name="Paint fill" xml:space="preserve"><value>画色块</value></data>
+  <data name="Bucket fill" xml:space="preserve"><value>油漆桶</value></data>
+  <data name="Liquify" xml:space="preserve"><value>液化</value></data>
+  <data name="Hold to pan canvas" xml:space="preserve"><value>按住以平移画布</value></data>
+  <data name="Toggle snapping" xml:space="preserve"><value>开关吸附</value></data>
+  <data name="Toggle start taper" xml:space="preserve"><value>开关起笔渐入</value></data>
+  <data name="Toggle end taper" xml:space="preserve"><value>开关收笔渐出</value></data>
+  <data name="Interaction" xml:space="preserve"><value>操作</value></data>
+  <data name="Tool" xml:space="preserve"><value>工具</value></data>
+  <data name="PaintStroke" xml:space="preserve"><value>画笔选项</value></data>
+  <data name="Add binding" xml:space="preserve"><value>添加快捷键</value></data>
+  <data name="Remove binding" xml:space="preserve"><value>移除快捷键</value></data>
+  <data name="No matching actions" xml:space="preserve"><value>没有匹配的功能</value></data>
+  <data name="Profile name" xml:space="preserve"><value>方案名称</value></data>
+  <data name="Choose a nonempty, unused profile name." xml:space="preserve"><value>请输入方案名称，不能为空，也不能与其他方案重名。</value></data>
+  <data name="Restore default bindings for this profile?" xml:space="preserve"><value>要把这个方案恢复为默认快捷键吗？</value></data>
+  <data name="Reset" xml:space="preserve"><value>重置</value></data>
+  <data name="OK" xml:space="preserve"><value>确定</value></data>
+  <data name="Discard" xml:space="preserve"><value>放弃更改</value></data>
+  <data name="Press the new shortcut. Esc and Enter can also be assigned." xml:space="preserve"><value>请按下新的快捷键（Esc 和 Enter 也可以）。</value></data>
+  <data name="Invalid shortcut profile." xml:space="preserve"><value>这不是有效的快捷键方案文件。</value></data>
+  <data name="Window" xml:space="preserve"><value>窗口</value></data>
+  <data name="Help" xml:space="preserve"><value>帮助</value></data>
+  <data name="Close document" xml:space="preserve"><value>关闭文档</value></data>
+  <data name="Export as image…" xml:space="preserve"><value>导出为图像…</value></data>
+  <data name="Export frame sequence…" xml:space="preserve"><value>导出序列帧…</value></data>
+  <data name="Export current frame for web…" xml:space="preserve"><value>导出当前帧供网页使用…</value></data>
+  <data name="Tool properties" xml:space="preserve"><value>工具属性</value></data>
+  <data name="Reset layout" xml:space="preserve"><value>重置布局</value></data>
+  <data name="Global pen pressure…" xml:space="preserve"><value>笔压校准…</value></data>
+  <data name="User manual" xml:space="preserve"><value>用户手册</value></data>
+  <data name="About Ciallo" xml:space="preserve"><value>关于 Ciallo</value></data>
+  <data name="Copy bug report" xml:space="preserve"><value>复制错误报告</value></data>
+  <data name="Report bug" xml:space="preserve"><value>报告问题</value></data>
+  <data name="AboutDescription" xml:space="preserve"><value>Ciallo是一款免费开源的数字绘画软件。
+
+Ciallo特有的技术由开发者Shen Ciao研发 - 因爱而生，靠您的捐赠而行。</value></data>
+  <data name="Save changes?" xml:space="preserve"><value>保存对当前文档的更改吗？</value></data>
+  <data name="Document name" xml:space="preserve"><value>文档名称</value></data>
+  <data name="Preset" xml:space="preserve"><value>预设</value></data>
+  <data name="Width" xml:space="preserve"><value>宽度</value></data>
+  <data name="Height" xml:space="preserve"><value>高度</value></data>
+  <data name="Background" xml:space="preserve"><value>背景色</value></data>
+  <data name="Scale" xml:space="preserve"><value>缩放比例</value></data>
+  <data name="Filename prefix" xml:space="preserve"><value>文件名前缀</value></data>
+  <data name="Filename suffix" xml:space="preserve"><value>文件名后缀</value></data>
+  <data name="Start number" xml:space="preserve"><value>起始编号</value></data>
+  <data name="Exporting…" xml:space="preserve"><value>正在导出…</value></data>
+  <data name="Invalid export settings." xml:space="preserve"><value>请检查导出尺寸和文件名。</value></data>
+  <data name="Expected file extension" xml:space="preserve"><value>文件扩展名应为</value></data>
+  <data name="Tools" xml:space="preserve"><value>工具</value></data>
+  <data name="Animation" xml:space="preserve"><value>动画</value></data>
+  <data name="Illustration" xml:space="preserve"><value>插画</value></data>
+  <data name="Open log folder" xml:space="preserve"><value>打开日志文件夹</value></data>
+  <data name="Trace rendering for 60 seconds" xml:space="preserve"><value>录制渲染日志（60 秒）</value></data>
+  <data name="Enabled" xml:space="preserve"><value>启用</value></data>
+  <data name="Show color channels" xml:space="preserve"><value>显示颜色通道</value></data>
+  <data name="Show swatches and recent colors" xml:space="preserve"><value>显示色板和最近颜色</value></data>
+  <data name="Show picker area" xml:space="preserve"><value>显示取色区域</value></data>
+  <data name="Color picker layout" xml:space="preserve"><value>拾色区域样式</value></data>
+  <data name="Picker mode" xml:space="preserve"><value>颜色模式</value></data>
+  <data name="HSV rectangle" xml:space="preserve"><value>HSV 矩形</value></data>
+  <data name="HSV wheel" xml:space="preserve"><value>HSV 色轮</value></data>
+  <data name="VHS circle" xml:space="preserve"><value>VHS 圆盘</value></data>
+  <data name="OKHSL circle" xml:space="preserve"><value>OKHSL 圆盘</value></data>
+  <data name="OK HS rectangle" xml:space="preserve"><value>OK HS 矩形</value></data>
+  <data name="OK HL rectangle" xml:space="preserve"><value>OK HL 矩形</value></data>
+  <data name="Linear" xml:space="preserve"><value>线性</value></data>
+  <data name="Colorized Sliders" xml:space="preserve"><value>彩色滑块</value></data>
+  <data name="Pick a color from the screen" xml:space="preserve"><value>从屏幕取色</value></data>
+  <data name="Restore the original color" xml:space="preserve"><value>恢复打开时的颜色</value></data>
+  <data name="Swatches" xml:space="preserve"><value>色板</value></data>
+  <data name="Recent Colors" xml:space="preserve"><value>最近颜色</value></data>
+  <data name="Add current color" xml:space="preserve"><value>添加当前颜色</value></data>
+  <data name="Import swatches from project…" xml:space="preserve"><value>从其他文档导入色板…</value></data>
+  <data name="Clear swatches" xml:space="preserve"><value>清空色板</value></data>
+  <data name="This project has no swatches." xml:space="preserve"><value>这个文档没有色板。</value></data>
+  <data name="Select a local project file." xml:space="preserve"><value>请选择本机上的文档文件。</value></data>
+  <data name="Add Paint Layer to All Cels" xml:space="preserve"><value>在每个赛璐珞中添加绘图层</value></data>
+  <data name="Additive" xml:space="preserve"><value>相加（线性减淡）</value></data>
+  <data name="Adjust thickness too" xml:space="preserve"><value>同时调整粗细</value></data>
+  <data name="Adjustment Strength Tooltip" xml:space="preserve"><value>负值减小，正值增大，0 表示不变。</value></data>
+  <data name="Airbrush" xml:space="preserve"><value>喷枪</value></data>
+  <data name="All Cels" xml:space="preserve"><value>所有赛璐珞</value></data>
+  <data name="Alpha" xml:space="preserve"><value>不透明度</value></data>
+  <data name="Application library" xml:space="preserve"><value>我的笔刷库</value></data>
+  <data name="Bezier Deform Tooltip" xml:space="preserve"><value>拖动曲线控制点，让选中的线条弯曲变形。</value></data>
+  <data name="Blank" xml:space="preserve"><value>空白</value></data>
+  <data name="Blend" xml:space="preserve"><value>混合模式</value></data>
+  <data name="Bounded area color" xml:space="preserve"><value>封闭区域颜色</value></data>
+  <data name="Browse…" xml:space="preserve"><value>浏览…</value></data>
+  <data name="Brush" xml:space="preserve"><value>笔刷</value></data>
+  <data name="Brush library" xml:space="preserve"><value>笔刷库</value></data>
+  <data name="Brush library…" xml:space="preserve"><value>笔刷库…</value></data>
+  <data name="Manage brushes" xml:space="preserve"><value>管理笔刷</value></data>
+  <data name="Replace brush" xml:space="preserve"><value>替换笔刷</value></data>
+  <data name="Reorder brushes" xml:space="preserve"><value>调整笔刷顺序</value></data>
+  <data name="Copy brush here" xml:space="preserve"><value>复制笔刷到此处</value></data>
+  <data name="Move brush earlier" xml:space="preserve"><value>将笔刷前移一位</value></data>
+  <data name="Move brush later" xml:space="preserve"><value>将笔刷后移一位</value></data>
+  <data name="New fill brush" xml:space="preserve"><value>新建填充笔刷</value></data>
+  <data name="Brush radius" xml:space="preserve"><value>笔刷半径</value></data>
+  <data name="Bézier" xml:space="preserve"><value>贝塞尔</value></data>
+  <data name="Cannot load image: {0}" xml:space="preserve"><value>无法加载图像：{0}</value></data>
+  <data name="Cannot select path: {0}" xml:space="preserve"><value>无法选择路径：{0}</value></data>
+  <data name="Canvas Reference Size Hint" xml:space="preserve"><value>设置画布的基准尺寸（像素）。之后导出时仍可放大到更高分辨率。</value></data>
+  <data name="Clear" xml:space="preserve"><value>清除</value></data>
+  <data name="Combine Selected Polygons Tooltip" xml:space="preserve"><value>把选中的色块合成一个，沿用最下面那个色块的填色笔刷。每个图层分别处理。</value></data>
+  <data name="Convert To Filled Polygons Tooltip" xml:space="preserve"><value>把每条线首尾连成封闭形状，并用当前填色笔刷填满；围不出区域的线条会跳过。</value></data>
+  <data name="Convert To Strokes Tooltip" xml:space="preserve"><value>沿着每个色块的边缘，用当前线条笔刷（按最大笔压）描一圈线。</value></data>
+  <data name="Copy to library →" xml:space="preserve"><value>复制到笔刷库 →</value></data>
+  <data name="Create vector fill layer" xml:space="preserve"><value>创建矢量填色图层</value></data>
+  <data name="Curve Pressure Tooltip" xml:space="preserve"><value>用贝塞尔曲线画线时使用的笔压（曲线没有真实笔压）。之后仍会叠加渐入渐出和笔刷的笔压设置。</value></data>
+  <data name="Dash" xml:space="preserve"><value>虚线</value></data>
+  <data name="Dash length" xml:space="preserve"><value>实线段长度</value></data>
+  <data name="Dash speed" xml:space="preserve"><value>虚线流动速度</value></data>
+  <data name="Decrease (−) / increase (+) pressure" xml:space="preserve"><value>减小 (−) / 增大 (+) 笔压</value></data>
+  <data name="Default brush" xml:space="preserve"><value>默认笔刷</value></data>
+  <data name="Delete Blank" xml:space="preserve"><value>从这一帧移除空白</value></data>
+  <data name="Delete Cel" xml:space="preserve"><value>从这一帧移除赛璐珞</value></data>
+  <data name="Delete Frame" xml:space="preserve"><value>删除帧</value></data>
+  <data name="Delete Layer" xml:space="preserve"><value>删除图层</value></data>
+  <data name="Delete Layers" xml:space="preserve"><value>删除图层</value></data>
+  <data name="Delete profile {0}?" xml:space="preserve"><value>删除方案“{0}”吗？</value></data>
+  <data name="Delete selected layers" xml:space="preserve"><value>删除所选图层</value></data>
+  <data name="Disk opacity" xml:space="preserve"><value>从中心到边缘的不透明度</value></data>
+  <data name="Document brush settings" xml:space="preserve"><value>文档笔刷设置</value></data>
+  <data name="Document brushes" xml:space="preserve"><value>文档笔刷</value></data>
+  <data name="Document Brushes Scope" xml:space="preserve"><value>保存在当前文档中。修改笔刷后，用它画过的线条会一起变化。</value></data>
+  <data name="Document radius" xml:space="preserve"><value>跟随文档半径</value></data>
+  <data name="Duplicate" xml:space="preserve"><value>创建副本</value></data>
+  <data name="Edit…" xml:space="preserve"><value>编辑…</value></data>
+  <data name="End pressure taper" xml:space="preserve"><value>收笔笔压渐出</value></data>
+  <data name="End Pressure Taper Tooltip" xml:space="preserve"><value>沿收笔长度，笔压从实际值逐渐降到 0，让线条渐出。
+是变细还是变淡，取决于笔刷的笔压设置。</value></data>
+  <data name="End taper length" xml:space="preserve"><value>收笔渐出长度</value></data>
+  <data name="Erase" xml:space="preserve"><value>擦除</value></data>
+  <data name="Eraser" xml:space="preserve"><value>橡皮擦</value></data>
+  <data name="Expand or collapse" xml:space="preserve"><value>展开或折叠</value></data>
+  <data name="Liquify falloff" xml:space="preserve"><value>笔刷衰减曲线</value></data>
+  <data name="Falloff" xml:space="preserve"><value>边缘柔和度</value></data>
+  <data name="Fill" xml:space="preserve"><value>填色</value></data>
+  <data name="Fill brush" xml:space="preserve"><value>填色笔刷</value></data>
+  <data name="Frames per second" xml:space="preserve"><value>帧率（FPS）</value></data>
+  <data name="Freehand" xml:space="preserve"><value>手绘</value></data>
+  <data name="G-pen" xml:space="preserve"><value>G 笔</value></data>
+  <data name="Gap aware" xml:space="preserve"><value>自动补上线条小缺口</value></data>
+  <data name="Gap factor" xml:space="preserve"><value>补缺口强度</value></data>
+  <data name="Gap length" xml:space="preserve"><value>空白段长度</value></data>
+  <data name="Go to playback end" xml:space="preserve"><value>跳到播放终点</value></data>
+  <data name="Go to playback start" xml:space="preserve"><value>跳到播放起点</value></data>
+  <data name="Group Layers" xml:space="preserve"><value>将图层放入文件夹</value></data>
+  <data name="Hard airbrush" xml:space="preserve"><value>硬喷枪</value></data>
+  <data name="Ignore holes" xml:space="preserve"><value>连内部空洞一起填</value></data>
+  <data name="Images" xml:space="preserve"><value>图像</value></data>
+  <data name="Import image layer" xml:space="preserve"><value>导入图像图层</value></data>
+  <data name="Independent color" xml:space="preserve"><value>使用笔刷自带颜色</value></data>
+  <data name="Independent flow" xml:space="preserve"><value>使用笔刷自带流量</value></data>
+  <data name="Independent opacity" xml:space="preserve"><value>使用笔刷自带不透明度</value></data>
+  <data name="Independent radius" xml:space="preserve"><value>笔刷自带半径</value></data>
+  <data name="Independent Radius Tooltip" xml:space="preserve"><value>填写后，新画的线条使用这支笔刷自己的半径；留空则使用文档统一的笔刷半径。笔压仍会影响粗细。</value></data>
+  <data name="Insert Cel:" xml:space="preserve"><value>在这一帧放入：</value></data>
+  <data name="Insert Frame" xml:space="preserve"><value>插入帧</value></data>
+  <data name="Invert RGB" xml:space="preserve"><value>反相</value></data>
+  <data name="Layer blend mode" xml:space="preserve"><value>图层混合模式</value></data>
+  <data name="Layer clipping mask" xml:space="preserve"><value>图层剪贴蒙版</value></data>
+  <data name="Layer mark color" xml:space="preserve"><value>图层标记颜色</value></data>
+  <data name="Layer opacity" xml:space="preserve"><value>图层不透明度</value></data>
+  <data name="Library brush settings" xml:space="preserve"><value>笔刷库中的笔刷设置</value></data>
+  <data name="Library Brushes Scope" xml:space="preserve"><value>所有文档共用。要在当前文档里使用，先点「← 复制到文档」。</value></data>
+  <data name="Load image" xml:space="preserve"><value>加载图像</value></data>
+  <data name="Load…" xml:space="preserve"><value>加载…</value></data>
+  <data name="Loop playback" xml:space="preserve"><value>循环播放</value></data>
+  <data name="Mapping pen" xml:space="preserve"><value>丸笔</value></data>
+  <data name="Marker" xml:space="preserve"><value>标记</value></data>
+  <data name="Marker radius" xml:space="preserve"><value>标记半径</value></data>
+  <data name="Marker tint" xml:space="preserve"><value>标记颜色</value></data>
+  <data name="Mask" xml:space="preserve"><value>遮罩图案</value></data>
+  <data name="MaskDisk" xml:space="preserve"><value>圆形柔边</value></data>
+  <data name="MaskTexture" xml:space="preserve"><value>使用遮罩图案</value></data>
+  <data name="Merge Layers" xml:space="preserve"><value>合并图层</value></data>
+  <data name="Mode" xml:space="preserve"><value>模式</value></data>
+  <data name="Multiply" xml:space="preserve"><value>正片叠底</value></data>
+  <data name="Name" xml:space="preserve"><value>名称</value></data>
+  <data name="New" xml:space="preserve"><value>新建</value></data>
+  <data name="New Animation Cel" xml:space="preserve"><value>新建赛璐珞</value></data>
+  <data name="New animation folder" xml:space="preserve"><value>新建动画文件夹</value></data>
+  <data name="New cel folder" xml:space="preserve"><value>新建赛璐珞文件夹</value></data>
+  <data name="New Cel Folder Layer" xml:space="preserve"><value>新建赛璐珞文件夹图层</value></data>
+  <data name="New Document Preset Hint" xml:space="preserve"><value>动画预设显示时间轴，插画预设隐藏时间轴。之后可在“窗口 → 时间轴”中切换。</value></data>
+  <data name="New Folder Layer" xml:space="preserve"><value>新建文件夹图层</value></data>
+  <data name="New Paint Layer" xml:space="preserve"><value>新建绘图层</value></data>
+  <data name="Next frame" xml:space="preserve"><value>下一帧</value></data>
+  <data name="Normal" xml:space="preserve"><value>正常</value></data>
+  <data name="Not available on the selected layers." xml:space="preserve"><value>此工具不适用于所选图层。</value></data>
+  <data name="Onion skin" xml:space="preserve"><value>洋葱皮</value></data>
+  <data name="Opacity density" xml:space="preserve"><value>喷涂浓度</value></data>
+  <data name="Open a document to use tools." xml:space="preserve"><value>打开文档后即可使用工具。</value></data>
+  <data name="Operation" xml:space="preserve"><value>组合方式</value></data>
+  <data name="Output" xml:space="preserve"><value>填色结果</value></data>
+  <data name="Paint Fill Operation Tooltip" xml:space="preserve"><value>新画的形状会和本图层中、使用同一填色笔刷且重叠的色块组合；若已选中色块，则只和选中的色块组合。「减去」会挖掉你画出的区域，「相交」只保留该区域。</value></data>
+  <data name="Pencil" xml:space="preserve"><value>铅笔</value></data>
+  <data name="Pick screen color" xml:space="preserve"><value>拾取屏幕颜色</value></data>
+  <data name="Pinch (−) / expand (+)" xml:space="preserve"><value>收缩 (−) / 膨胀 (+)</value></data>
+  <data name="Pinch / expand" xml:space="preserve"><value>收缩 / 膨胀</value></data>
+  <data name="Place at bottom" xml:space="preserve"><value>新填色放在最底层</value></data>
+  <data name="Play" xml:space="preserve"><value>播放</value></data>
+  <data name="Poly Bezier Fill Tooltip" xml:space="preserve"><value>多段贝塞尔曲线：按 Enter 用直线闭合；点击起点则用曲线闭合，松开前拖动可调整接合处的手柄。</value></data>
+  <data name="Poly cubic Bézier" xml:space="preserve"><value>多段贝塞尔曲线</value></data>
+  <data name="Polygon" xml:space="preserve"><value>色块</value></data>
+  <data name="Pressure" xml:space="preserve"><value>笔压</value></data>
+  <data name="Pressure Adjustment Hint" xml:space="preserve"><value>修改线条已记录的笔压。颜色是否随之变浓淡，取决于笔刷有没有开启「笔压控制流量」。</value></data>
+  <data name="Pressure Taper Length Tooltip" xml:space="preserve"><value>渐变的长度（画布单位）。0 表示这一端不做渐变。</value></data>
+  <data name="Pressure Thickness Coupling Hint" xml:space="preserve"><value>粗细会随笔压一起变化，按各线条所用笔刷的「笔压 → 粗细」曲线计算。笔压到达上下限后，粗细不再变化；没开「笔压控制粗细」的笔刷，粗细保持不变。</value></data>
+  <data name="Pressure → flow" xml:space="preserve"><value>笔压 → 流量</value></data>
+  <data name="Pressure → radius" xml:space="preserve"><value>笔压 → 粗细</value></data>
+  <data name="Pressure2Flow" xml:space="preserve"><value>笔压控制流量</value></data>
+  <data name="Pressure2Radius" xml:space="preserve"><value>笔压控制粗细</value></data>
+  <data name="Previous frame" xml:space="preserve"><value>上一帧</value></data>
+  <data name="Push" xml:space="preserve"><value>推移</value></data>
+  <data name="Radius" xml:space="preserve"><value>半径</value></data>
+  <data name="Recent Document List Tooltip" xml:space="preserve"><value>点击路径打开文件。点击 − 从最近文件中移除。</value></data>
+  <data name="Rename Cel" xml:space="preserve"><value>重命名赛璐珞</value></data>
+  <data name="Rename Cels by Exposure" xml:space="preserve"><value>按时间轴顺序重命名赛璐珞（1、2、3…）</value></data>
+  <data name="Rendering" xml:space="preserve"><value>笔触类型</value></data>
+  <data name="Replace Cel:" xml:space="preserve"><value>替换为：</value></data>
+  <data name="Replace library selection →" xml:space="preserve"><value>覆盖笔刷库中选中的笔刷 →</value></data>
+  <data name="Restore built-ins" xml:space="preserve"><value>恢复内置笔刷</value></data>
+  <data name="RGB" xml:space="preserve"><value>RGB</value></data>
+  <data name="Rotate 90°" xml:space="preserve"><value>旋转 90°</value></data>
+  <data name="Rotation noise" xml:space="preserve"><value>随机旋转幅度</value></data>
+  <data name="RotationNoise" xml:space="preserve"><value>随机旋转</value></data>
+  <data name="Save file" xml:space="preserve"><value>保存文件</value></data>
+  <data name="Select a file" xml:space="preserve"><value>选择文件</value></data>
+  <data name="Select a file or folder on the local filesystem." xml:space="preserve"><value>请选择本地文件或文件夹。</value></data>
+  <data name="Select a folder" xml:space="preserve"><value>选择文件夹</value></data>
+  <data name="Select Matching Cel Layers Tooltip" xml:space="preserve"><value>选中所有赛璐珞里的同名图层</value></data>
+  <data name="Selected Color Tooltip" xml:space="preserve"><value>更改选中内容的颜色和不透明度。如果笔刷自带颜色或不透明度，则以笔刷的设置为准。</value></data>
+  <data name="Set Playback End" xml:space="preserve"><value>设置播放终点</value></data>
+  <data name="Set Playback Start" xml:space="preserve"><value>设置播放起点</value></data>
+  <data name="Shortcuts" xml:space="preserve"><value>快捷键</value></data>
+  <data name="Show reference wireframe" xml:space="preserve"><value>显示参考图层轮廓</value></data>
+  <data name="Show selection wireframe" xml:space="preserve"><value>显示选中线框</value></data>
+  <data name="Simplification Tolerance Tooltip" xml:space="preserve"><value>线条允许偏离原样的最大距离（画布单位）。数值越大，删掉的点越多；0 表示不删点。</value></data>
+  <data name="Snap distance" xml:space="preserve"><value>吸附距离</value></data>
+  <data name="Snapping" xml:space="preserve"><value>吸附</value></data>
+  <data name="Soft airbrush" xml:space="preserve"><value>软喷枪</value></data>
+  <data name="Soft eraser" xml:space="preserve"><value>软橡皮擦</value></data>
+  <data name="Splatter" xml:space="preserve"><value>飞溅</value></data>
+  <data name="Split Stroke and Fill" xml:space="preserve"><value>把线条和填色分成两层</value></data>
+  <data name="Stamp" xml:space="preserve"><value>印章</value></data>
+  <data name="Stamp interval" xml:space="preserve"><value>盖印间距</value></data>
+  <data name="Stamp rotation (°)" xml:space="preserve"><value>印章旋转角度（°）</value></data>
+  <data name="StampTexture" xml:space="preserve"><value>使用印章图案</value></data>
+  <data name="TaperInRow" xml:space="preserve"><value>起笔渐入</value></data>
+  <data name="TaperOutRow" xml:space="preserve"><value>收笔渐出</value></data>
+  <data name="Start pressure taper" xml:space="preserve"><value>起笔笔压渐入</value></data>
+  <data name="Start Pressure Taper Tooltip" xml:space="preserve"><value>沿起笔长度，笔压从 0 逐渐增加到实际值，让线条渐入。
+是变细还是变淡，取决于笔刷的笔压设置。</value></data>
+  <data name="Start taper length" xml:space="preserve"><value>起笔渐入长度</value></data>
+  <data name="Stop playback" xml:space="preserve"><value>停止播放</value></data>
+  <data name="Strength" xml:space="preserve"><value>强度</value></data>
+  <data name="Stroke brush" xml:space="preserve"><value>线条笔刷</value></data>
+  <data name="Stroke Radius Multiplier Tooltip" xml:space="preserve"><value>把选中线条的粗细乘以这个倍数。例如 0.5 会让线条细一半。</value></data>
+  <data name="Subtract Selected Polygons Tooltip" xml:space="preserve"><value>用上方选中的色块，从最下面的色块中挖掉一块，并保留最下面色块的填色笔刷。每个图层分别处理。</value></data>
+  <data name="Thickness" xml:space="preserve"><value>粗细</value></data>
+  <data name="Thin (−) / thicken (+)" xml:space="preserve"><value>变细 (−) / 加粗 (+)</value></data>
+  <data name="Toggle selection" xml:space="preserve"><value>切换选择</value></data>
+  <data name="Unavailable Cel Layer Tooltip" xml:space="preserve"><value>当前赛璐珞里没有这个图层，选中后只会作用于其他赛璐珞。</value></data>
+  <data name="Ungroup Folder" xml:space="preserve"><value>解散文件夹</value></data>
+  <data name="Vanilla" xml:space="preserve"><value>标准</value></data>
+  <data name="Visibility" xml:space="preserve"><value>可见性</value></data>
+  <data name="Within all cels" xml:space="preserve"><value>在所有赛璐珞内</value></data>
+  <data name="Within current cel" xml:space="preserve"><value>在当前赛璐珞内</value></data>
+  <data name="Wrap Children in Folders" xml:space="preserve"><value>把每个子项各放进一个文件夹</value></data>
+  <data name="Wrap Self into Folder" xml:space="preserve"><value>放进文件夹</value></data>
+  <data name="← Copy to document" xml:space="preserve"><value>← 复制到文档</value></data>
+  <data name="← Replace document selection" xml:space="preserve"><value>← 覆盖文档中选中的笔刷</value></data>
+  <data name="Blend mode" xml:space="preserve"><value>混合模式</value></data>
+  <data name="Mark color" xml:space="preserve"><value>标记颜色</value></data>
+  <data name="Opacity" xml:space="preserve"><value>不透明度</value></data>
+  <data name="Show view outline" xml:space="preserve"><value>显示视野红框</value></data>
+  <data name="Navigator" xml:space="preserve"><value>导航器</value></data>
+  <data name="Zoom" xml:space="preserve"><value>缩放</value></data>
+  <data name="Rotation" xml:space="preserve"><value>旋转</value></data>
+  <data name="Zoom out" xml:space="preserve"><value>缩小</value></data>
+  <data name="Zoom in" xml:space="preserve"><value>放大</value></data>
+  <data name="Actual pixels" xml:space="preserve"><value>实际像素（100%）</value></data>
+  <data name="Fit canvas" xml:space="preserve"><value>适合画布</value></data>
+  <data name="Rotate left" xml:space="preserve"><value>向左旋转</value></data>
+  <data name="Rotate right" xml:space="preserve"><value>向右旋转</value></data>
+  <data name="Reset rotation" xml:space="preserve"><value>重置旋转</value></data>
+  <data name="Mirror horizontally" xml:space="preserve"><value>水平镜像</value></data>
+  <data name="Mirror vertically" xml:space="preserve"><value>垂直镜像</value></data>
+  <data name="Drop an image here or click to load" xml:space="preserve"><value>拖入图片，或点击载入</value></data>
+  <data name="Export details" xml:space="preserve"><value>导出详情</value></data>
+  <data name="Export output" xml:space="preserve"><value>输出</value></data>
+  <data name="{0:N0} × {1:N0} px" xml:space="preserve"><value>{0:N0} × {1:N0} 像素</value></data>
+  <data name="Tiles per frame: {0:N0} columns × {1:N0} rows, {2:N0} × {3:N0} px each." xml:space="preserve"><value>每帧分 {0:N0} 列 × {1:N0} 行，每块 {2:N0} × {3:N0} 像素。</value></data>
+  <data name="Estimated GPU working memory: {0:N1} MiB ({1} layer targets, output and readback)." xml:space="preserve"><value>预计 GPU 工作内存：{0:N1} MiB（{1} 张图层工作纹理，以及输出和回读缓冲）。</value></data>
+  <data name="GPU estimate excludes document resources and driver overhead." xml:space="preserve"><value>估算不含文档资源和驱动开销。</value></data>
+  <data name="Rendered one tile at a time in horizontal bands. CPU stitching buffer: {0:N1} MiB." xml:space="preserve"><value>按横带逐块渲染。CPU 拼接缓冲：{0:N1} MiB。</value></data>
+  <data name="Resize document" xml:space="preserve"><value>修改文档大小</value></data>
+  <data name="Dimensions (px)" xml:space="preserve"><value>尺寸（px）</value></data>
+  <data name="Lock aspect ratio" xml:space="preserve"><value>锁定宽高比</value></data>
+  <data name="Resize anchor" xml:space="preserve"><value>固定点</value></data>
+</root>

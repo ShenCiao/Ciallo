@@ -1,8 +1,7 @@
 using System;
 using System.Collections.Generic;
-using Godot;
+using System.Numerics;
 using InkStrokeModeler;
-using NumericsVector2 = System.Numerics.Vector2;
 
 namespace Ciallo.Geometry;
 
@@ -71,7 +70,7 @@ public class PolylineInteractiveGenerator
         AddRawSample(data.WorldPosition, data.Tilt, _elapsedSeconds);
         UpdateModeler(new ModelerInput(
             InputEventType.Move,
-            ToNumericsVector2(data.WorldPosition),
+            data.WorldPosition,
             TimeSpan.FromSeconds(_elapsedSeconds),
             data.Pressure,
             -1,
@@ -89,7 +88,7 @@ public class PolylineInteractiveGenerator
         ClearPredictionGeometry();
         UpdateModeler(new ModelerInput(
             InputEventType.Up,
-            ToNumericsVector2(data.WorldPosition),
+            data.WorldPosition,
             TimeSpan.FromSeconds(_elapsedSeconds),
             data.Pressure,
             -1,
@@ -125,7 +124,7 @@ public class PolylineInteractiveGenerator
         AddRawSample(_pendingDown.WorldPosition, initialTilt, _elapsedSeconds);
         UpdateModeler(new ModelerInput(
             InputEventType.Down,
-            ToNumericsVector2(_pendingDown.WorldPosition),
+            _pendingDown.WorldPosition,
             TimeSpan.Zero,
             initialPressure,
             -1,
@@ -150,7 +149,7 @@ public class PolylineInteractiveGenerator
         if (_modelerParams.Prediction is PredictionParams.Disabled)
         {
             // Zero extra lag
-            AppendRawPrediction(_lastModelerInput.Value);
+            AppendRawPrediction(_lastModelerInput!.Value);
             return;
         }
 
@@ -161,11 +160,11 @@ public class PolylineInteractiveGenerator
 
     private void AppendRawPrediction(ModelerInput input)
     {
-        Vector2 position = ToVector2(input.Position);
+        Vector2 position = input.Position;
         if (_stablePositions.Count > 0 && _stablePositions[^1] == position)
             return;
 
-        float pressure = input.Pressure < 0 ? 1f : Mathf.Clamp(input.Pressure, 0f, 1f);
+        float pressure = input.Pressure < 0 ? 1f : Math.Clamp(input.Pressure, 0f, 1f);
         _predictionPositions.Add(position);
         _predictionPressures.Add(pressure);
         _predictionTilts.Add(TiltAt(input.Time.TotalSeconds));
@@ -189,14 +188,14 @@ public class PolylineInteractiveGenerator
     {
         foreach (var result in results)
         {
-            // Safety net: a non-finite sample poisons the bounding box (Godot culls the
-            // stroke) and feeds back into the next update, freezing the stroke. Drop it so
+            // Safety net: a non-finite sample poisons the bounding box
+            // and feeds back into the next update, freezing the stroke. Drop it so
             // the stroke self-recovers. The dt clamp prevents divergence; this backs it up.
-            var position = ToVector2(result.Position);
+            var position = result.Position;
             if (!float.IsFinite(position.X) || !float.IsFinite(position.Y))
                 continue;
 
-            float pressure = result.Pressure < 0 ? 1f : Mathf.Clamp(result.Pressure, 0f, 1f);
+            float pressure = result.Pressure < 0 ? 1f : Math.Clamp(result.Pressure, 0f, 1f);
             positions.Add(position);
             pressures.Add(pressure);
             tilts.Add(TiltAt(result.Time.TotalSeconds));
@@ -265,15 +264,11 @@ public class PolylineInteractiveGenerator
             var start = _rawSamples[i - 1];
             if (end.Time == start.Time) return end.Tilt;
             float t = (float)((time - start.Time) / (end.Time - start.Time));
-            return start.Tilt.Lerp(end.Tilt, t);
+            return Vector2.Lerp(start.Tilt, end.Tilt, t);
         }
 
         return _rawSamples[^1].Tilt;
     }
-
-    private static NumericsVector2 ToNumericsVector2(Vector2 value) => new(value.X, value.Y);
-
-    private static Vector2 ToVector2(NumericsVector2 value) => new(value.X, value.Y);
 
     private readonly record struct RawStylusSample(Vector2 Position, Vector2 Tilt, double Time);
 }

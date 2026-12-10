@@ -1,0 +1,279 @@
+using Ciallo.Geometry;
+using System.Numerics;
+using Ciallo.Data;
+using DuckDB.NET.Data;
+using Frent;
+
+namespace Ciallo.Tests;
+
+[Collection("Frent worlds")]
+public sealed class DocumentPersistenceTests
+{
+    [Theory]
+    [InlineData("UPDATE component_StrokeSetting SET Brush = 99999;")]
+    [InlineData("UPDATE component_LayerTreeNode SET Children = [0] WHERE entity_id = 0;")]
+    [InlineData("UPDATE metadata SET value = '999' WHERE key = 'format_version';")]
+    [InlineData("UPDATE component_SampledPolyline SET Positions = [{x: NULL, y: 1}, {x: 2, y: 3}] WHERE len(Positions) = 2;")]
+    [InlineData("UPDATE component_SampledPolyline SET Radii = [1, NULL] WHERE len(Positions) = 2;")]
+    [InlineData("DROP TABLE component_ColorManager;")]
+    [InlineData("ALTER TABLE component_CommonLayerSetting ADD UnexpectedColumn INTEGER;")]
+    public void OpeningAnInvalidFilePreservesUnsavedWorkAndLeavesTheFileUntouched(string mutation)
+    {
+        using var files = new ProjectFiles();
+        using var existing = CreateDocument();
+        DuckDbProjectSerializer.Save(existing, files.Path);
+        using (var db = Open(files.Path)) Sql(db, mutation);
+        var originalBytes = File.ReadAllBytes(files.Path);
+        var current = AppDocumentManager.Create("Unsaved drawing");
+        try
+        {
+            Assert.Throws<InvalidDataException>(() => AppDocumentManager.Open(files.Path));
+            Assert.Equal(current, AppDocumentManager.WorkingDocument.CurrentValue);
+            Assert.True(current.IsAlive);
+            Assert.Equal(originalBytes, File.ReadAllBytes(files.Path));
+        }
+        finally { AppDocumentManager.Close(); }
+    }
+
+    [Fact]
+    public void Ciallo004DocumentLoadsWithDefaultColorsAndPreservesStrokeColorOnSave()
+    {
+        using var files = new ProjectFiles();
+        using var data = DataWorld.CreateEmpty();
+        var layer = Layer(data, data.Document, "Ink");
+        layer.Add(new ShapeLayerSetting());
+        var stroke = Shape(data, layer);
+        stroke.Add(new StrokeSetting());
+        DuckDbProjectSerializer.Save(data, files.Path);
+        using (var db = Open(files.Path))
+            Sql(db, """
+                UPDATE metadata SET value = '1' WHERE key = 'format_version';
+                UPDATE metadata SET value = '0.0.4' WHERE key = 'ciallo_version';
+                ALTER TABLE component_DocumentSetting DROP ArtboardBounds;
+                ALTER TABLE component_DocumentSetting ADD ReferenceSize STRUCT(x FLOAT, y FLOAT);
+                UPDATE component_DocumentSetting SET ReferenceSize = {x: 101, y: 81};
+                ALTER TABLE component_ShapeLayerSetting ADD RenderMode INTEGER DEFAULT 0;
+                DROP TABLE component_ColorManager;
+                DROP TABLE component_ShapeSetting;
+                ALTER TABLE component_BrushManager DROP CurrentStrokeRadius;
+                ALTER TABLE component_FillBrushSetting DROP ActiveBrushFlags;
+                ALTER TABLE component_StrokeSetting ADD OverrideColor STRUCT(r FLOAT, g FLOAT, b FLOAT, a FLOAT);
+                UPDATE component_StrokeSetting SET OverrideColor = {r: 1, g: 0.5, b: 0, a: 0.25};
+                """);
+
+        Assert.Empty(DuckDbProjectSerializer.ReadSwatches(files.Path));
+        using var loaded = DuckDbProjectSerializer.Load(files.Path);
+        var paper = loaded.Document.Get<DocumentSetting>().ArtboardBounds;
+        Assert.Equal(Bounds2D.Centered(new(101, 81)), paper.Value);
+        paper.Value = new(new(123, -5), new(260, 110));
+        var colors = loaded.Document.Get<ColorManager>();
+        Assert.Equal(new Vector4(0, 0, 0, 1), colors.CurrentColor.Value);
+        Assert.Empty(colors.Swatches.Value);
+        Assert.Equal(5.5f, loaded.Document.Get<BrushManager>().CurrentStrokeRadius.Value);
+        var newPath = Path.Combine(files.Directory, "upgraded.ciallo");
+        colors.Swatches.Value = [new(0, 1, 1, 1)];
+        DuckDbProjectSerializer.Save(loaded, newPath);
+        using (var db = Open(newPath))
+        using (var command = db.CreateCommand())
+        {
+            command.CommandText = "SELECT value FROM metadata WHERE key = 'format_version'";
+            Assert.Equal("3", command.ExecuteScalar());
+            command.CommandText = "SELECT value FROM metadata WHERE key = 'ciallo_version'";
+            Assert.Equal(AppVersion.Release, command.ExecuteScalar());
+        }
+        using var reopened = DuckDbProjectSerializer.Load(newPath);
+        Assert.Equal(paper.Value, reopened.Document.Get<DocumentSetting>().ArtboardBounds.Value);
+        Assert.Equal(new Vector4(0, 1, 1, 1), Assert.Single(reopened.Document.Get<ColorManager>().Swatches.Value));
+        var reopenedLayer = Assert.Single(reopened.Document.Get<LayerTreeNode>().Children);
+        var reopenedStroke = Assert.Single(reopenedLayer.Get<LayerTreeNode>().Children);
+        Assert.Equal(new Vector4(1, .5f, 0, .25f), reopenedStroke.Get<ShapeSetting>().Color.Value);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("ALTER TABLE component_ShapeLayerSetting ADD RenderMode INTEGER DEFAULT 1;")]
+    public void EmptyShapeLayerSurvivesResavingWithOrWithoutLegacyColumns(string legacyColumn)
+    {
+        using var files = new ProjectFiles();
+        using var data = DataWorld.CreateEmpty();
+        Layer(data, data.Document, "Ink").Add(new ShapeLayerSetting());
+        DuckDbProjectSerializer.Save(data, files.Path);
+        using (var db = Open(files.Path))
+            Sql(db, "DELETE FROM metadata WHERE key = 'ciallo_version';" + legacyColumn);
+
+        using var loaded = DuckDbProjectSerializer.Load(files.Path);
+        DuckDbProjectSerializer.Save(loaded, files.Path);
+        using (var db = Open(files.Path))
+        using (var command = db.CreateCommand())
+        {
+            command.CommandText = "SELECT * FROM component_ShapeLayerSetting;";
+            using var reader = command.ExecuteReader();
+            Assert.Equal(1, reader.FieldCount);
+            Assert.Equal("entity_id", reader.GetName(0));
+            Assert.True(reader.Read());
+        }
+        using var reopened = DuckDbProjectSerializer.Load(files.Path);
+        Assert.True(Assert.Single(reopened.Document.Get<LayerTreeNode>().Children).Has<ShapeLayerSetting>());
+    }
+
+    [Fact]
+    public void MultipleNativeChunksPreserveEmptyArraysAndNullableStructs()
+    {
+        using var files = new ProjectFiles();
+        using var data = DataWorld.CreateEmpty();
+        for (int i = 0; i < 2051; i++)
+        {
+            var layer = Layer(data, data.Document, i.ToString());
+            layer.Add(new FolderLayerSetting { IsCelFolder = i % 2 == 0 });
+            layer.Get<CommonLayerSetting>().MarkColor.Value = i % 2 == 0 ? new Vector4(.1f, .2f, .3f, .4f) : null;
+        }
+        DuckDbProjectSerializer.Save(data, files.Path);
+        using var loaded = DuckDbProjectSerializer.Load(files.Path);
+        var children = loaded.Document.Get<LayerTreeNode>().Children;
+        Assert.Equal(2051, children.Count);
+        for (int i = 0; i < children.Count; i++)
+        {
+            Assert.Equal(i.ToString(), Name(children[i]));
+            Assert.Equal(i % 2 == 0, children[i].Get<FolderLayerSetting>().Exposures is not null);
+            Assert.Equal(i % 2 == 0 ? new Vector4(.1f, .2f, .3f, .4f) : (Vector4?)null,
+                children[i].Get<CommonLayerSetting>().MarkColor.Value);
+        }
+    }
+
+    [Fact]
+    public void SampleRowsAcrossChunksKeepTheirOwnCoordinatesAndDynamics()
+    {
+        using var files = new ProjectFiles();
+        using var data = DataWorld.CreateEmpty();
+        var layer = Layer(data, data.Document, "Ink");
+        layer.Add(new ShapeLayerSetting());
+        for (int i = 0; i < 2051; i++)
+        {
+            var stroke = Shape(data, layer);
+            stroke.Add(new StrokeSetting());
+            var samples = stroke.Get<SampledPolyline>();
+            samples.Positions.Value = [new(i, -i), new(i + 1, i)];
+            samples.Radii.Value = [i, i + 1];
+            if (i % 2 == 0)
+            {
+                samples.Tilts.Value = [new(.1f, .2f), new(.3f, .4f)];
+                samples.Pressures.Value = [.25f, .75f];
+            }
+        }
+        DuckDbProjectSerializer.Save(data, files.Path);
+        using var loaded = DuckDbProjectSerializer.Load(files.Path);
+        var strokes = loaded.Document.Get<LayerTreeNode>().Children.Single().Get<LayerTreeNode>().Children;
+        Assert.Equal(2051, strokes.Count);
+        for (int i = 0; i < strokes.Count; i++)
+        {
+            var expected = layer.Get<LayerTreeNode>().Children[i].Get<SampledPolyline>();
+            var actual = strokes[i].Get<SampledPolyline>();
+            Assert.True(expected.Positions.Value.AsSpan().SequenceEqual(actual.Positions.Value.AsSpan()));
+            Assert.True(expected.Radii.Value.AsSpan().SequenceEqual(actual.Radii.Value.AsSpan()));
+            Assert.True(expected.Pressures.Value.AsSpan().SequenceEqual(actual.Pressures.Value.AsSpan()));
+            Assert.True(expected.Tilts.Value.AsSpan().SequenceEqual(actual.Tilts.Value.AsSpan()));
+        }
+    }
+
+    internal static readonly byte[] Pixels = [25, 123, 241, 255, 151, 71, 17, 128];
+
+    internal static DataWorld CreateDocument()
+    {
+        var data = DataWorld.CreateEmpty();
+        var brush = data.World.Create();
+        brush.Tag<ToSerializeTag>();
+        brush.Add(new StrokeBrushSetting());
+        brush.Get<StrokeBrushSetting>().Color.Value = new(.31f, .27f, .49f, .01f);
+        brush.Get<StrokeBrushSetting>().IndependentRadius.Value = 3.25f;
+        brush.Get<StrokeBrushSetting>().StampTexture.Value = new(2, 1, Pixels);
+        var fillBrush = data.World.Create();
+        fillBrush.Tag<ToSerializeTag>();
+        fillBrush.Add(new FillBrushSetting());
+        data.Document.Get<BrushManager>().StrokeBrushes.Add(brush);
+        data.Document.Get<BrushManager>().FillBrushes.Add(fillBrush);
+        data.Document.Get<ColorManager>().Swatches.Value = [new(.11f, .22f, .33f, .44f), new(1, 0, 0, 1)];
+        data.Document.Get<TimelineSetting>().PlaybackEnd.Value = 48;
+        var track = Layer(data, data.Document, "Animation");
+        track.Add(new FolderLayerSetting { IsCelFolder = true });
+        track.Get<FolderLayerSetting>().PreferredNamesForCelSelection.Value = ["Ink", "Color"];
+        var cel = Layer(data, track, "1");
+        cel.Add(new FolderLayerSetting());
+        track.Get<FolderLayerSetting>().Exposures!.Add(0, cel);
+        track.Get<FolderLayerSetting>().Exposures!.Add(12, track);
+        var ink = Layer(data, cel, "Ink");
+        ink.Add(new ShapeLayerSetting());
+        var fill = Layer(data, cel, "Color");
+        fill.Add(new VectorFillLayerSetting());
+        fill.Get<VectorFillLayerSetting>().ReferenceLayers.Add(ink);
+        var stroke = Shape(data, ink);
+        stroke.Add(new StrokeSetting());
+        stroke.Get<StrokeSetting>().Brush.Value = brush;
+        stroke.Get<ShapeSetting>().Color.Value = new(.1234567f, .2345678f, .3456789f, .5f);
+        var samples = stroke.Get<SampledPolyline>();
+        samples.Positions.Value = [new(0, 0), new(10, 20)];
+        samples.Radii.Value = [1, 2];
+        samples.Pressures.Value = [.2f, .8f];
+        samples.Tilts.Value = [new(.1f, .2f), new(.3f, .4f)];
+        var polygon = Shape(data, ink);
+        polygon.Add(new FilledPolygonSetting());
+        polygon.Get<SampledPolyline>().Positions.Value = [new(0, 0), new(1, 0), new(1, 1), new(0, 0)];
+        var marker = Shape(data, fill);
+        marker.Add(new VectorFillMarkerSetting());
+        marker.Get<VectorFillMarkerSetting>().BrushE.Value = fillBrush;
+        marker.Get<SampledPolyline>().Positions.Value = [new(5, 6)];
+        var emptyTrack = Layer(data, data.Document, "Empty track");
+        emptyTrack.Add(new FolderLayerSetting { IsCelFolder = true });
+        var image = Layer(data, data.Document, "Image");
+        image.Add(new ImageLayerSetting { Texture = { Value = new(2, 1, Pixels) } });
+        image.Get<ImageLayerSetting>().ImageTransform.Value = new(2, .25f, -.5f, 3, 7, 9);
+        var backgroundInk = Layer(data, data.Document, "Background ink");
+        backgroundInk.Add(new ShapeLayerSetting());
+        fill.Get<VectorFillLayerSetting>().ReferenceLayers.Add(backgroundInk);
+        var selection = data.Document.Get<SelectionManager>();
+        selection.SelectedLayers.Value = [fill, ink];
+        selection.CurrentFrame.Value = 7;
+        selection.WorkingStrokeBrush.Value = brush;
+        selection.WorkingFillBrush.Value = fillBrush;
+        return data;
+    }
+
+    private static Entity Layer(DataWorld data, Entity parent, string name)
+    {
+        var entity = data.World.Create();
+        entity.Tag<ToSerializeTag>();
+        entity.Add(new LayerTreeNode());
+        entity.Add(new CommonLayerSetting());
+        entity.Get<CommonLayerSetting>().Name.Value = name;
+        parent.Get<LayerTreeNode>().AddChild(entity);
+        return entity;
+    }
+    private static Entity Shape(DataWorld data, Entity parent)
+    {
+        var entity = data.World.Create();
+        entity.Tag<ToSerializeTag>();
+        entity.Add(new LayerTreeNode());
+        entity.Add(new ShapeSetting());
+        entity.Add(new SampledPolyline());
+        parent.Get<LayerTreeNode>().AddChild(entity);
+        return entity;
+    }
+    private static string Name(Entity entity) => entity.Get<CommonLayerSetting>().Name.Value;
+    private static DuckDBConnection Open(string path)
+    {
+        var db = new DuckDBConnection(new DuckDBConnectionStringBuilder { DataSource = path }.ConnectionString);
+        db.Open();
+        return db;
+    }
+    private static void Sql(DuckDBConnection db, string sql)
+    {
+        using var command = db.CreateCommand();
+        command.CommandText = sql;
+        command.ExecuteNonQuery();
+    }
+    private sealed class ProjectFiles : IDisposable
+    {
+        public string Directory { get; } = System.IO.Directory.CreateTempSubdirectory("ciallo-persistence-").FullName;
+        public string Path => System.IO.Path.Combine(Directory, "drawing.ciallo");
+        public void Dispose() => System.IO.Directory.Delete(Directory, recursive: true);
+    }
+}

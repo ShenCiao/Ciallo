@@ -1,123 +1,210 @@
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using Godot;
-using MessagePack;
+using Ciallo.Localization;
+using System.Numerics;
+using System.Text;
+using Ciallo.Geometry;
+using Ciallo.Prefab;
+using Frent;
+using R3;
+using Newtonsoft.Json;
 using ObservableCollections;
 
 namespace Ciallo.Data;
 
-public static partial class AppStrokeBrushLibrary
+internal static class AppStrokeBrushLibrary
 {
-    public static readonly ObservableList<StrokeBrushSetting> BrushSettings = [];
+    private static ObservableList<StrokeBrushSetting>? _brushes;
+    internal static ObservableList<StrokeBrushSetting> Brushes => _brushes ??= new(BuiltIns());
+    private static Runtime? _runtime;
+    internal static Entity EntityFor(StrokeBrushSetting settings) => (_runtime ??= new(Brushes)).For(settings);
 
-    public static void ResetBuiltInBrushes()
+    // Library entries have runtime entities but no document. History stores their editable settings.
+    private sealed class Runtime : IDisposable
     {
-        var userBrushes = BrushSettings.ToList();
-        userBrushes.RemoveAll(b => b.Labels.Contains(BrushLabel.BuiltIn));
-        var builtInBrushes = CreateBuiltInBrushes();
-        BrushSettings.Clear();
-        BrushSettings.AddRange(builtInBrushes);
-        BrushSettings.AddRange(userBrushes);
-    }
+        private readonly World _world = new();
+        private readonly Dictionary<StrokeBrushSetting,Entity> _entities = [];
+        private readonly IDisposable _removed;
+        private readonly Observable<Vector4> _color = AppDocumentManager.WorkingDocument.Select(doc => doc.IsNull
+            ? Observable.Return(new Vector4(0,0,0,1)) : doc.Get<ColorManager>().CurrentColor.AsObservable()).Switch();
 
-    public static readonly string BrushFolder = "user://Brush/";
-
-    public static void Save()
-    {
-        if (AppCommandLineOptions.FactoryStartup) return;
-        SaveBrushes(ProjectSettings.GlobalizePath(BrushFolder), BrushSettings.ToArray());
-    }
-
-    internal static void SaveBrushes(string folder, IReadOnlyList<StrokeBrushSetting> brushes)
-    {
-        // New filenames keep the previous manifest and its files usable until commit.
-        var snapshot = brushes.Select(brush => (
-            Name: Guid.NewGuid().ToString("N"), Content: MessagePackSerializer.Serialize(brush))).ToArray();
-        foreach (var entry in snapshot)
-            UserDataFiles.WriteAtomic(Path.Combine(folder, entry.Name + ".bin"), entry.Content);
-
-        var names = snapshot.Select(entry => entry.Name).ToArray();
-        UserDataFiles.WriteAtomic(Path.Combine(folder, "manifest"), MessagePackSerializer.Serialize(names));
-        var retained = names.ToHashSet(StringComparer.Ordinal);
-        foreach (var path in Directory.EnumerateFiles(folder, "*.bin"))
-            if (!retained.Contains(Path.GetFileNameWithoutExtension(path)))
-                UserDataFiles.TryDelete(path);
-    }
-
-    internal static List<StrokeBrushSetting> LoadBrushes(string folder)
-    {
-        if (!Directory.Exists(folder)) return [];
-        var files = Directory.EnumerateFiles(folder, "*.bin")
-            .ToDictionary(Path.GetFileNameWithoutExtension, StringComparer.Ordinal);
-        string manifestPath = Path.Combine(folder, "manifest");
-        string[] names = files.Keys.Order(StringComparer.Ordinal).ToArray();
-        if (File.Exists(manifestPath))
+        public Runtime(ObservableList<StrokeBrushSetting> brushes) => _removed = brushes.ObserveRemove().Subscribe(e =>
         {
-            try
-            {
-                names = MessagePackSerializer.Deserialize<string[]>(File.ReadAllBytes(manifestPath));
-                if (names == null || names.Any(string.IsNullOrWhiteSpace))
-                    throw new InvalidDataException("Invalid brush manifest.");
-            }
-            catch (Exception exception) when (exception is MessagePackSerializationException or InvalidDataException)
-            {
-                GD.PrintErr($"Discarding invalid brush manifest '{manifestPath}': {exception.Message}");
-                UserDataFiles.TryDelete(manifestPath);
-                names = files.Keys.Order(StringComparer.Ordinal).ToArray();
-            }
+            if (_entities.Remove(e.Value, out var entity)) entity.Delete();
+        });
+
+        public Entity For(StrokeBrushSetting settings)
+        {
+            if (_entities.TryGetValue(settings, out var entity)) return entity;
+            // Only runtime components belong to this entity. Removing a library entry must
+            // not dispose settings that a history entry can insert again on undo.
+            entity = _world.Create();
+            StrokeBrushPrefab.AttachRuntime(entity, settings, _color, Observable.Return(BrushManager.DefaultStrokeRadius));
+            _entities.Add(settings, entity);
+            return entity;
         }
 
-        List<StrokeBrushSetting> loaded = [];
-        foreach (var name in names.Distinct(StringComparer.Ordinal))
-        {
-            // Resolve only enumerated files: manifest entries cannot escape the brush folder.
-            if (!files.TryGetValue(name, out var path))
-            {
-                GD.PrintErr($"Skipping missing brush '{name}' in '{folder}'.");
-                continue;
-            }
-            try
-            {
-                var brush = MessagePackSerializer.Deserialize<StrokeBrushSetting>(File.ReadAllBytes(path));
-                ValidateLoadedBrush(brush);
-                loaded.Add(brush);
-            }
-            catch (Exception exception)
-            {
-                GD.PrintErr($"Cannot load brush '{path}': {exception.Message}");
-                if (exception is MessagePackSerializationException or InvalidDataException)
-                    UserDataFiles.TryDelete(path);
-            }
-        }
-        return loaded;
+        public void Dispose() { _removed.Dispose(); _world.Dispose(); }
     }
 
-    private static void ValidateLoadedBrush(StrokeBrushSetting brush)
+    internal static void Close() { _runtime?.Dispose(); _runtime = null; }
+    private static string FilePath => Path.Combine(AppPaths.BrushDirectory, "library.json");
+    private static readonly JsonSerializerSettings Format = new()
     {
-        if (brush?.Name?.Value == null || brush.Labels == null)
-            throw new InvalidDataException("Brush is missing its name or labels.");
-        foreach (var curve in new[] { brush.Pressure2RadiusCurve, brush.Pressure2FlowCurve, brush.DiskOpacityCurve, brush.FalloffCurve })
-            if (curve == null || curve.Value.IsDefaultOrEmpty || curve.Value.Length < 2 ||
-                curve.Value.Any(point => !point.P.IsFinite() || !point.In.IsFinite() || !point.Out.IsFinite()))
-                throw new InvalidDataException("Brush contains an invalid mapping curve.");
+        Converters = { ReactivePropertyConverter.Instance, new PngConverter() },
+    };
+
+    internal static void Load()
+    {
+        if (File.Exists(FilePath))
+        {
+            Close();
+            _brushes = new(Decode(File.ReadAllText(FilePath)));
+        }
     }
 
-    public static bool TryLoad()
+    internal static void Save()
     {
-        if (AppCommandLineOptions.FactoryStartup) return false;
-        try
+        if (_brushes != null)
+            UserDataFiles.WriteAtomic(FilePath, Encoding.UTF8.GetBytes(Encode(_brushes)));
+    }
+
+    internal static string Encode(IEnumerable<StrokeBrushSetting> brushes) =>
+        JsonConvert.SerializeObject(brushes, Format);
+
+    internal static StrokeBrushSetting[] Decode(string json) =>
+        JsonConvert.DeserializeObject<StrokeBrushSetting[]>(json, Format)
+        ?? throw new InvalidDataException("Expected a brush list.");
+
+    private sealed class PngConverter : JsonConverter<ImageTexture>
+    {
+        public override void WriteJson(
+            JsonWriter writer,
+            ImageTexture? value,
+            JsonSerializer serializer
+        ) => writer.WriteValue(value?.EncodePng());
+
+        public override ImageTexture? ReadJson(
+            JsonReader r,
+            Type t,
+            ImageTexture? existing,
+            bool has,
+            JsonSerializer serializer
+        )
         {
-            var loaded = LoadBrushes(ProjectSettings.GlobalizePath(BrushFolder));
-            BrushSettings.Clear();
-            BrushSettings.AddRange(loaded);
-            return loaded.Count > 0;
+            if (r.TokenType == JsonToken.Null)
+                return null;
+            using var stream = new MemoryStream(Convert.FromBase64String((string)r.Value!));
+            return ImageTexture.Load(stream);
         }
-        catch (Exception exception)
+    }
+
+    internal static List<StrokeBrushSetting> BuiltIns()
+    {
+        static ImageTexture Texture(string name)
         {
-            GD.PrintErr($"Cannot load brush library: {exception.Message}");
-            return false;
+            using var s = typeof(AppStrokeBrushLibrary).Assembly.GetManifestResourceStream(
+                $"Ciallo.Brushes.{name}.png"
+            )!;
+            return ImageTexture.Load(s);
         }
+        List<StrokeBrushSetting> result = [];
+        StrokeBrushSetting Add(string name, BrushRenderingType type, BrushFlags flags)
+        {
+            var s = new StrokeBrushSetting
+            {
+                Name = { Value = Localizer.Current[name] },
+                RenderingType = { Value = type },
+                ActiveBrushFlags = { Value = flags | BrushFlags.UseShapeRgb },
+                Labels = { BrushLabel.BuiltIn },
+            };
+            result.Add(s);
+            return s;
+        }
+        const BrushFlags pressure = BrushFlags.Pressure2Radius;
+        var basic = Add("Default brush", BrushRenderingType.Vanilla, pressure);
+        basic.Pressure2RadiusCurve.Value = MappingCurveFactory.Linear();
+        var pencil = Add("Pencil", BrushRenderingType.Stamp, pressure);
+        pencil.StampTexture.Value = Texture("StampPencil");
+        pencil.MaskTexture.Value = Texture("FBMNoise");
+        pencil.StampInterval.Value = .25f;
+        pencil.ActiveStampFlags.Value =
+            StampFlags.StampTexture | StampFlags.MaskTexture | StampFlags.RotationNoise;
+        pencil.RotationNoiseAmplitude.Value = 8 * MathF.PI;
+        foreach (string name in new[] { "G-pen", "Mapping pen" })
+        {
+            var pen = Add(name, BrushRenderingType.Airbrush, pressure | BrushFlags.Pressure2Flow);
+            pen.AlphaDensity.Value = 8;
+            pen.FalloffCurve.Value = [new(0, 1), new(1, 1)];
+            pen.Pressure2RadiusCurve.Value =
+            [
+                new(0f, 0.1f),
+                new(0.07723f, 0.163223f),
+                new(0.807292f, 0.949164f),
+                new(1f, 1f),
+            ];
+            pen.Pressure2FlowCurve.Value =
+                name == "G-pen"
+                    ?
+                    [
+                        new(0f, 0.1f),
+                        new(0.247253f, 0.265891f),
+                        new(0.502747f, 0.834109f),
+                        new(0.75f, 1f),
+                    ]
+                    :
+                    [
+                        new(0.4f, 0.1f),
+                        new(0.681669f, 0.753986f),
+                        new(0.709127f, 0.928869f),
+                        new(0.75f, 1f),
+                    ];
+        }
+        var rubber = Add("Eraser", BrushRenderingType.Vanilla, pressure);
+        rubber.BlendMode.Value = BlendMode.Erase;
+        rubber.IndependentRadius.Value = 12;
+        rubber.Pressure2RadiusCurve.Value =
+        [
+            new(0f, 0.8f),
+            new(0.146566f, 0.80889f),
+            new(0.853434f, 0.991111f),
+            new(1f, 1f),
+        ];
+        foreach (var name in new[] { "Soft eraser", "Soft airbrush", "Hard airbrush" })
+        {
+            var s = Add(name, BrushRenderingType.Airbrush, pressure | BrushFlags.Pressure2Flow);
+            s.Color.Value = new(0, 0, 0, name == "Hard airbrush" ? .9f : .4f);
+            s.Pressure2FlowCurve.Value =
+            [
+                new(0f, 0f),
+                new(0.146566f, 0.044447f),
+                new(0.853434f, 0.955553f),
+                new(1f, 1f),
+            ];
+            s.FalloffCurve.Value =
+                name == "Hard airbrush"
+                    ?
+                    [
+                        new(0f, 1f),
+                        new(0.882162f, 0.378728f),
+                        new(0.947917f, 0.220753f),
+                        new(1f, 0f),
+                    ]
+                    :
+                    [
+                        new(0f, 1f),
+                        new(0.395833f, 0.786403f),
+                        new(0.925944f, 0.039077f),
+                        new(1f, 0f),
+                    ];
+            if (name == "Soft eraser")
+            {
+                s.IndependentRadius.Value = 12;
+                s.BlendMode.Value = BlendMode.Erase;
+            }
+        }
+        var splatter = Add("Splatter", BrushRenderingType.Stamp, pressure);
+        splatter.ActiveStampFlags.Value = StampFlags.StampTexture | StampFlags.RotationNoise;
+        splatter.StampTexture.Value = Texture("StampSplatter");
+        splatter.RotationNoiseAmplitude.Value = MathF.PI;
+        return result;
     }
 }

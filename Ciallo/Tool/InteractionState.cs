@@ -1,182 +1,136 @@
-using System;
+global using InteractionMachine = Stateless.StateMachine<Ciallo.Tool.InteractionState, Ciallo.Tool.Trigger>;
+using Avalonia.Input;
 using System.Collections.Immutable;
-using System.Linq;
-using Ciallo.Command;
+using System.Numerics;
 using Frent;
-using Godot;
-using Stateless;
+using R3;
+using Ciallo.Geometry;
+using Ciallo.Rendering;
+using Ciallo.GuiControl;
 
 namespace Ciallo.Tool;
 
-using StateMachine = StateMachine<InteractionState, Trigger>;
+[AttributeUsage(AttributeTargets.Class)] internal sealed class RegisterStateAttribute : Attribute;
+[AttributeUsage(AttributeTargets.Field | AttributeTargets.Property)] internal sealed class SubstateAttribute : Attribute;
+[AttributeUsage(AttributeTargets.Field | AttributeTargets.Property)] internal sealed class StateAccessAttribute : Attribute;
 
-public abstract class InteractionState
+internal abstract class InteractionState
 {
-    // Manager-owned snapshots. States can trust these are valid (no null/availability checks needed).
-    protected static Entity Document => InteractionManager.Document;
-    protected static ImmutableArray<Entity> SelectedLayers => InteractionManager.SelectedLayers;
-    protected static Entity PrimaryLayer => SelectedLayers.First();
-    protected static CursorButtonData LatestCursor => InteractionManager.LatestCursor;
-
-    // Publish semantic events. Queued: defers during active transitions, otherwise synchronous.
-    // Never Fire from OnExit (would resolve from destination state). Use BeforeSourceExit instead.
-    protected static void Fire(Trigger trigger) => InteractionManager.Fire(trigger);
-
-    public virtual void OnEntry(StateMachine.Transition transition) { }
-    public virtual void OnExit(StateMachine.Transition transition) { }
-}
-
-// Scopes are process-lifetime singletons, so they hold no per-document state of their own: anything
-// bound to a document or layer is loaded from Document/SelectedLayers in OnActivated, kept in instance
-// fields, and released in OnDeactivated.
-public abstract class InteractionScope : InteractionState
-{
-    public abstract void ConfigureStateMachine(StateMachine stateMachine);
-
-    protected virtual void OnActivated() { }
-    protected virtual void OnDeactivated() { }
-
-    public sealed override void OnEntry(StateMachine.Transition transition) => OnActivated();
-    public sealed override void OnExit(StateMachine.Transition transition) => OnDeactivated();
-}
-
-// One continuous stretch of user input, from entry to End or Cancel. An interaction publishes semantic
-// events with Fire(Trigger) but never drives the machine itself.
-public abstract class Interaction : InteractionState
-{
-    /// <summary>
-    /// Tell the tool to throttle update interval in this interaction.
-    /// Set this to 0 if need raw input data.
-    /// </summary>
-    /// <remarks>
-    /// Multiple input in one frame could cause Godot stutter.
-    /// E.g. 144FPS screen, 1000Hz mouse report rate, dragging mouse could cause 6-7 input events in one frame
-    /// Directly calling Polygon2D.SetPolygon to set 500 points in one frame will stutter godot.
-    /// </remarks>
-    public virtual TimeSpan MovingMinInterval => TimeSpan.FromMilliseconds(5);
-
-    // Called on the DESTINATION before the source exits, so transient source state can still be read.
-    // Runs ahead of the source's End/Cancel either way. `source == this` is a reentry.
-    // Used to carry accumulated stroke data across a paint-interaction switch without lifting the pen.
-    public virtual void BeforeSourceExit(Interaction source) { }
-
-    // Whether leaving via this transition should Cancel instead of End; the exiting interaction decides.
-    // Override when a transition means abandonment rather than completion — see CapturingInteraction.
-    protected virtual bool CancelsOn(StateMachine.Transition transition) => false;
-
-    public abstract void Start(CursorButtonData data);
-    public abstract void Moving(CursorMotionData data);
-    public abstract void End(CursorButtonData data);
-    public abstract void Cancel();
-    public abstract bool OnKey(InputEventKey key, CursorButtonData data);
-    public virtual bool OnMouseButton(InputEventMouseButton button, CursorButtonData data) => false;
-
-    public override void OnEntry(StateMachine.Transition transition)
+    internal InteractionState? Parent { get; set; }
+    protected static Entity Document => ToolRouting.CurrentCanvas!.Document;
+    protected static ViewportPicking Picking => ToolRouting.CurrentCanvas!.Picking;
+    protected static IDisposable RegisterHitSource(HitSource source, HitChannel channels, Action<HitTest> submit) =>
+        ToolRouting.OnInputCanvas(canvas => canvas.Picking.Register(source, channels, submit));
+    protected static CanvasScene Scene => ToolRouting.CurrentCanvas!.Scene;
+    protected static float DistanceInPixels(Vector2 a, Vector2 b) => Vector2.Distance(a, b) * ToolRouting.CurrentCanvas!.Camera.Zoom;
+    protected static void RefreshPointerShape() => ToolRouting.CurrentCanvas!.UpdateCursor();
+    protected ImmutableArray<Entity> SelectedLayers => InteractionManager.SelectedLayers;
+    protected Entity PrimaryLayer => SelectedLayers[0];
+    protected void Fire(Trigger trigger) => InteractionManager.Fire(trigger);
+    internal virtual bool IsValid => true;
+    protected ToolCursor LatestCursor => InteractionManager.LatestCursor;
+    public virtual void ConfigureStateMachine(InteractionMachine sm) { }
+    // Generated for registered states with [DataMember] parameters, bound only while this state is entered.
+    internal virtual IDisposable? WatchParameters(Action changed) => null;
+    private IDisposable? _parameters;
+    internal void Enter()
     {
-        Start(InteractionManager.LatestCursor);
+        _parameters = WatchParameters(InteractionManager.ParametersChanged);
+        OnEntry();
     }
-
-    public sealed override void OnExit(StateMachine.Transition transition)
+    internal Action? Exit(InteractionMachine.Transition transition)
     {
-        if (transition.Destination is Interaction destination &&
-            ReferenceEquals(transition.Source, this))
-        {
-            destination.BeforeSourceExit(this);
-        }
-
-        if (CancelsOn(transition))
-        {
-            Cancel();
-            return;
-        }
-
-        End(InteractionManager.LatestCursor);
+        _parameters?.Dispose();
+        _parameters = null;
+        return OnExit(transition);
     }
+    internal virtual void OnEntry() { }
+    internal virtual Action? OnExit(InteractionMachine.Transition transition) => null;
 }
 
-// Consumes all key input by default; override OnKey/OnMouseButton to act on specific events, returning
-// true to keep consuming. Cancels on every trigger that costs it the context it was working against.
-// Business invariant: capture permits only transitions explicitly designed in the state graph.
-// A tool/mode switch immediately cancels the current interaction before entering the target scope;
-// it never commits partial work or waits for mouse release. Unexpected transitions are programming
-// errors: let Stateless throw. Do not add deferred switches or recovery for invalid internal events.
-public abstract class CapturingInteraction : Interaction
-{
-    public override bool OnKey(InputEventKey key, CursorButtonData data) => true;
-    public override bool OnMouseButton(InputEventMouseButton button, CursorButtonData data) => false;
-
-    protected override bool CancelsOn(StateMachine.Transition transition) =>
-        transition.Trigger == InteractionManager.CancelRequested ||
-        transition.Trigger == InteractionManager.InputCaptureLost ||
-        transition.Trigger == InteractionManager.DocumentClosed ||
-        transition.Trigger == InteractionManager.TimelineRollingChanged.Trigger ||
-        transition.Trigger == InteractionManager.ToolButtonSwitch.Trigger ||
-        transition.Trigger == InteractionManager.SelectedLayersChanged.Trigger;
-}
-
-// Required on every state class: the generator only sees states carrying this.
-[AttributeUsage(AttributeTargets.Class)]
-public sealed class RegisterStateAttribute : Attribute { }
-
-// Makes this tool reachable from a tool-panel button. The generator wires it as a substate of
-// GlobalInteractiveScope and adds it to the button resolver, so an annotated tool needs no field there.
-//
-// Several tools may share one button; they are expected to accept disjoint layer contexts, so at most
-// one answers and the order between them is not observable. There is no priority to declare — if two
-// ever do accept the same layers, a DEBUG assertion in the generated resolver names both.
-//
-// Without this attribute a tool is manual: declare a [Substate] field on GlobalInteractiveScope and
-// configure its own entry trigger there. Shared buttons with mode-dependent routing use this path too.
-[AttributeUsage(AttributeTargets.Class)]
-public sealed class RequestedByToolButtonAttribute(ToolButton.Type button) : Attribute
-{
-    public ToolButton.Type Button { get; } = button;
-}
-
-// Implement on a tool scope whose context depends on the selected layers. This is independent of
-// [RequestedByToolButton]: both manually registered and button-registered scopes get layer reentry.
-//
-// The generator emits a guarded reentry on SelectedLayersChanged when this scope still accepts the
-// incoming layers. This exits and reactivates the whole scope so its layer-bound state (ArrangementManager,
-// BodyHolder.ProcessMode) is refreshed along with the leaf interaction. If the guard fails, the trigger
-// bubbles to GlobalInteractiveScope, which resolves the selected button to another scope or fallback.
-// Generated button routing consults CanHandleLayers; manual routing should also use this predicate.
-//
-// CanHandleLayers only ever receives a non-empty snapshot of live non-document layers, so skip null,
-// liveness and document checks. Each tool decides which selected layers it supports.
-// Decide from the argument alone: at call time
-// InteractionManager.SelectedLayers still holds the pre-transition snapshot.
-public interface ILayerDependent
+internal interface ILayerDependent
 {
     static abstract bool CanHandleLayers(ImmutableArray<Entity> layers);
 }
 
-// Reference another registered state without implying a parent-child relationship.
-[AttributeUsage(AttributeTargets.Field | AttributeTargets.Property)]
-public sealed class StateAccessAttribute : Attribute { }
-
-// Declares a direct child and assigns the reference; [StateAccess] is then unnecessary. Order affects
-// only sibling sequence, not nesting; equal orders keep declaration order.
-[AttributeUsage(AttributeTargets.Field | AttributeTargets.Property)]
-public sealed class SubstateAttribute : Attribute
+internal abstract class InteractionScope : InteractionState
 {
-    public SubstateAttribute(int order = 0)
+    internal Func<ImmutableArray<Entity>, bool> AcceptsLayers { get; set; } = static _ => true;
+    public virtual StandardCursorType PointerShape => StandardCursorType.Arrow;
+    protected virtual void OnActivated() { }
+    protected virtual void OnDeactivated() { }
+    internal sealed override void OnEntry() => OnActivated();
+    internal sealed override Action? OnExit(InteractionMachine.Transition transition)
     {
-        Order = order;
+        OnDeactivated();
+        return null;
     }
-
-    public int Order { get; }
 }
 
-public static class InteractionStateMachineExtensions
+internal enum InteractionExit { End, Cancel }
+internal enum CursorRefresh { ModifiersChanged, ViewportChanged }
+
+internal interface IMotionHistory
 {
-    public static StateMachine.StateConfiguration InitialTransitionDynamic(
-        this StateMachine.StateConfiguration cfg,
-        Func<InteractionState> destinationStateSelector)
+    void Moving(ReadOnlySpan<ToolCursor> samples);
+}
+
+internal abstract class Interaction : InteractionState
+{
+    public virtual void Start(ToolCursor cursor) { }
+    public virtual void Moving(ToolCursor cursor) { }
+    public virtual void RefreshCursor(CursorRefresh reason) { }
+    public virtual void PointerLeft() { }
+    public virtual bool OnWheel(float delta, KeyModifiers modifiers) => false;
+    public virtual bool OnMouseButton(MouseButton button, bool pressed, ToolCursor cursor) => false;
+    public virtual void BeforeSourceExit(Interaction source, InteractionExit exit) { }
+    // Runs after source cleanup, before activating the destination.
+    public virtual Action? End(ToolCursor cursor) => null;
+    public virtual Action? Cancel() => null;
+
+    internal event Action<CompositeDisposable>? BindReentry;
+    private CompositeDisposable? _reentryBindings;
+    internal sealed override void OnEntry()
     {
-        var dummyTrigger = new Trigger("DummyInitialTransition");
-        cfg.PermitDynamic(dummyTrigger, destinationStateSelector);
-        cfg.OnEntry(() => InteractionManager.Fire(dummyTrigger));
-        return cfg;
+        BindReentry?.Invoke(_reentryBindings = new());
+        Start(LatestCursor);
     }
+    internal sealed override Action? OnExit(InteractionMachine.Transition transition)
+    {
+        _reentryBindings?.Dispose();
+        _reentryBindings = null;
+        var exit = CancelsOn(transition) ? InteractionExit.Cancel : InteractionExit.End;
+        if (!transition.IsReentry && transition.Source == this && transition.Destination is Interaction destination)
+            destination.BeforeSourceExit(this, exit);
+        return exit == InteractionExit.Cancel ? Cancel() : End(LatestCursor);
+    }
+    internal virtual bool CancelsOn(InteractionMachine.Transition transition) => false;
+}
+
+internal abstract class CapturingInteraction : Interaction
+{
+    internal readonly HashSet<(Trigger, InteractionState)> EndTransitions = [];
+    public abstract override Action? Cancel();
+    internal sealed override bool CancelsOn(InteractionMachine.Transition transition) =>
+        !EndTransitions.Contains((transition.Trigger, transition.Destination));
+}
+
+internal sealed class Trigger(string name, Hotkey? action = null, bool press = false)
+{
+    public override string ToString() => name;
+    internal static readonly Trigger LeaveTool = new(nameof(LeaveTool)), EnterTool = new(nameof(EnterTool));
+    internal static readonly Trigger InputCaptureLost = new(nameof(InputCaptureLost));
+    public static readonly Trigger InputCanvasChanged = new(nameof(InputCanvasChanged));
+    public static readonly Trigger ToolParametersChanged = new(nameof(ToolParametersChanged));
+    public static readonly Trigger VersionChanged = new(nameof(VersionChanged));
+    public static Trigger Press(MouseButton button) => Presses[button];
+    public static Trigger Release(MouseButton button) => Releases[button];
+    internal Hotkey? Action { get; } = action;
+    internal bool IsPress { get; } = press;
+    public static Trigger Press(Hotkey action) => Down[action];
+    public static Trigger Release(Hotkey action) => Up[action];
+    private static readonly Dictionary<MouseButton, Trigger> Presses = Enum.GetValues<MouseButton>().ToDictionary(b => b, b => new Trigger($"Press({b})"));
+    private static readonly Dictionary<MouseButton, Trigger> Releases = Enum.GetValues<MouseButton>().ToDictionary(b => b, b => new Trigger($"Release({b})"));
+    private static readonly Dictionary<Hotkey, Trigger> Down = AppHotkeys.All.ToDictionary(a => a, a => new Trigger($"Press({a.Id})", a, true));
+    private static readonly Dictionary<Hotkey, Trigger> Up = AppHotkeys.All.ToDictionary(a => a, a => new Trigger($"Release({a.Id})", a));
 }

@@ -1,0 +1,11 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:w="using:Ciallo.Widget" x:Class="Ciallo.Widget.PickerChannel">
+  <Design.DesignStyle><Style Selector="TextBlock#Label"><Setter Property="Text" Value="R"/></Style></Design.DesignStyle>
+  <Grid ColumnSpacing="{DynamicResource UI.ItemSpacing}">
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="Auto" SharedSizeGroup="ChannelLabel"/><ColumnDefinition Width="*"/>
+    </Grid.ColumnDefinitions>
+    <TextBlock x:Name="Label" VerticalAlignment="Center"/>
+    <w:NumberSlider x:Name="Slider" Grid.Column="1"/>
+  </Grid>
+</UserControl>

@@ -1,0 +1,362 @@
+name: Publish desktop packages
+
+on:
+  workflow_call:
+    inputs:
+      checkout_ref:
+        description: Git ref to checkout and build (full ref like refs/tags/vX, or a bare tag/branch/SHA).
+        required: true
+        type: string
+      release_ref:
+        description: Optional stable or hotfix tag semantics while checkout_ref remains an exact pre-tag SHA.
+        required: false
+        default: ""
+        type: string
+      sign_macos:
+        description: Sign, notarize, staple, verify, and zip the macOS app for distribution.
+        required: false
+        default: false
+        type: boolean
+    secrets:
+      MACOS_CERTIFICATE_P12_BASE64:
+        required: false
+      MACOS_CERTIFICATE_PASSWORD:
+        required: false
+      APP_STORE_CONNECT_API_ISSUER_ID:
+        required: false
+      APP_STORE_CONNECT_API_KEY_ID:
+        required: false
+      APP_STORE_CONNECT_API_PRIVATE_KEY:
+        required: false
+    outputs:
+      project_version:
+        value: ${{ jobs.meta.outputs.project_version }}
+      head_sha:
+        value: ${{ jobs.meta.outputs.head_sha }}
+      sdk_version:
+        value: ${{ jobs.meta.outputs.sdk_version }}
+      release_title:
+        value: ${{ jobs.meta.outputs.release_title }}
+
+permissions:
+  contents: read
+
+env:
+  PROJECT_PATH: Ciallo
+  CSPROJ: Ciallo/Ciallo.csproj
+  EXPORT_NAME: Ciallo
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  meta:
+    name: Validate version and SDK
+    runs-on: ubuntu-24.04
+    outputs:
+      artifact_retention_days: ${{ steps.meta.outputs.artifact_retention_days }}
+      head_sha: ${{ steps.meta.outputs.head_sha }}
+      release_title: ${{ steps.meta.outputs.release_title }}
+      project_version: ${{ steps.meta.outputs.project_version }}
+      sdk_version: ${{ steps.meta.outputs.sdk_version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.checkout_ref }}
+          fetch-depth: 0
+
+      - name: Validate metadata
+        id: meta
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHECKOUT_REF: ${{ inputs.checkout_ref }}
+          RELEASE_REF: ${{ inputs.release_ref }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+
+          $projectName = "Ciallo"
+          $projectVersion = ([xml](Get-Content $env:CSPROJ -Raw)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+          if ($projectVersion -notmatch '^\d+\.\d+\.\d+$') { throw "Invalid project version: $projectVersion" }
+          $sdkVersion = (Get-Content Ciallo/global.json -Raw | ConvertFrom-Json).sdk.version
+          $headers = @{
+            Accept = "application/vnd.github+json"
+            "X-GitHub-Api-Version" = "2022-11-28"
+            Authorization = "Bearer $env:GH_TOKEN"
+          }
+          $headSha = (git rev-parse HEAD).Trim()
+
+          $tagKind = "branch"
+          $releaseTitle = "$projectName $projectVersion"
+          $retention = "2"
+
+          # release_ref carries release semantics for pre-tag builds. Otherwise
+          # checkout_ref decides whether this is a release tag.
+          $checkoutRef = $env:CHECKOUT_REF
+          $semanticRef = if ([string]::IsNullOrEmpty($env:RELEASE_REF)) { $checkoutRef } else { $env:RELEASE_REF }
+          $refName = $semanticRef
+          $treatAsTag = $false
+          if ($semanticRef.StartsWith("refs/tags/")) {
+            $treatAsTag = $true
+            $refName = $semanticRef.Substring("refs/tags/".Length)
+          } elseif ($semanticRef.StartsWith("refs/")) {
+            $treatAsTag = $false
+          } elseif ($semanticRef -match "^v\d+\.\d+\.\d+(-hotfix\.\d+)?$") {
+            $treatAsTag = $true
+            $refName = $semanticRef
+          }
+
+          if ($treatAsTag) {
+            if ($refName -match "^v(?<version>\d+\.\d+\.\d+)-hotfix\.(?<number>[1-9]\d*)$") {
+              $hotfixVersion = $Matches.version
+              $hotfixTag = "v$hotfixVersion"
+              if ($hotfixVersion -ne $projectVersion) {
+                throw "Hotfix tag base version '$hotfixVersion' must match Ciallo.csproj Version '$projectVersion'. Do not write the hotfix suffix into Ciallo.csproj."
+              }
+              git merge-base --is-ancestor HEAD origin/main
+              if ($LASTEXITCODE -ne 0) {
+                throw "Hotfix tag '$refName' must point to a commit contained in origin/main."
+              }
+              $latestStable = Invoke-RestMethod -Uri "https://api.github.com/repos/${{ github.repository }}/releases/latest" -Headers $headers
+              if ($latestStable.tag_name -ne $hotfixTag) {
+                throw "Hotfix tag '$refName' is only allowed for the latest stable release. Latest stable: '$($latestStable.tag_name)'."
+              }
+              $tagKind = "hotfix"
+              $releaseTitle = "$projectName $refName"
+              $retention = "30"
+            } elseif ($refName -match "^v(?<version>\d+\.\d+\.\d+)$") {
+              if ($Matches.version -ne $projectVersion) {
+                throw "Release tag version '$($Matches.version)' must match Ciallo.csproj Version '$projectVersion'."
+              }
+              git merge-base --is-ancestor HEAD origin/main
+              if ($LASTEXITCODE -ne 0) {
+                throw "Release tag '$refName' must point to a commit contained in origin/main."
+              }
+              $tagKind = "release"
+              $releaseTitle = "$projectName $refName"
+              $retention = "30"
+            } else {
+              throw "Unsupported tag '$refName'. Use vX.Y.Z-hotfix.N or vX.Y.Z."
+            }
+          }
+
+          "artifact_retention_days=$retention" >> $env:GITHUB_OUTPUT
+          "head_sha=$headSha" >> $env:GITHUB_OUTPUT
+          "release_title=$releaseTitle" >> $env:GITHUB_OUTPUT
+          "project_version=$projectVersion" >> $env:GITHUB_OUTPUT
+          "sdk_version=$sdkVersion" >> $env:GITHUB_OUTPUT
+
+          "Project: $projectName $projectVersion"
+          "Commit: $headSha"
+          ".NET SDK: $sdkVersion"
+          "Checkout ref: $checkoutRef"
+          "Release ref: $env:RELEASE_REF"
+          "Tag kind: $tagKind"
+
+      - name: Record artifact source
+        shell: pwsh
+        env:
+          SOURCE_SHA: ${{ steps.meta.outputs.head_sha }}
+          VERSION: ${{ steps.meta.outputs.project_version }}
+        run: '@{ sha=$env:SOURCE_SHA; version=$env:VERSION } | ConvertTo-Json | Set-Content build.json'
+      - uses: actions/upload-artifact@v7
+        with:
+          name: desktop-build-metadata
+          path: build.json
+          retention-days: ${{ steps.meta.outputs.artifact_retention_days }}
+
+  export:
+    name: Package ${{ matrix.name }}
+    needs: meta
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Windows, runner: windows-2022, rid: win-x64 }
+          - { name: Linux, runner: ubuntu-24.04, rid: linux-x64 }
+          - { name: macOS, runner: macos-15, rid: osx-arm64 }
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.meta.outputs.head_sha }}
+          lfs: true
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: Ciallo/global.json
+      - name: Publish self-contained desktop application
+        working-directory: Ciallo
+        run: dotnet publish Ciallo.csproj -c Release -r ${{ matrix.rid }} --self-contained true -p:PublishTrimmed=false -p:PublishAot=false -o ../build/publish
+      - name: Package Windows
+        if: matrix.name == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory packages | Out-Null
+          if (!(Test-Path build/publish/Ciallo.exe)) { throw 'Missing Steam executable' }
+          [IO.Compression.ZipFile]::CreateFromDirectory("$pwd/build/publish", "$pwd/packages/Ciallo-Windows.zip")
+      - name: Package Linux
+        if: matrix.name == 'Linux'
+        run: mkdir -p packages && cd build/publish && test -x Ciallo && zip -qry ../../packages/Ciallo-Linux.zip .
+      - name: Assemble macOS bundle
+        if: matrix.name == 'macOS'
+        shell: bash
+        env:
+          VERSION: ${{ needs.meta.outputs.project_version }}
+        run: |
+          set -eu
+          contents=build/macos/Ciallo.app/Contents
+          mkdir -p "$contents" packages
+          mv build/publish "$contents/MacOS"
+          test -x "$contents/MacOS/Ciallo"
+          cp .github/packaging/Info.plist "$contents/Info.plist"
+          for key in CFBundleVersion CFBundleShortVersionString; do plutil -replace "$key" -string "$VERSION" "$contents/Info.plist"; done
+      - name: Import signing certificate
+        # Imports the Developer ID cert into a temporary keychain.
+        if: matrix.name == 'macOS' && inputs.sign_macos
+        id: import_codesign_certs
+        uses: apple-actions/import-codesign-certs@5142e029c445c10ffc7149d172e540235a065466 # v7.0.0
+        with:
+          p12-file-base64: ${{ secrets.MACOS_CERTIFICATE_P12_BASE64 }}
+          p12-password: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+
+      - name: Prepare signing keychain
+        # Avoid CI keychain access prompts before codesign touch the imported private key.
+        if: matrix.name == 'macOS' && inputs.sign_macos
+        env:
+          KEYCHAIN_PASSWORD: ${{ steps.import_codesign_certs.outputs['keychain-password'] }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" signing_temp.keychain
+          security set-keychain-settings -lut 21600 signing_temp.keychain
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" signing_temp.keychain
+          security find-identity -v -p codesigning signing_temp.keychain
+
+      - name: Sign macOS bundle and native dependencies
+        if: matrix.name == 'macOS' && inputs.sign_macos
+        shell: bash
+        env:
+          IDENTITY: ${{ vars.MACOS_CODESIGN_IDENTITY }}
+        run: |
+          set -euo pipefail
+          app=build/macos/Ciallo.app
+          sign=(codesign --force --options runtime --timestamp --sign "${IDENTITY:?Developer ID identity required}")
+          while IFS= read -r -d '' binary; do
+            case "$(file -b "$binary")" in *Mach-O*) "${sign[@]}" "$binary" ;; esac
+          done < <(find "$app/Contents/MacOS" -type f ! -path "$app/Contents/MacOS/Ciallo" -print0)
+          "${sign[@]}" --entitlements .github/packaging/jit.entitlements "$app"
+      - name: Notarize, staple, verify, and package macOS app
+        if: matrix.name == 'macOS' && inputs.sign_macos
+        timeout-minutes: 20
+        env:
+          APP_PATH: build/macos/Ciallo.app
+          APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          APP_STORE_CONNECT_API_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_ISSUER_ID }}
+          APP_STORE_CONNECT_API_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_API_PRIVATE_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          codesign --verify --strict --verbose=2 "$APP_PATH"
+
+          # Restore flattened PEM newlines for notarytool.
+          app_store_key="$RUNNER_TEMP/AuthKey_${APP_STORE_CONNECT_API_KEY_ID}.p8"
+          APP_STORE_KEY="$app_store_key" python3 - <<'PY'
+          import os
+          from pathlib import Path
+
+          value = os.environ["APP_STORE_CONNECT_API_PRIVATE_KEY"]
+          if "\\n" in value and "-----BEGIN" in value:
+              value = value.replace("\\n", "\n")
+          if not value.endswith("\n"):
+              value += "\n"
+          Path(os.environ["APP_STORE_KEY"]).write_text(value)
+          PY
+          chmod 600 "$app_store_key"
+
+          # Notary zip is separate; the distributable zip is made after stapling.
+          mkdir -p notary packages
+          ditto -c -k --keepParent "$APP_PATH" notary/Ciallo-macOS-notary.zip
+
+          notary_credentials=(
+            --key "$app_store_key"
+            --key-id "$APP_STORE_CONNECT_API_KEY_ID"
+            --issuer "$APP_STORE_CONNECT_API_ISSUER_ID"
+          )
+
+          dump_notary_diagnostics() {
+            local reason="$1"
+            echo "Notary diagnostics: $reason; submission_id=${submission_id:-unknown}"
+
+            if [[ -n "${submission_id:-}" ]]; then
+              echo "::group::notarytool info"
+              xcrun notarytool info "$submission_id" "${notary_credentials[@]}" --output-format json || true
+              echo "::endgroup::"
+
+              echo "::group::notarytool log"
+              xcrun notarytool log "$submission_id" "${notary_credentials[@]}" notary/notary-log.json || true
+              cat notary/notary-log.json || true
+              echo "::endgroup::"
+            fi
+
+            echo "::group::notarytool history"
+            xcrun notarytool history "${notary_credentials[@]}" --output-format json || true
+            echo "::endgroup::"
+          }
+
+          if ! submit_json="$(xcrun notarytool submit notary/Ciallo-macOS-notary.zip "${notary_credentials[@]}" --output-format json)"; then
+            echo "notarytool submit failed or timed out."
+            exit 1
+          fi
+          printf '%s\n' "$submit_json"
+          submission_id="$(python3 -c 'import json, sys; print(json.load(sys.stdin)["id"])' <<<"$submit_json")"
+          echo "Notary submission id: $submission_id"
+
+          deadline=$((SECONDS + 15 * 60))
+          wait_started_at=$SECONDS
+          while true; do
+            elapsed=$((SECONDS - wait_started_at))
+            info_json="$(xcrun notarytool info "$submission_id" "${notary_credentials[@]}" --output-format json)"
+            status="$(python3 -c 'import json, sys; print(json.load(sys.stdin)["status"])' <<<"$info_json")"
+            echo "Notarization status: $status; elapsed=${elapsed}s; submission_id=$submission_id"
+            printf '%s\n' "$info_json"
+
+            case "$status" in
+              "Accepted")
+                break
+                ;;
+              "Invalid"|"Rejected")
+                dump_notary_diagnostics "terminal status: $status"
+                exit 1
+                ;;
+            esac
+
+            if (( SECONDS >= deadline )); then
+              echo "Timed out waiting for notarization after 15 minutes."
+              dump_notary_diagnostics "timeout after ${elapsed}s"
+              exit 1
+            fi
+
+            sleep 60
+          done
+
+          xcrun stapler staple "$APP_PATH"
+          spctl --assess --type execute --verbose=2 "$APP_PATH"
+
+          ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" packages/Ciallo-macOS.zip
+
+      - name: Package unsigned macOS app
+        if: matrix.name == 'macOS' && !inputs.sign_macos
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p packages
+          ditto -c -k --keepParent build/macos/Ciallo.app packages/Ciallo-macOS-unsigned.zip
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: Ciallo-${{ matrix.name }}
+          path: packages/*.zip
+          retention-days: ${{ needs.meta.outputs.artifact_retention_days }}
+          if-no-files-found: error

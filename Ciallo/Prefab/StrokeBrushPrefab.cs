@@ -1,0 +1,53 @@
+using Ciallo.Rendering;
+using Ciallo.Geometry;
+using Ciallo.Data;
+using Frent;
+using R3;
+using System.Numerics;
+using ObservableCollections;
+
+namespace Ciallo.Prefab;
+
+public sealed class StrokeBrushPrefab(string name = "", StrokeBrushSetting? source = null) : BrushPrefab
+{
+    protected internal override void CreateRuntime(Entity target, Entity document) =>
+        AttachRuntime(target, target.Get<StrokeBrushSetting>(), document.Get<ColorManager>().CurrentColor, document.Get<BrushManager>().CurrentStrokeRadius);
+
+    internal static void AttachRuntime(Entity target, StrokeBrushSetting settings, Observable<Vector4> color, Observable<float> radius)
+    {
+        var material = new StrokeMaterial(settings);
+        target.Add(material);
+        var lifetime = new CompositeDisposable();
+        const int sampleCount = 128;
+        var radiusSource = radius;
+        var stroke = new StrokeView(material);
+        color.Subscribe(c => stroke.ShapeColor = c).AddTo(lifetime);
+        var pressures = new float[sampleCount]; var points = new Vector2[sampleCount]; var radii = new float[sampleCount];
+        for(int i=0; i<sampleCount; i++) pressures[i] = MathF.Max(0,MathF.Sin(MathF.PI*i/(sampleCount-1)));
+        settings.IndependentRadius.CombineLatest(radiusSource, (own,global) => own ?? global)
+            .CombineLatest(settings.Pressure2RadiusCurve,settings.ActiveBrushFlags.Select(f => f.HasFlag(BrushFlags.Pressure2Radius)).DistinctUntilChanged(),
+                (radius,curve,pressure) => (radius,curve,pressure)).Subscribe(v =>
+            {
+                float ratio = v.radius/BrushManager.DefaultStrokeRadius;
+                float sampleRadius = 1 + 35*ratio*ratio/(ratio*ratio+23f/12);
+                var curve = v.pressure ? new NaturalCubicSpline(v.curve) : null;
+                for (int i=0; i<sampleCount; i++) radii[i] = sampleRadius*(curve?.Sample(pressures[i]) ?? 1);
+                float margin = radii.Max()+2, halfWidth=128-MathF.Max(16,margin), amplitude=MathF.Min(24,48-margin);
+                for (int i=0; i<sampleCount; i++) { float t=2f*i/(sampleCount-1)-1; points[i]=new(t*halfWidth,amplitude*MathF.Sin(t*MathF.PI)); }
+                stroke.SetGeometry((IReadOnlyList<Vector2>)points,radii,pressures);
+            }).AddTo(lifetime);
+        AttachSample(target, lifetime,
+            new ColorRectView { Min = new(-128,-48), Max = new(0,48), Color = Vector4.One },
+            new ColorRectView { Min = new(0,-48), Max = new(128,48), Color = new(.5f,.5f,.5f,1) }, stroke);
+    }
+
+    public override void CreateData(Entity target, Entity copyEntity = default, Func<Entity, Entity>? remapReference = null)
+    {
+        var brush = copyEntity.IsNull
+            ? source?.CopySettings() ?? new StrokeBrushSetting { Name = { Value = name } }
+            : copyEntity.Get<StrokeBrushSetting>().CopySettings();
+        target.Add(brush);
+    }
+
+    protected override ObservableList<Entity> Brushes(BrushManager manager) => manager.StrokeBrushes;
+}

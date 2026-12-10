@@ -1,0 +1,33 @@
+<dock:HostWindow xmlns="https://github.com/avaloniaui"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:dock="using:Dock.Avalonia.Controls"
+                 xmlns:local="using:Ciallo.GuiControl"
+                 xmlns:loc="using:Ciallo.Localization"
+                 xmlns:model="using:Dock.Model.Controls"
+                 ToolChromeControlsWholeWindow="False" DocumentChromeControlsWholeWindow="False"
+                 Icon="/Icon/ciallo.ico"
+                 x:Class="Ciallo.GuiControl.ScaledHostWindow">
+  <Design.Width>350</Design.Width><Design.Height>540</Design.Height>
+  <Design.DataContext>
+    <RootDock IsCollapsable="False" ActiveDockable="{Binding #PreviewDock}">
+      <ToolDock x:Name="PreviewDock" ActiveDockable="{Binding #PreviewTool}">
+        <Tool x:Name="PreviewTool" Title="{loc:Tr Layers}">
+          <Tool.Content><local:LayerPanel/></Tool.Content>
+        </Tool>
+      </ToolDock>
+    </RootDock>
+  </Design.DataContext>
+  <dock:HostWindow.ContentTemplate>
+    <DataTemplate x:DataType="model:IRootDock">
+      <Panel Margin="{Binding $parent[dock:HostWindow].OffScreenMargin}">
+        <Panel Margin="{Binding $parent[dock:HostWindow].WindowDecorationMargin}">
+          <LayoutTransformControl LayoutTransform="{StaticResource WindowContentTransform}">
+            <OverlayHost VisualTreeLifecycleBehavior.IsEnabled="True">
+              <dock:DockControl Layout="{Binding}"/>
+            </OverlayHost>
+          </LayoutTransformControl>
+        </Panel>
+      </Panel>
+    </DataTemplate>
+  </dock:HostWindow.ContentTemplate>
+</dock:HostWindow>

@@ -1,0 +1,63 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="using:Ciallo.Localization"
+             xmlns:widget="using:Ciallo.Widget"
+             x:Class="Ciallo.GuiControl.PenPressurePanel">
+  <Design.Width>620</Design.Width><Design.Height>720</Design.Height>
+  <StackPanel Margin="{DynamicResource PenPressurePanelPadding}" Spacing="{DynamicResource PropertyGroupSpacing}">
+    <TextBlock Text="{loc:Tr PressureLibrary}" Classes="sectionTitle" />
+    <TextBlock Text="{loc:Tr PressureLibraryHint}" TextWrapping="Wrap" Opacity="0.7" />
+    <StackPanel Classes="properties">
+      <widget:PropertyRow Header="{loc:Tr Brand}">
+        <ComboBox x:Name="BrandPicker" HorizontalAlignment="Stretch" SelectionChanged="BrandChanged" />
+      </widget:PropertyRow>
+      <widget:PropertyRow Header="{loc:Tr Pen}">
+        <ComboBox x:Name="PenPicker" HorizontalAlignment="Stretch" SelectionChanged="PenChanged" />
+      </widget:PropertyRow>
+      <widget:PropertyRow Header="{loc:Tr Tablet}">
+        <ComboBox x:Name="TabletPicker" HorizontalAlignment="Stretch" SelectionChanged="TabletChanged" />
+      </widget:PropertyRow>
+      <widget:PropertyRow Header="{loc:Tr MeasurementDate}">
+        <ComboBox x:Name="MeasurementPicker" HorizontalAlignment="Stretch" SelectionChanged="MeasurementChanged" />
+      </widget:PropertyRow>
+    </StackPanel>
+    <TextBlock x:Name="MeasurementSummary" TextWrapping="Wrap" Opacity="0.7" />
+    <widget:PropertyRow Header="{loc:Tr FullPressureReading}" Description="{loc:Tr AutoCalibrationHint}">
+      <StackPanel Spacing="{DynamicResource UI.ItemSpacing}">
+        <widget:NumberSlider x:Name="FullPressureSlider" Minimum="0.1" Maximum="1" Increment="0.01" />
+        <Button x:Name="StraightenButton" Content="{loc:Tr AutoCalibrate}" Click="Straighten"/>
+      </StackPanel>
+    </widget:PropertyRow>
+    <TextBlock Text="{loc:Tr AutoCalibrationHint}" TextWrapping="Wrap" Opacity="0.7" />
+    <TextBlock x:Name="CalibrationError" Text="{loc:Tr CalibrationUnavailable}" IsVisible="False" TextWrapping="Wrap" />
+    <Separator />
+    <widget:AdaptivePair RowSpacing="{DynamicResource PropertyGroupSpacing}" ColumnSpacing="{DynamicResource PropertyGroupSpacing}">
+      <StackPanel Spacing="{DynamicResource PropertyRowSpacing}">
+        <TextBlock Text="{loc:Tr PressureOutput}" Classes="sectionTitle" />
+        <widget:PolylineChart x:Name="ResponseChart" MinHeight="{Binding $parent[UserControl].FontSize, Converter={widget:ScaleBy 16}}" XLabel="{loc:Tr PhysicalForce}" YLabel="{loc:Tr PressureOutput}" />
+        <WrapPanel Classes="actions">
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource UI.ItemSpacing}">
+            <Border Width="18" Height="3" Background="#E49B35" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="1" Text="{loc:Tr MeasuredPressure}" TextWrapping="Wrap"/>
+          </Grid>
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource UI.ItemSpacing}">
+            <Border Width="18" Height="3" Background="#549EFF" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="1" Text="{loc:Tr MappedPressure}" TextWrapping="Wrap"/>
+          </Grid>
+        </WrapPanel>
+      </StackPanel>
+      <StackPanel Spacing="{DynamicResource PropertyRowSpacing}">
+        <TextBlock Text="{loc:Tr PressureMapping}" Classes="sectionTitle" />
+        <widget:MappingCurveEditor x:Name="CurveEditor" MinHeight="{Binding $parent[UserControl].FontSize, Converter={widget:ScaleBy 16}}" HorizontalAlignment="Stretch"
+                                   XLabel="{loc:Tr RawPressure}" YLabel="{loc:Tr PressureOutput}" />
+        <WrapPanel Classes="actions">
+          <Button Content="{loc:Tr LinearCurve}" Click="SetLinear" />
+          <Button Content="{loc:Tr SoftCurve}" Click="SetSoft" />
+          <Button Content="{loc:Tr FirmCurve}" Click="SetFirm" />
+          <Button Content="{loc:Tr SCurve}" Click="SetSCurve" />
+        </WrapPanel>
+        <TextBlock Text="{loc:Tr MappingCurveHint}" TextWrapping="Wrap" Opacity="0.7" />
+      </StackPanel>
+    </widget:AdaptivePair>
+  </StackPanel>
+</UserControl>

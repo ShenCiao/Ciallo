@@ -1,35 +1,35 @@
+using Avalonia.Input;
 using System.Collections.Immutable;
 using Ciallo.Data;
 using Frent;
-using Godot;
-using Stateless;
 
 namespace Ciallo.Tool;
 
-using StateMachine = StateMachine<InteractionState, Trigger>;
-
 [RegisterState]
-[RequestedByToolButton(ToolButton.Type.Select)]
-public class ImageLayerSelectTool : InteractionScope, ILayerDependent
+internal sealed class ImageLayerSelectTool : InteractionScope, ILayerDependent
 {
     [Substate]
-    internal ImageLayerSelectHover Hover;
+    internal ImageSelectHover Hover = null!;
 
     [Substate]
-    internal ImageTransformInteractor Left;
-
-    public override void ConfigureStateMachine(StateMachine sm)
-    {
-        sm.Configure(this)
-            .InitialTransition(Hover);
-        sm.Configure(Hover)
-            .Permit(Trigger.Press(MouseButton.Left), Left)
-            .PermitReentry(Trigger.Refresh);
-        sm.Configure(Left)
-            .Permit(Trigger.Release(MouseButton.Left), Hover)
-            .PermitStandardExits(Hover);
-    }
+    internal ImageSelectDrag Drag = null!;
 
     public static bool CanHandleLayers(ImmutableArray<Entity> layers) =>
         layers.Length == 1 && layers[0].Has<ImageLayerSetting>();
+
+    internal ImageLayerSetting Image => PrimaryLayer.Get<ImageLayerSetting>();
+    public override StandardCursorType PointerShape => (InteractionManager.IsCapturing ? Drag.Grip : Hover.Grip).Pointer(Hover.Box.Transform);
+
+    public override void ConfigureStateMachine(InteractionMachine sm)
+    {
+        sm.Configure(this).InitialTransition(Hover);
+        sm.Configure(Hover)
+            .PermitReentry(Trigger.VersionChanged)
+            .PermitReentry(() => Image.ImageTransform)
+            .PermitReentry(() => Image.Texture)
+            .PermitIf(Trigger.Press(MouseButton.Left), Drag, () => Hover.CanBegin(LatestCursor));
+        sm.Configure(Drag)
+            .PermitEnd(Trigger.Release(MouseButton.Left), Hover)
+            .PermitStandardExits(Hover);
+    }
 }

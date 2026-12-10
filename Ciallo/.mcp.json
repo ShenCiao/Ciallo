@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "Zafiro": {
+      "type": "stdio",
+      "command": "dotnet",
+      "args": ["tool", "run", "zafiro-avalonia-mcp"]
+    },
+    "avalonia-docs": {
+      "type": "http",
+      "url": "https://docs-mcp.avaloniaui.net/mcp"
+    }
+  }
+}

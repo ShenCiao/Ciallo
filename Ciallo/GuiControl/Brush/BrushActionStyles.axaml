@@ -1,0 +1,18 @@
+<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:w="using:Ciallo.Widget">
+  <Styles.Resources>
+    <DataTemplate x:Key="BrushAddIcon"><w:AppIcon Glyph="plus"/></DataTemplate>
+    <DataTemplate x:Key="BrushDuplicateIcon"><w:AppIcon Glyph="content-copy"/></DataTemplate>
+    <DataTemplate x:Key="BrushDeleteIcon"><w:AppIcon Glyph="minus"/></DataTemplate>
+    <DataTemplate x:Key="BrushSettingsIcon"><w:AppIcon Glyph="cog"/></DataTemplate>
+    <DataTemplate x:Key="BrushMoveEarlierIcon"><w:AppIcon Glyph="chevron-up"/></DataTemplate>
+    <DataTemplate x:Key="BrushMoveLaterIcon"><w:AppIcon Glyph="chevron-down"/></DataTemplate>
+    <DataTemplate x:Key="BrushRestoreIcon"><w:AppIcon Glyph="restore"/></DataTemplate>
+    <DataTemplate x:Key="BrushCopyToDocumentIcon"><w:AppIcon Glyph="brush-document-add"/></DataTemplate>
+    <DataTemplate x:Key="BrushReplaceInDocumentIcon"><w:AppIcon Glyph="brush-document-replace"/></DataTemplate>
+    <DataTemplate x:Key="BrushCopyToLibraryIcon"><w:AppIcon Glyph="brush-library-add"/></DataTemplate>
+    <DataTemplate x:Key="BrushReplaceInLibraryIcon"><w:AppIcon Glyph="brush-library-replace"/></DataTemplate>
+  </Styles.Resources>
+  <Style Selector=".brushActions Button.iconOnly" x:DataType="Button">
+    <Setter Property="ToolTip.Tip" Value="{Binding Content, RelativeSource={RelativeSource Self}}"/>
+  </Style>
+</Styles>

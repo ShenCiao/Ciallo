@@ -6,8 +6,7 @@
    id="Layer_1"
    x="0px"
    y="0px"
-   viewBox="0 0 24 24"
-   style="enable-background:new 0 0 24 24;"
+   width="24" height="24" viewBox="1 1 22 22"
    xml:space="preserve"
    sodipodi:docname="selection.svg"
    inkscape:version="1.3.2 (091e20e, 2023-11-25, custom)"
@@ -36,7 +35,7 @@
 <style
    type="text/css"
    id="style1">
-	.st0{fill:#FFFFFF;}
+	.st0{fill:currentColor;}
 </style>
 <path
    class="st0"

@@ -1,0 +1,169 @@
+diff --git a/src/Avalonia.Vulkan/Interop/VulkanDisplay.cs b/src/Avalonia.Vulkan/Interop/VulkanDisplay.cs
+index 974fd1a..9e234da 100644
+--- a/src/Avalonia.Vulkan/Interop/VulkanDisplay.cs
++++ b/src/Avalonia.Vulkan/Interop/VulkanDisplay.cs
+@@ -11,7 +11,9 @@ namespace Avalonia.Vulkan.Interop;
+ internal class VulkanDisplay : IDisposable
+ {
+     private IVulkanPlatformGraphicsContext _context;
+-    private VulkanSemaphorePair _semaphorePair;
++    private readonly VulkanSemaphore _imageAvailable;
++    private VulkanSemaphore[] _renderFinished = Array.Empty<VulkanSemaphore>();
++    private bool _suboptimal;
+     private uint _nextImage;
+     private VulkanKhrSurface? _surface;
+     private VkSurfaceFormatKHR _surfaceFormat;
+@@ -31,7 +33,7 @@ internal class VulkanDisplay : IDisposable
+         _swapchain = swapchain;
+         _swapchainExtent = swapchainExtent;
+         _platformSurface = platformSurface;
+-        _semaphorePair = new VulkanSemaphorePair(_context);
++        _imageAvailable = new VulkanSemaphore(_context);
+         CommandBufferPool = new VulkanCommandBufferPool(_context);
+         CreateSwapchainImages();
+     }
+@@ -149,6 +151,9 @@ internal class VulkanDisplay : IDisposable
+ 
+     private void DestroyCurrentImageViews()
+     {
++        foreach (var semaphore in _renderFinished)
++            semaphore.Dispose();
++        _renderFinished = Array.Empty<VulkanSemaphore>();
+         if (_swapchainImageViews.Length <= 0) 
+             return;
+         foreach (var imageView in _swapchainImageViews)
+@@ -169,9 +174,13 @@ internal class VulkanDisplay : IDisposable
+         fixed (VkImage* pImages = _swapchainImages)
+             _context.DeviceApi.GetSwapchainImagesKHR(_context.DeviceHandle, _swapchain, ref imageCount,
+                 pImages).ThrowOnError("vkGetSwapchainImagesKHR");
++        _renderFinished = new VulkanSemaphore[imageCount];
+         _swapchainImageViews = new VkImageView[imageCount];
+         for (var c = 0; c < imageCount; c++)
++        {
+             _swapchainImageViews[c] = CreateSwapchainImageView(_swapchainImages[c], SurfaceFormat.format);
++            _renderFinished[c] = new VulkanSemaphore(_context);
++        }
+     }
+ 
+     private VkImageView CreateSwapchainImageView(VkImage swapchainImage, VkFormat format)
+@@ -218,9 +227,10 @@ internal class VulkanDisplay : IDisposable
+     
+     public bool EnsureSwapchainAvailable()
+     {
+-        if (Size != _surface?.Size)
++        if (_suboptimal || Size != _surface?.Size)
+         {
+             RecreateSwapchain();
++            _suboptimal = false;
+             return true;
+         }
+         return false;
+@@ -235,9 +245,14 @@ internal class VulkanDisplay : IDisposable
+                 _context.DeviceHandle,
+                 _swapchain,
+                 ulong.MaxValue,
+-                _semaphorePair.ImageAvailableSemaphore.Handle,
++                _imageAvailable.Handle,
+                 default, out _nextImage);
+-            if (acquireResult is VkResult.VK_ERROR_OUT_OF_DATE_KHR or VkResult.VK_SUBOPTIMAL_KHR)
++            if (acquireResult == VkResult.VK_SUBOPTIMAL_KHR)
++            {
++                _suboptimal = true;
++                break; // A real image was acquired: consume its semaphore and present it.
++            }
++            if (acquireResult == VkResult.VK_ERROR_OUT_OF_DATE_KHR)
+                 RecreateSwapchain();
+             else if (acquireResult is VkResult.VK_ERROR_SURFACE_LOST_KHR)
+                 RecreateSurface();
+@@ -260,7 +275,7 @@ internal class VulkanDisplay : IDisposable
+     internal unsafe void BlitImageToCurrentImage(VulkanCommandBuffer commandBuffer, VulkanImage image)
+     {
+         VulkanMemoryHelper.TransitionLayout(_context, commandBuffer,
+-            image.Handle, image.CurrentLayout, VkAccessFlags.VK_ACCESS_NONE,
++            image.Handle, image.CurrentLayout, VkAccessFlags.VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
+             VkImageLayout.VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+             VkAccessFlags.VK_ACCESS_TRANSFER_READ_BIT,
+             image.MipLevels);
+@@ -300,7 +315,7 @@ internal class VulkanDisplay : IDisposable
+         VulkanMemoryHelper.TransitionLayout(_context, commandBuffer,
+             image.Handle, VkImageLayout.VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+             VkAccessFlags.VK_ACCESS_TRANSFER_READ_BIT,
+-            image.CurrentLayout, VkAccessFlags.VK_ACCESS_NONE, image.MipLevels);
++            image.CurrentLayout, VkAccessFlags.VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VkAccessFlags.VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT, image.MipLevels);
+     }
+ 
+     internal unsafe void EndPresentation(VulkanCommandBuffer commandBuffer)
+@@ -308,15 +323,15 @@ internal class VulkanDisplay : IDisposable
+         VulkanMemoryHelper.TransitionLayout(_context, commandBuffer,
+             _swapchainImages[_nextImage],
+             VkImageLayout.VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+-            VkAccessFlags.VK_ACCESS_NONE,
++            VkAccessFlags.VK_ACCESS_TRANSFER_WRITE_BIT,
+             VkImageLayout.VK_IMAGE_LAYOUT_PRESENT_SRC_KHR,
+             VkAccessFlags.VK_ACCESS_NONE,
+             1);
+-        commandBuffer.Submit(new[] { _semaphorePair.ImageAvailableSemaphore },
+-            new[] { VkPipelineStageFlags.VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT },
+-            new[] { _semaphorePair.RenderFinishedSemaphore });
++        commandBuffer.Submit(new[] { _imageAvailable },
++            new[] { VkPipelineStageFlags.VK_PIPELINE_STAGE_ALL_COMMANDS_BIT },
++            new[] { _renderFinished[_nextImage] });
+         
+-        var semaphore = _semaphorePair.RenderFinishedSemaphore.Handle;
++        var semaphore = _renderFinished[_nextImage].Handle;
+         var swapchain = _swapchain;
+         var nextImage = _nextImage;
+ 
+@@ -332,15 +347,20 @@ internal class VulkanDisplay : IDisposable
+             pResults = &result
+         };
+         
+-        _context.DeviceApi.vkQueuePresentKHR(_context.MainQueueHandle, ref presentInfo)
+-            .ThrowOnError("vkQueuePresentKHR");
+-        result.ThrowOnError("vkQueuePresentKHR");
++        var presented = _context.DeviceApi.vkQueuePresentKHR(_context.MainQueueHandle, ref presentInfo);
++        if (presented is VkResult.VK_SUBOPTIMAL_KHR or VkResult.VK_ERROR_OUT_OF_DATE_KHR)
++            _suboptimal = true;
++        else
++        {
++            presented.ThrowOnError("vkQueuePresentKHR");
++            result.ThrowOnError("vkQueuePresentKHR");
++        }
+     }
+     
+     public void Dispose()
+     {
+         _context.DeviceApi.DeviceWaitIdle(_context.DeviceHandle);
+-        _semaphorePair?.Dispose();
++        _imageAvailable.Dispose();
+         DestroyCurrentImageViews();
+         DestroySwapchain();
+         CommandBufferPool?.Dispose();
+diff --git a/src/Avalonia.Vulkan/Interop/VulkanSemaphore.cs b/src/Avalonia.Vulkan/Interop/VulkanSemaphore.cs
+index aa6c032..cd03f59 100644
+--- a/src/Avalonia.Vulkan/Interop/VulkanSemaphore.cs
++++ b/src/Avalonia.Vulkan/Interop/VulkanSemaphore.cs
+@@ -37,22 +37,3 @@ class VulkanSemaphore : IDisposable
+         }
+     }
+ }
+-
+-internal class VulkanSemaphorePair : IDisposable
+-{
+-
+-    public unsafe VulkanSemaphorePair(IVulkanPlatformGraphicsContext context)
+-    {   
+-        ImageAvailableSemaphore = new VulkanSemaphore(context);
+-        RenderFinishedSemaphore = new VulkanSemaphore(context);
+-    }
+-
+-    internal VulkanSemaphore ImageAvailableSemaphore { get; }
+-    internal VulkanSemaphore RenderFinishedSemaphore { get; }
+-
+-    public void Dispose()
+-    {
+-        ImageAvailableSemaphore.Dispose();
+-        RenderFinishedSemaphore.Dispose();
+-    }
+-}
+\ No newline at end of file

@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
-using Godot;
+using System.Numerics;
 
 namespace Ciallo.Geometry;
 
@@ -22,19 +22,19 @@ public sealed class BucketFillSolver : IDisposable
     private readonly CdtMesh2D _mesh;
     private readonly BucketFillGraph _triangleGraph;
     private readonly BucketFillGraph _gapGraph;
-    private int[] _outsideLabels;
-    private double[] _outsideWeights;
+    private int[]? _outsideLabels;
+    private double[]? _outsideWeights;
     private int _cachedSeed = -1;
     private bool _cachedGapAware;
     private double _cachedGapFactor;
     private bool _cachedIgnoreHoles;
-    private BucketFillRegion _cachedRegion;
+    private BucketFillRegion _cachedRegion = BucketFillRegion.Empty;
     public int TriangleCount => _mesh.TriangleCount;
 
     public static BucketFillSolver Build(IReadOnlyList<ImmutableArray<Vector2>> strokes)
     {
         var vertices = new List<Vector2>();
-        var constraints = new List<int>();
+        var constraints = new List<ConstraintEdge>();
         var endpoints = new HashSet<(double X, double Y)>();
         foreach (var stroke in strokes)
         {
@@ -44,8 +44,7 @@ public sealed class BucketFillSolver : IDisposable
             for (int i = 1; i < stroke.Length; i++)
             {
                 if (stroke[i] == vertices[^1]) continue;
-                constraints.Add(vertices.Count - 1);
-                constraints.Add(vertices.Count);
+                constraints.Add(new(vertices.Count - 1, vertices.Count));
                 vertices.Add(stroke[i]);
             }
             if (vertices.Count == first + 1) vertices.RemoveAt(first);
@@ -61,8 +60,8 @@ public sealed class BucketFillSolver : IDisposable
             Vector2 min = vertices[0], max = vertices[0];
             foreach (var point in vertices)
             {
-                min = min.Min(point);
-                max = max.Max(point);
+                min = Vector2.Min(min, point);
+                max = Vector2.Max(max, point);
             }
             // GP pads the exterior so frame connections are wider than gaps inside the drawing.
             float padding = Math.Max(Math.Max(max.X - min.X, max.Y - min.Y) * 1.1f, 1f);
@@ -86,7 +85,7 @@ public sealed class BucketFillSolver : IDisposable
     {
         if (!double.IsFinite(gapFactor) || gapFactor is < 0 or > 1)
             throw new ArgumentOutOfRangeException(nameof(gapFactor), "Gap factor must be between zero and one.");
-        int triangle = _mesh.Locate(seed);
+        int triangle = _mesh.Locate(seed).Triangle ?? -1;
         if (triangle < 0 || _triangleGraph.FrameNodes[triangle]) return BucketFillRegion.Empty;
         bool detectGaps = gapAware && gapFactor > 0;
         var graph = detectGaps ? _gapGraph : _triangleGraph;
@@ -128,7 +127,7 @@ public sealed class BucketFillSolver : IDisposable
                 int exterior = Array.FindIndex(graph.FrameNodes, value => value);
                 graph.Propagate(exterior, 0, _outsideLabels, _outsideWeights);
             }
-            labels = (int[])_outsideLabels.Clone();
+            labels = (int[])_outsideLabels!.Clone();
             weights = (double[])_outsideWeights.Clone();
         }
         // The click wins equal-width competition in GP's final propagation pass.
@@ -159,7 +158,7 @@ public sealed class BucketFillSolver : IDisposable
 
     private BucketFillRegion ExtractRegion(bool[] selected, bool ignoreHoles)
     {
-        var visited = new bool[_mesh.Triangles.Length];
+        var visited = new bool[(_mesh.TriangleCount * 3)];
         var outers = new List<(Vector2[] Points, double Area)>();
         var holes = new List<Vector2[]>();
         for (int first = 0; first < visited.Length; first++)
@@ -171,12 +170,13 @@ public sealed class BucketFillSolver : IDisposable
             {
                 if (visited[h]) throw new InvalidOperationException("CDT boundary traversal revisited another contour.");
                 visited[h] = true;
-                var point = _mesh.Position(_mesh.Triangles[h]);
+                var p = _mesh.Points[_mesh.Vertex(h)];
+                var point = new Vector2((float)p.X,(float)p.Y);
                 if (ring.Count == 0 || ring[^1] != point) ring.Add(point);
                 h = CdtMesh2D.Next(h);
                 // Follow the selected fan at this vertex, including when contours touch.
-                while (_mesh.Opposites[h] >= 0 && selected[_mesh.Opposites[h] / 3])
-                    h = CdtMesh2D.Next(_mesh.Opposites[h]);
+                while (_mesh.Opposite(h) >= 0 && selected[_mesh.Opposite(h) / 3])
+                    h = CdtMesh2D.Next(_mesh.Opposite(h));
             } while (h != first);
             if (ring.Count > 1 && ring[0] == ring[^1]) ring.RemoveAt(ring.Count - 1);
             if (ring.Count < 3) continue;
@@ -195,7 +195,7 @@ public sealed class BucketFillSolver : IDisposable
             for (int i = 0; i < outers.Count; i++)
             {
                 double area = outers[i].Area;
-                if (area < smallest && Geometry2D.IsPointInPolygon(hole[0], outers[i].Points))
+                if (area < smallest && Inside(hole[0], outers[i].Points))
                 {
                     parent = i;
                     smallest = area;
@@ -216,7 +216,19 @@ public sealed class BucketFillSolver : IDisposable
         return new BucketFillRegion(polygons.MoveToImmutable());
 
         bool IsBoundary(int edge) => selected[edge / 3] &&
-            (_mesh.Opposites[edge] < 0 || !selected[_mesh.Opposites[edge] / 3]);
+            (_mesh.Opposite(edge) < 0 || !selected[_mesh.Opposite(edge) / 3]);
+    }
+
+    private static bool Inside(Vector2 point, Vector2[] ring)
+    {
+        bool inside = false;
+        var a = ring[^1];
+        foreach (var b in ring)
+        {
+            if ((a.Y > point.Y) != (b.Y > point.Y) && point.X < ((double)b.X-a.X)*(point.Y-a.Y)/(b.Y-a.Y)+a.X) inside = !inside;
+            a = b;
+        }
+        return inside;
     }
 
     private static double SignedArea(IReadOnlyList<Vector2> ring)

@@ -1,0 +1,31 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui" xmlns:local="using:Ciallo.GuiControl" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Design.PreviewWith>
+    <Border Design.Width="1080" Design.Height="700" Background="{DynamicResource UI.SurfaceBrush}">
+      <Border.Styles><StyleInclude Source="avares://Ciallo/Widget/Skins/UISkin.axaml"/><StyleInclude Source="avares://Ciallo/Widget/Skins/DockSkin.axaml"/></Border.Styles>
+      <local:DefaultDockLayout/>
+    </Border>
+  </Design.PreviewWith>
+  <!-- Workspace chrome and canvas guides. Swatches and layer marks display document colors. -->
+  <Color x:Key="UI.SurfaceColor">#3D3D3D</Color>
+  <Color x:Key="UI.TitleBarColor">#2B2B2B</Color>
+  <Color x:Key="Dock.HeaderColor">Transparent</Color>
+  <Color x:Key="Dock.ActiveHeaderColor">#11000000</Color>
+  <Color x:Key="UI.InteractionColor">#40000000</Color>
+  <Color x:Key="UI.HoverColor">#20000000</Color>
+  <Color x:Key="UI.PressedColor">#75000000</Color>
+  <Color x:Key="UI.SelectedColor">#6D6D6D</Color>
+  <Color x:Key="UI.SelectedPressedColor">#535353</Color>
+  <Color x:Key="UI.Highlight">#CFA76A</Color>
+  <Color x:Key="Canvas.Highlight">#FFA500</Color>
+  <Color x:Key="UI.AccentColor">#D2D2D2</Color>
+  <Color x:Key="UI.TextColor">#EAEAEA</Color>
+  <Color x:Key="UI.SecondaryTextColor">#CCCCCC</Color>
+  <Color x:Key="UI.DisabledTextColor">#999999</Color>
+  <Color x:Key="UI.EdgeColor">#777777</Color>
+  <Color x:Key="Timeline.StartColor">MediumSeaGreen</Color>
+  <Color x:Key="Timeline.EndColor">IndianRed</Color>
+  <Color x:Key="Timeline.TickColor">#828282</Color>
+  <Color x:Key="Timeline.GridColor">#3C828282</Color>
+  <Color x:Key="BrushTile.CaptionBackgroundColor">#B8000000</Color>
+  <Color x:Key="BrushTile.CaptionTextColor">White</Color>
+</ResourceDictionary>

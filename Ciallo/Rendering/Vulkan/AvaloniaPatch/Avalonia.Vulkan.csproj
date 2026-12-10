@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>Avalonia.Vulkan</AssemblyName>
+    <PackageId>Ciallo.Avalonia.Vulkan</PackageId>
+    <Version>12.1.5-ciallo.4</Version>
+    <!-- Keep the ABI identity; the higher file version wins SDK assembly conflict resolution. -->
+    <AssemblyVersion>12.1.5.0</AssemblyVersion>
+    <FileVersion>12.1.5.4</FileVersion>
+    <RepositoryUrl>https://github.com/AvaloniaUI/Avalonia</RepositoryUrl>
+    <RepositoryCommit>5825bf8c66fba0c11e67c980d8ece6444576bffa</RepositoryCommit>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <AssemblyOriginatorKeyFile>$(Upstream)/build/avalonia.snk</AssemblyOriginatorKeyFile>
+    <SignAssembly>true</SignAssembly>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Nullable>enable</Nullable>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <Authors>AvaloniaUI; Ciallo contributors</Authors>
+    <Description>Avalonia 12.1.5 Vulkan window presentation with synchronized presentation and overlapping Win32 first-frame swapchain creation.</Description>
+    <PackageLicenseFile>licence.md</PackageLicenseFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="[12.1.5]" GeneratePathProperty="true" IncludeAssets="runtime" PrivateAssets="none" />
+    <!-- Upstream uses friend APIs: compile against the implementation, not the public reference assemblies. -->
+    <Reference Include="Avalonia.Base" HintPath="$(PkgAvalonia)/lib/net10.0/Avalonia.Base.dll" Private="false" />
+    <Reference Include="Avalonia.Controls" HintPath="$(PkgAvalonia)/lib/net10.0/Avalonia.Controls.dll" Private="false" />
+    <Compile Include="$(Upstream)/src/Avalonia.Vulkan/*.cs;$(Upstream)/src/Avalonia.Vulkan/Interop/*.cs;$(Upstream)/src/Avalonia.Vulkan/UnmanagedInterop/*.cs" />
+    <Compile Include="VulkanFrameSinkTarget.cs" />
+    <ProjectReference Include="Bindings/Bindings.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
+    <None Include="$(Upstream)/licence.md;presentation.patch;first-frame.patch;begin-draw-lease.patch;frame-sink.patch;VulkanFrameSinkTarget.cs" Pack="true" PackagePath="/" />
+  </ItemGroup>
+  <Import Project="$(Upstream)/build/TrimmingEnable.props" />
+</Project>

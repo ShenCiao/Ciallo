@@ -1,0 +1,86 @@
+name: Native geometry
+on:
+  pull_request:
+    paths: ['Ciallo/Geometry/Native/**', '.github/workflows/native-geometry.yml']
+  push:
+    branches: [main, dev]
+    paths: ['Ciallo/Geometry/Native/**', '.github/workflows/native-geometry.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: geometry-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-2022, rid: win-x64, args: '-A x64' }
+          - { os: ubuntu-22.04, rid: linux-x64, args: '' }
+          - { os: macos-15, rid: osx-arm64, args: '-DCMAKE_OSX_ARCHITECTURES=arm64' }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/geometry-headers
+          key: geometry-headers-${{ runner.os }}-${{ hashFiles('Ciallo/Geometry/Native/dependencies.cmake') }}
+      - run: cmake -S Ciallo/Geometry/Native -B build ${{ matrix.args }} -DCMAKE_BUILD_TYPE=Release "-DCIALLO_HEADER_CACHE=${{ runner.temp }}/geometry-headers"
+      - run: cmake --build build --config Release --parallel 2
+      - run: ctest --test-dir build -C Release --output-on-failure
+      - run: cmake --install build --config Release --prefix stage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.rid }}
+          path: |
+            stage/native
+            stage/notices
+          if-no-files-found: error
+  pack:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: Ciallo/global.json
+      - uses: actions/download-artifact@v4
+        with:
+          path: stage
+      - name: Pack the three tested binaries
+        shell: pwsh
+        run: ./Ciallo/Geometry/Native/pack/Pack.ps1 -Stage stage -Output feed
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-package-candidate
+          path: feed/*.nupkg
+          if-no-files-found: error
+  consume:
+    needs: pack
+    strategy:
+      matrix:
+        include:
+          - { os: windows-2022, rid: win-x64 }
+          - { os: ubuntu-22.04, rid: linux-x64 }
+          - { os: macos-15, rid: osx-arm64 }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: Ciallo/global.json
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-package-candidate
+          path: feed
+      - name: Restore only from the candidate feed, then run without a native build
+        shell: pwsh
+        run: |
+          $proj = 'Ciallo/Geometry/Native/pack/smoke/Smoke.csproj'
+          '<configuration><packageSources><clear/><add key="candidate" value="."/></packageSources></configuration>' | Set-Content feed/NuGet.Config
+          dotnet restore $proj --configfile feed/NuGet.Config --packages "$pwd/packages"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          dotnet run --project $proj -c Release --no-restore

@@ -1,0 +1,62 @@
+<Border xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008" d:DesignWidth="280"
+        xmlns:local="using:Ciallo.GuiControl" xmlns:loc="using:Ciallo.Localization" xmlns:w="using:Ciallo.Widget"
+        x:Class="Ciallo.GuiControl.LayerBlock" ClipToBounds="True" TextElement.Foreground="{DynamicResource UI.SecondaryTextBrush}">
+  <Border.Resources>
+    <DataTemplate x:Key="LayerMenu" x:DataType="local:LayerMenuActions">
+      <ContextMenu>
+        <MenuItem Header="{loc:Tr All Cels}" IsVisible="{Binding AllCels}" IsEnabled="False"/>
+        <MenuItem Header="{Binding AddLabel}" Command="{Binding Run}" CommandParameter="New Paint Layer"/>
+        <MenuItem Header="{loc:Tr New Folder Layer}" Command="{Binding Run}" CommandParameter="New Folder Layer"/>
+        <MenuItem Header="{loc:Tr New Cel Folder Layer}" IsVisible="{Binding ShowNewTrack}" Command="{Binding Run}" CommandParameter="New Cel Folder Layer"/>
+        <MenuItem Header="{loc:Tr Rename…}" Command="{Binding Rename}"/>
+        <MenuItem Header="{Binding DeleteLabel}" Command="{Binding Run}" CommandParameter="Delete Layers"/>
+        <MenuItem Header="{Binding GroupLabel}" IsEnabled="{Binding CanGroup}" Command="{Binding Run}" CommandParameter="Group Layers"/>
+        <MenuItem Header="{loc:Tr Split Stroke and Fill}" IsVisible="{Binding ShowSplit}" IsEnabled="{Binding ShapesOnly}" Command="{Binding Run}" CommandParameter="Split Stroke and Fill"/>
+        <MenuItem Header="{loc:Tr Merge Layers}" IsVisible="{Binding ShowMerge}" IsEnabled="{Binding CanMerge}" Command="{Binding Run}" CommandParameter="Merge Layers"/>
+        <MenuItem Header="{loc:Tr Rename Cels by Exposure}" IsVisible="{Binding ShowRenameCels}" Command="{Binding Run}" CommandParameter="Rename Cels by Exposure"/>
+        <MenuItem Header="{loc:Tr Wrap Children in Folders}" IsVisible="{Binding FoldersOnly}" Command="{Binding Run}" CommandParameter="Wrap Children in Folders"/>
+        <MenuItem Header="{loc:Tr Ungroup Folder}" IsVisible="{Binding FoldersOnly}" Command="{Binding Run}" CommandParameter="Ungroup Folder"/>
+      </ContextMenu>
+    </DataTemplate>
+  </Border.Resources>
+  <Border.Styles>
+    <Style Selector="w|AppIcon">
+      <Setter Property="TextElement.Foreground" Value="{DynamicResource UI.SecondaryTextBrush}"/>
+    </Style>
+    <Style Selector="Button.layerAction">
+      <Setter Property="Padding" Value="{DynamicResource UI.CompactPadding}"/>
+    </Style>
+    <Style Selector="w|AppIcon#FoldArrow.collapsed">
+      <Setter Property="RenderTransform" Value="rotate(-90deg)"/>
+    </Style>
+  </Border.Styles>
+  <Panel Background="Transparent">
+    <w:AdaptivePair ColumnDefinitions="Auto,*" MinimumColumnEms="5" ColumnSpacing="{DynamicResource UI.ItemSpacing}">
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource UI.ItemSpacing}" HorizontalAlignment="Left">
+        <WrapPanel ItemSpacing="{DynamicResource UI.ItemSpacing}" VerticalAlignment="Center">
+          <Button x:Name="Eye" Classes="layerAction" AutomationProperties.Name="{loc:Tr Visibility}"><w:AppIcon/></Button>
+          <Button x:Name="Working" Classes="layerAction" AutomationProperties.Name="{loc:Tr Toggle selection}"><w:AppIcon/></Button>
+        </WrapPanel>
+        <StackPanel Grid.Column="1" Orientation="Horizontal">
+          <w:IndentGuide x:Name="Indent" IndentWidth="{DynamicResource LayerIndentWidth}" BarWidth="{DynamicResource LayerIndentLineWidth}" />
+          <Button x:Name="Fold" Classes="iconOnly" AutomationProperties.Name="{loc:Tr Expand or collapse}"
+                  Width="{DynamicResource LayerIndentWidth}" MinWidth="0" MinHeight="0" VerticalAlignment="Stretch">
+            <w:AppIcon x:Name="FoldArrow" Glyph="layer-disclosure"
+                       Width="{DynamicResource LayerFoldIconSize}" Height="{DynamicResource LayerFoldIconSize}"
+                       MaxWidth="{DynamicResource LayerIndentWidth}" MaxHeight="{DynamicResource LayerIndentWidth}"/>
+          </Button>
+          <Decorator IsVisible="{Binding !#Fold.IsVisible}" Width="{Binding #Indent.IndentWidth, Converter={w:ScaleBy 0.5}}"/>
+        </StackPanel>
+      </Grid>
+      <DockPanel x:Name="NameArea" Background="Transparent" ClipToBounds="True" HorizontalSpacing="{DynamicResource UI.ItemSpacing}">
+        <w:AppIcon x:Name="Kind" VerticalAlignment="Center"/>
+        <w:AppIcon x:Name="ClipIcon" Glyph="clipping-mask" VerticalAlignment="Center"/>
+        <Decorator x:Name="NameSlot" VerticalAlignment="Center">
+          <TextBlock x:Name="Label" TextWrapping="Wrap"/>
+        </Decorator>
+      </DockPanel>
+    </w:AdaptivePair>
+    <Border x:Name="MenuOutline" IsVisible="False" BorderThickness="2" BorderBrush="{DynamicResource UI.HighlightBrush}" IsHitTestVisible="False"/>
+  </Panel>
+</Border>

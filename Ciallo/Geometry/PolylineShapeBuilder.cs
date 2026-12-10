@@ -1,5 +1,5 @@
 using System.Collections.Immutable;
-using Godot;
+using System.Numerics;
 
 namespace Ciallo.Geometry;
 
@@ -12,8 +12,8 @@ public static class PolylineShapeBuilder
         var builder = ImmutableArray.CreateBuilder<Vector2>(OctagonSides + 1);
         for (int i = 0; i < OctagonSides; i++)
         {
-            float angle = Mathf.Tau * i / OctagonSides;
-            builder.Add(center + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius);
+            float angle = MathF.Tau * i / OctagonSides;
+            builder.Add(center + new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * radius);
         }
         builder.Add(builder[0]);
         return builder.ToImmutable();

@@ -1,0 +1,143 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:loc="using:Ciallo.Localization"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:data="using:Ciallo.Data"
+             xmlns:w="using:Ciallo.Widget"
+             xmlns:local="using:Ciallo.GuiControl" x:Class="Ciallo.GuiControl.TimelinePanel" x:Name="TimelineRoot" Padding="{DynamicResource TimelinePanelPadding}"
+             d:DesignWidth="1040" d:DesignHeight="350">
+  <UserControl.Resources>
+    <DataTemplate x:Key="FrameMenu" x:DataType="local:FrameMenuActions">
+      <ContextMenu>
+        <MenuItem Header="{loc:Tr Insert Frame}" Command="{Binding Insert}"/>
+        <MenuItem Header="{loc:Tr Delete Frame}" IsEnabled="{Binding CanDeleteFrame}" Command="{Binding Delete}"/>
+        <MenuItem Header="{loc:Tr Set Playback Start}" IsEnabled="{Binding CanSetStart}" Command="{Binding SetStart}"/>
+        <MenuItem Header="{loc:Tr Set Playback End}" IsEnabled="{Binding CanSetEnd}" Command="{Binding SetEnd}"/>
+      </ContextMenu>
+    </DataTemplate>
+    <DataTemplate x:Key="ExposureMenu" x:DataType="local:ExposureMenuActions">
+      <ContextMenu>
+        <MenuItem Header="{loc:Tr New Animation Cel}" Command="{Binding NewCel}"/>
+        <MenuItem Header="{loc:Tr Rename Cel}" IsVisible="{Binding HasCel}" Command="{Binding Rename}"/>
+        <MenuItem Header="{Binding DeleteLabel}" IsVisible="{Binding Exists}" Command="{Binding Remove}"/>
+        <MenuItem Header="{Binding InsertLabel}" IsEnabled="False"/>
+        <MenuItem Header="{loc:Tr Blank}" Command="{Binding InsertBlank}"/>
+      </ContextMenu>
+    </DataTemplate>
+  </UserControl.Resources>
+  <UserControl.Styles>
+    <Style Selector="local|TimelineScroll">
+      <Setter Property="MinHeight" Value="{DynamicResource TimelineScrollHitHeight}"/>
+      <Setter Property="CornerRadius" Value="4"/>
+      <Setter Property="GripPen"><Pen Brush="{DynamicResource UI.InteractionBrush}"/></Setter>
+      <Setter Property="Background" Value="{DynamicResource ScrollBarTrackFill}"/>
+      <Setter Property="Foreground" Value="{DynamicResource ScrollBarThumbBackgroundColor}"/>
+    </Style>
+    <Style Selector="local|TimelineScroll:pointerover">
+      <Setter Property="Background" Value="{DynamicResource ScrollBarTrackFillPointerOver}"/>
+    </Style>
+    <Style Selector="local|TimelineScroll:overthumb">
+      <Setter Property="Foreground" Value="{DynamicResource ScrollBarThumbFillPointerOver}"/>
+    </Style>
+    <Style Selector="local|TimelineScroll:dragging">
+      <Setter Property="Foreground" Value="{DynamicResource ScrollBarThumbFillPressed}"/>
+    </Style>
+    <Style Selector="local|TimelineScroll:disabled">
+      <Setter Property="Foreground" Value="{DynamicResource ScrollBarThumbFillDisabled}"/>
+    </Style>
+    <Style Selector="local|TimelineRuler">
+      <Setter Property="OutsideBrush" Value="{DynamicResource ButtonForegroundDisabled}" />
+      <Setter Property="TickBrush" Value="{DynamicResource UI.EdgeBrush}" />
+      <Setter Property="FontSize" Value="{DynamicResource UI.CaptionSize}" />
+      <Setter Property="MajorTickLength" Value="19" />
+      <Setter Property="MinorTickLength" Value="12" />
+      <Setter Property="RangeBrush" Value="{DynamicResource UI.InteractionBrush}" />
+      <Setter Property="StartBrush" Value="{DynamicResource Timeline.StartColor}" />
+      <Setter Property="EndBrush" Value="{DynamicResource Timeline.EndColor}" />
+      <Setter Property="HoverBrush" Value="{DynamicResource UI.AccentBrush}" />
+      <Setter Property="MenuBrush" Value="{DynamicResource UI.HighlightOverlayBrush}" />
+    </Style>
+    <Style Selector="local|TimelineLane">
+      <Setter Property="KeyBrush" Value="{DynamicResource UI.HighlightOverlayBrush}" />
+      <Setter Property="OutsideBrush" Value="{DynamicResource ButtonForegroundDisabled}" />
+      <Setter Property="TickBrush" Value="{DynamicResource Timeline.TickColor}" />
+      <Setter Property="GridPen"><Pen Brush="{DynamicResource Timeline.GridColor}" /></Setter>
+      <Setter Property="TextElement.Foreground" Value="{DynamicResource UI.SecondaryTextBrush}" />
+      <Setter Property="ExposureBrush" Value="{DynamicResource UI.SecondaryTextBrush}" />
+      <Setter Property="StartBrush" Value="{DynamicResource Timeline.StartColor}" />
+      <Setter Property="EndBrush" Value="{DynamicResource Timeline.EndColor}" />
+    </Style>
+    <Style Selector="local|TimelineLane, local|TimelineLane TextBox.inlineRename">
+      <Setter Property="TextElement.FontSize" Value="{DynamicResource UI.CaptionSize}"/>
+    </Style>
+    <Style Selector="local|TimelineLane TextBox.inlineRename">
+      <Setter Property="VerticalContentAlignment" Value="Top"/>
+    </Style>
+    <Style Selector="local|TimelineLane Button.cel">
+      <Setter Property="MinWidth" Value="0"/>
+      <Setter Property="MinHeight" Value="0"/>
+      <Setter Property="HorizontalAlignment" Value="Stretch"/>
+      <Setter Property="VerticalAlignment" Value="Stretch"/>
+      <Setter Property="Padding" Value="0"/>
+      <Setter Property="ClickMode" Value="Release"/>
+    </Style>
+  </UserControl.Styles>
+  <ScrollViewer x:Name="TimelineViewport" HorizontalScrollBarVisibility="Auto">
+    <Grid RowDefinitions="Auto,*" MinHeight="{Binding $parent[UserControl].FontSize, Converter={w:ScaleBy 14}}"
+          MinWidth="{Binding $parent[UserControl].FontSize, Converter={w:ScaleBy 19}}"
+          MaxHeight="{Binding #TimelineViewport.Viewport.Height}" MaxWidth="{Binding #TimelineViewport.Viewport.Width}">
+      <ScrollViewer MaxHeight="{Binding $parent[UserControl].Bounds.Height, Converter={w:ScaleBy 0.45}}" HorizontalScrollBarVisibility="Disabled">
+        <WrapPanel x:Name="Toolbar" x:DataType="data:TimelineSetting" Classes="actions" ItemSpacing="4" LineSpacing="4">
+          <Button Classes="iconOnly" x:Name="NewTrack" ToolTip.Tip="{loc:Tr New animation folder}" AutomationProperties.Name="{loc:Tr New animation folder}">
+            <w:AppIcon Glyph="folder-animation-plus" />
+          </Button>
+          <Button Classes="iconOnly" x:Name="Cel" ToolTip.Tip="{loc:Tr New Animation Cel}" AutomationProperties.Name="{loc:Tr New Animation Cel}">
+            <w:AppIcon Glyph="film-plus" />
+          </Button>
+          <Button Classes="iconOnly" x:Name="First" ToolTip.Tip="{loc:Tr Go to playback start}" AutomationProperties.Name="{loc:Tr Go to playback start}">
+            <w:AppIcon Glyph="page-first" />
+          </Button>
+          <Button Classes="iconOnly" x:Name="Previous" ToolTip.Tip="{loc:Tr Previous frame}" AutomationProperties.Name="{loc:Tr Previous frame}">
+            <w:AppIcon Glyph="step-backward" />
+          </Button>
+          <Button Classes="iconOnly" x:Name="Play" ToolTip.Tip="{loc:Tr Play}" AutomationProperties.Name="{loc:Tr Play}">
+            <w:AppIcon Glyph="play" />
+          </Button>
+          <ToggleButton Classes="iconOnly" x:Name="Loop" IsChecked="{Binding LoopPlaybackEnabled.Value, Mode=TwoWay}"
+                        ToolTip.Tip="{loc:Tr Loop playback}" AutomationProperties.Name="{loc:Tr Loop playback}">
+            <w:AppIcon Glyph="repeat" />
+          </ToggleButton>
+          <Button Classes="iconOnly" x:Name="Next" ToolTip.Tip="{loc:Tr Next frame}" AutomationProperties.Name="{loc:Tr Next frame}">
+            <w:AppIcon Glyph="step-forward" />
+          </Button>
+          <Button Classes="iconOnly" x:Name="Last" ToolTip.Tip="{loc:Tr Go to playback end}" AutomationProperties.Name="{loc:Tr Go to playback end}">
+            <w:AppIcon Glyph="page-last" />
+          </Button>
+          <ToggleButton Classes="iconOnly" x:Name="Onion" IsChecked="{Binding OnionSkinEnabled.Value, Mode=TwoWay}"
+                        ToolTip.Tip="{loc:Tr Onion skin}" AutomationProperties.Name="{loc:Tr Onion skin}">
+            <w:AppIcon Glyph="onion" />
+          </ToggleButton>
+          <NumericUpDown FormatString="G7" x:Name="Rate" Value="{Undoable {Binding FrameRate}, Label='Set frame rate'}"
+                         Minimum="1" Maximum="120" Increment="0.1" w:NumberEdit.MinWidthSample="23.976"
+                         InnerRightContent="fps" ToolTip.Tip="{loc:Tr Frames per second}" />
+        </WrapPanel>
+      </ScrollViewer>
+      <Grid Grid.Row="1" x:Name="Area" RowDefinitions="Auto,*,Auto">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition MinWidth="{Binding #TimelineRoot.FontSize, Converter={w:ScaleBy 10}}"/>
+          <ColumnDefinition MinWidth="{Binding #TimelineRoot.FontSize, Converter={w:ScaleBy 6}}"/>
+        </Grid.ColumnDefinitions>
+        <Decorator x:Name="RulerHost" Grid.Column="1" />
+        <GridSplitter DragCompleted="RememberTrackSplit" HorizontalAlignment="Right" VerticalAlignment="Stretch" ResizeDirection="Columns" ResizeBehavior="CurrentAndNext"/>
+        <Decorator Grid.Row="1" Grid.Column="1" x:Name="BackgroundHost"/>
+        <local:LayerTree Grid.Row="1" Grid.ColumnSpan="2" x:Name="Tracks" IsTimeline="True"/>
+        <Panel Grid.Column="1" Grid.RowSpan="2" IsHitTestVisible="False" ClipToBounds="True">
+          <Border x:Name="Playhead" HorizontalAlignment="Left" BorderBrush="{DynamicResource UI.HighlightBrush}" BorderThickness="1,0">
+            <Border.RenderTransform><TranslateTransform /></Border.RenderTransform>
+          </Border>
+        </Panel>
+        <Decorator x:Name="ScrollHost" Grid.Row="2" Grid.Column="1" />
+      </Grid>
+    </Grid>
+  </ScrollViewer>
+</UserControl>

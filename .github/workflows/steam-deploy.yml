@@ -44,7 +44,7 @@ jobs:
   export:
     name: Build from ref
     if: inputs.source_mode == 'build_ref'
-    uses: ./.github/workflows/godot-export.yml
+    uses: ./.github/workflows/desktop-publish.yml
     permissions:
       contents: read
     with:
@@ -108,23 +108,11 @@ jobs:
             download_run_id="$RUN_ID"
             source_label="run $RUN_ID"
 
-            # Use the artifact run's commit in the Steam build description.
-            sha="$(gh api "repos/$REPO/actions/runs/$RUN_ID" --jq '.head_sha' || true)"
-            if [ -z "${sha:-}" ] || [ "$sha" = "null" ]; then
-              echo "Could not read head_sha for run $RUN_ID."
-              exit 1
-            fi
-
-            version="unknown"
-            project_raw="$(gh api "repos/$REPO/contents/Ciallo/project.godot?ref=$sha" \
-              -H "Accept: application/vnd.github.raw" 2>/dev/null || true)"
-            if [ -n "$project_raw" ]; then
-              parsed="$(printf '%s\n' "$project_raw" \
-                | grep -E '^config/version=' | head -n 1 | sed -E 's/^config\/version="?([^"]*)"?$/\1/')"
-              if [ -n "$parsed" ]; then
-                version="$parsed"
-              fi
-            fi
+            # Read metadata emitted by the actual packaging job, not the workflow trigger SHA.
+            meta_dir="$(mktemp -d)"
+            gh run download "$RUN_ID" -R "$REPO" -n desktop-build-metadata -D "$meta_dir"
+            sha="$(jq -er '.sha' "$meta_dir/build.json")"
+            version="$(jq -er '.version' "$meta_dir/build.json")"
           fi
 
           short_sha="${sha:0:7}"

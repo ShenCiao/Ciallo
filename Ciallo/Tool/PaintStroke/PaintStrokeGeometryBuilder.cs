@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Ciallo.Geometry;
-using Godot;
+using System.Numerics;
 
 namespace Ciallo.Tool;
 
@@ -41,7 +41,7 @@ public sealed class PaintStrokeGeometryBuilder
         _distances.Add(0);
         for (int i = 1; i < input.Count; i++)
         {
-            length += input.Positions[i - 1].DistanceTo(input.Positions[i]);
+            length += Vector2.Distance(input.Positions[i - 1], input.Positions[i]);
             _distances.Add(length);
         }
 
@@ -81,11 +81,11 @@ public sealed class PaintStrokeGeometryBuilder
             {
                 float t = (float)((distance - _distances[i - 1]) /
                     (_distances[i] - _distances[i - 1]));
-                float pp = Mathf.Lerp(input.Pressures[i - 1], input.Pressures[i], t) * Factor(distance);
+                float pp = float.Lerp(input.Pressures[i - 1], input.Pressures[i], t) * Factor(distance);
                 return new(
-                    input.Positions[i - 1].Lerp(input.Positions[i], t),
+                    Vector2.Lerp(input.Positions[i - 1], input.Positions[i], t),
                     pp, radiusSampler(pp),
-                    input.Tilts[i - 1].Lerp(input.Tilts[i], t));
+                    Vector2.Lerp(input.Tilts[i - 1], input.Tilts[i], t));
             }
         }
         return result;

@@ -1,0 +1,37 @@
+sandbox_mode = "danger-full-access"
+[mcp_servers.Zafiro]
+command = "dotnet"
+args = ["tool", "run", "zafiro-avalonia-mcp"]
+startup_timeout_sec = 60
+
+[mcp_servers.avalonia-docs]
+url = "https://docs-mcp.avaloniaui.net/mcp"
+
+[mcp_servers.vulkan-docs]
+command = "node"
+startup_timeout_sec = 120
+args = ["--input-type=module", "--eval", '''
+import { execFileSync, execSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempDisposableSync, renameSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const revision = 'cfa16048558b4f2e861bad550a5d7e9b70114475';
+const cache = join(homedir(), '.cache', 'ciallo', 'vulkan-mcp');
+const install = join(cache, revision);
+if (!existsSync(install)) {
+  mkdirSync(cache, { recursive: true });
+  using staging = mkdtempDisposableSync(join(cache, 'install-'));
+  const checkout = join(staging.path, 'source');
+  const stdio = ['ignore', 2, 2]; // Keep stdout exclusively for MCP.
+  execFileSync('git', ['init', '--quiet', checkout], { stdio });
+  const git = (...args) => execFileSync('git', args, { cwd: checkout, stdio });
+  git('fetch', '--quiet', '--depth=1', 'https://github.com/gpx1000/mcp-Vulkan.git', revision);
+  git('checkout', '--quiet', '--detach', 'FETCH_HEAD');
+  execSync('npm ci --omit=dev --ignore-scripts --no-audit --no-fund', { cwd: join(checkout, 'vulkan'), stdio });
+  try { renameSync(checkout, install); }
+  catch (error) { if (!existsSync(install)) throw error; } // Another session can finish first.
+}
+await import(pathToFileURL(join(install, 'vulkan', 'src', 'index.ts')).href);
+''']

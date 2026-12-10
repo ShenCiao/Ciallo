@@ -1,0 +1,13 @@
+--- a/src/Windows/Avalonia.Win32/WindowImpl.cs
++++ b/src/Windows/Avalonia.Win32/WindowImpl.cs
+@@ -1394,4 +1394,10 @@
+         private void BeforeCloseCleanup(bool isDisposing)
+         {
++            // Retire this composition target while DXGI may still use its HWND. Waiting
++            // for WM_DESTROY is too late for a first frame racing an immediate close.
++            // The later PresentationSource.Dispose calls the same idempotent Dispose.
++            if (_glSurface is DxgiSwapchainWindow && _owner is PresentationSource source)
++                source.Renderer.Dispose();
++
+             // Based on https://github.com/dotnet/wpf/blob/master/src/Microsoft.DotNet.Wpf/src/PresentationFramework/System/Windows/Window.cs#L4270-L4337
+             // We need to enable parent window before destroying child window to prevent OS from activating a random window behind us (or last active window).

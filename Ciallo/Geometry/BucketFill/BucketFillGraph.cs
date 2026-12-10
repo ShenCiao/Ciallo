@@ -21,9 +21,9 @@ internal sealed class BucketFillGraph
 
     internal static BucketFillGraph BuildGapRegions(CdtMesh2D mesh, HashSet<(double X, double Y)> endpoints)
     {
-        var endpointVertices = new bool[mesh.Coordinates.Length / 2];
+        var endpointVertices = new bool[mesh.Points.Length];
         for (int i = 0; i < endpointVertices.Length; i++)
-            endpointVertices[i] = endpoints.Contains((mesh.Coordinates[2 * i], mesh.Coordinates[2 * i + 1]));
+            endpointVertices[i] = endpoints.Contains((mesh.Points[i].X, mesh.Points[i].Y));
 
         // Gap candidates use existing CDT edges incident to original stroke endpoints.
         // Stroke points must be dense enough to offer suitable landing vertices on the opposite
@@ -41,11 +41,11 @@ internal sealed class BucketFillGraph
             {
                 for (int h = triangle * 3; h < triangle * 3 + 3; h++)
                 {
-                    int opposite = mesh.Opposites[h];
-                    if (opposite < 0 || mesh.Constrained[h] != 0) continue;
+                    int opposite = mesh.Opposite(h);
+                    if (opposite < 0 || mesh.IsConstrained(h)) continue;
                     int next = opposite / 3;
-                    if (nodes[next] >= 0 || endpointVertices[mesh.Triangles[h]] ||
-                        endpointVertices[mesh.Triangles[CdtMesh2D.Next(h)]]) continue;
+                    if (nodes[next] >= 0 || endpointVertices[mesh.Vertex(h)] ||
+                        endpointVertices[mesh.Vertex(CdtMesh2D.Next(h))]) continue;
                     nodes[next] = count;
                     queue.Enqueue(next);
                 }
@@ -61,16 +61,16 @@ internal sealed class BucketFillGraph
         Capacities = new double[count];
         FrameNodes = new bool[count];
         _offsets = new int[count + 1];
-        var widths = new double[mesh.Triangles.Length];
-        for (int h = 0; h < mesh.Triangles.Length; h++)
+        var widths = new double[(mesh.TriangleCount * 3)];
+        for (int h = 0; h < (mesh.TriangleCount * 3); h++)
         {
             int node = triangleNodes[h / 3];
-            int a = mesh.Triangles[h], b = mesh.Triangles[CdtMesh2D.Next(h)];
-            FrameNodes[node] |= mesh.FrameVertices[a] != 0;
-            int opposite = mesh.Opposites[h];
-            if (opposite < 0 || mesh.Constrained[h] != 0) continue;
-            double dx = mesh.Coordinates[2 * a] - mesh.Coordinates[2 * b];
-            double dy = mesh.Coordinates[2 * a + 1] - mesh.Coordinates[2 * b + 1];
+            int a = mesh.Vertex(h), b = mesh.Vertex(CdtMesh2D.Next(h));
+            FrameNodes[node] |= mesh.IsFrameVertex(a);
+            int opposite = mesh.Opposite(h);
+            if (opposite < 0 || mesh.IsConstrained(h)) continue;
+            double dx = mesh.Points[a].X - mesh.Points[b].X;
+            double dy = mesh.Points[a].Y - mesh.Points[b].Y;
             double width = widths[h] = Math.Sqrt(dx * dx + dy * dy);
             // Keep the region's interior scale even after its internal edges are contracted.
             Capacities[node] = Math.Max(Capacities[node], width);
@@ -79,10 +79,10 @@ internal sealed class BucketFillGraph
         for (int i = 1; i < _offsets.Length; i++) _offsets[i] += _offsets[i - 1];
         _connections = new (int, double)[_offsets[^1]];
         var cursors = (int[])_offsets.Clone();
-        for (int h = 0; h < mesh.Triangles.Length; h++)
+        for (int h = 0; h < (mesh.TriangleCount * 3); h++)
         {
-            int opposite = mesh.Opposites[h];
-            if (opposite < 0 || mesh.Constrained[h] != 0) continue;
+            int opposite = mesh.Opposite(h);
+            if (opposite < 0 || mesh.IsConstrained(h)) continue;
             int node = triangleNodes[h / 3], next = triangleNodes[opposite / 3];
             if (node != next) _connections[cursors[node]++] = (next, widths[h]);
         }

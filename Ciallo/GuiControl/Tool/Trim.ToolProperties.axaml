@@ -1,0 +1,21 @@
+<DataTemplate xmlns="https://github.com/avaloniaui" xmlns:loc="using:Ciallo.Localization" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+              xmlns:t="using:Ciallo.Tool" xmlns:local="using:Ciallo.GuiControl" DataType="t:TrimTool">
+  <Design.PreviewWith>
+    <ContentControl HorizontalContentAlignment="Stretch" Design.Width="310">
+      <ContentControl.Content><t:TrimTool/></ContentControl.Content>
+    </ContentControl>
+  </Design.PreviewWith>
+  <StackPanel>
+    <TextBlock IsVisible="{Binding !HasBoundaries.Value}" Text="{loc:Tr TrimNoBoundaries}"/>
+    <local:ActiveSubstatePresenter IsEnabled="{Binding HasBoundaries.Value}">
+      <local:ActiveSubstatePresenter.DataTemplates>
+        <DataTemplate DataType="t:TrimHover">
+          <TextBlock Text="{loc:Tr TrimDrag}" IsVisible="{Binding Tool.HasBoundaries.Value}"/>
+        </DataTemplate>
+        <DataTemplate DataType="t:TrimInteractor">
+          <TextBlock Text="{loc:Tr TrimRelease}"/>
+        </DataTemplate>
+      </local:ActiveSubstatePresenter.DataTemplates>
+    </local:ActiveSubstatePresenter>
+  </StackPanel>
+</DataTemplate>

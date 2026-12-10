@@ -1,14 +1,14 @@
 using System;
 using System.Diagnostics;
-using Godot;
+using System.Numerics;
 
 namespace Ciallo;
 
 [DebuggerDisplay("{ToString(),nq}")]
 public struct CursorButtonData
 {
-    public Vector2 ScreenPosition = Vector2.Inf;
-    public Vector2 WorldPosition = Vector2.Inf;
+    public Vector2 ScreenPosition = new Vector2(float.PositiveInfinity);
+    public Vector2 WorldPosition = new Vector2(float.PositiveInfinity);
     public float Pressure = 0.0f;
     public Vector2 Tilt = Vector2.Zero;
 
@@ -53,8 +53,8 @@ public struct CursorMotionData
     public Vector2 PrevTilt => Tilt - TiltDelta;
     public float ScreenSpeed => ScreenDelta.Length() / TimeDeltaMs;
     public float WorldSpeed => WorldDelta.Length() / TimeDeltaMs;
-    public Vector2 WorldDirection => WorldDelta.Normalized();
-    public Vector2 ScreenDirection => ScreenDelta.Normalized();
+    public Vector2 WorldDirection => WorldDelta == Vector2.Zero ? Vector2.Zero : Vector2.Normalize(WorldDelta);
+    public Vector2 ScreenDirection => ScreenDelta == Vector2.Zero ? Vector2.Zero : Vector2.Normalize(ScreenDelta);
 
     public static implicit operator CursorButtonData(CursorMotionData m) =>
         new()

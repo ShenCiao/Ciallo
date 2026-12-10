@@ -1,18 +1,28 @@
-using System;
+using Ciallo.Geometry;
+using System.Numerics;
 using System.Runtime.Serialization;
-using Godot;
 using R3;
 
 namespace Ciallo.Data;
 
 [DataContract, ToSerialize]
-public class DocumentSetting
+public sealed partial class DocumentSetting
 {
-    [DataMember, ProjectField] public ReactiveProperty<Guid> DocumentId = new(Guid.NewGuid());
-    [DataMember, ProjectField] public ReactiveProperty<string> Name = new();
-    // Reference size is used for background size, default export size, import image size, etc.
-    [DataMember, ProjectField] public ReactiveProperty<Vector2> ReferenceSize = new(new(1920, 1080));
-    [DataMember, ProjectField] public ReactiveProperty<Color> BackgroundColor = new(Colors.White);
+    public const int MaxReferenceDimension = 16384;
 
-    public ReactiveProperty<string> FilePath = new(OS.GetSystemDir(OS.SystemDir.Documents));
+    [DataMember] public BindableReactiveProperty<Guid> DocumentId { get; } = new(Guid.NewGuid());
+    [DataMember] public BindableReactiveProperty<string> Name { get; } = new("");
+    [DataMember] public BindableReactiveProperty<Bounds2D> ArtboardBounds { get; } = new(Bounds2D.Centered(new(1920, 1080)));
+    [DataMember] public BindableReactiveProperty<Vector4> BackgroundColor { get; } = new(Vector4.One);
+    public string FilePath { get; internal set; } = "";
+
+    internal void CopyFrom(DocumentSetting source)
+    {
+        DocumentId.Value = source.DocumentId.Value;
+        Name.Value = source.Name.Value;
+        ArtboardBounds.Value = source.ArtboardBounds.Value;
+        BackgroundColor.Value = source.BackgroundColor.Value;
+        FilePath = source.FilePath;
+    }
 }
+

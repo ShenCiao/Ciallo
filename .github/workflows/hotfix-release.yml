@@ -102,7 +102,7 @@ jobs:
   export:
     name: Export verified hotfix
     needs: prepare
-    uses: ./.github/workflows/godot-export.yml
+    uses: ./.github/workflows/desktop-publish.yml
     permissions:
       contents: read
     with:
@@ -165,8 +165,6 @@ jobs:
       prerelease: true
       hotfix_base_version: ${{ needs.prepare.outputs.base_version }}
       sdk_version: ${{ needs.export.outputs.sdk_version }}
-      engine_status: ${{ needs.export.outputs.engine_status }}
-      engine_release_tag: ${{ needs.export.outputs.engine_release_tag }}
     secrets: inherit
 
   backport:

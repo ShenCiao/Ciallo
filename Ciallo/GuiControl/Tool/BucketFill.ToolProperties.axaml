@@ -1,0 +1,23 @@
+<DataTemplate xmlns="https://github.com/avaloniaui" xmlns:loc="using:Ciallo.Localization"
+              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+              xmlns:t="using:Ciallo.Tool" xmlns:local="using:Ciallo.GuiControl" xmlns:w="using:Ciallo.Widget"
+              DataType="t:BucketFillTool">
+  <Design.PreviewWith>
+    <ContentControl HorizontalContentAlignment="Stretch" Design.Width="310">
+      <ContentControl.Content><t:BucketFillTool/></ContentControl.Content>
+    </ContentControl>
+  </Design.PreviewWith>
+  <StackPanel Spacing="{DynamicResource PropertyGroupSpacing}">
+    <StackPanel Classes="properties">
+      <CheckBox Content="{loc:Tr Place at bottom}" IsChecked="{Binding PlaceAtBottom.Value, Mode=TwoWay}"/>
+      <CheckBox Content="{loc:Tr Ignore holes}" IsChecked="{Binding IgnoreHoles.Value, Mode=TwoWay}"/>
+      <w:PropertyRow>
+        <w:PropertyRow.Header>
+          <CheckBox Content="{loc:Tr Gap factor}" IsChecked="{Binding GapAware.Value, Mode=TwoWay}"/>
+        </w:PropertyRow.Header>
+        <w:NumberSlider Minimum="0" Maximum="1" Increment="0.01" Value="{Binding GapFactor.Value, Mode=TwoWay}"/>
+      </w:PropertyRow>
+    </StackPanel>
+    <local:DocumentBrushEditor/>
+  </StackPanel>
+</DataTemplate>

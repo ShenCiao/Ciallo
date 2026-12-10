@@ -1,0 +1,44 @@
+<DataTemplate xmlns="https://github.com/avaloniaui"
+              xmlns:loc="using:Ciallo.Localization"
+              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+              xmlns:t="using:Ciallo.Tool" xmlns:w="using:Ciallo.Widget"
+              DataType="t:LiquifyTool">
+  <Design.PreviewWith>
+    <ContentControl HorizontalContentAlignment="Stretch" Design.Width="310">
+      <ContentControl.Content><t:LiquifyTool/></ContentControl.Content>
+    </ContentControl>
+  </Design.PreviewWith>
+  <StackPanel Classes="properties">
+    <w:PropertyRow Header="{loc:Tr Mode}">
+      <ComboBox SelectedValue="{Binding Mode.Value, Mode=TwoWay}"
+                SelectedValueBinding="{Binding Tag, DataType={x:Type ComboBoxItem}}">
+        <ComboBoxItem Tag="{x:Static t:LiquifyMode.Push}" Content="{loc:Tr Push}"/>
+        <ComboBoxItem Tag="{x:Static t:LiquifyMode.Radial}" Content="{loc:Tr Pinch / expand}"/>
+        <ComboBoxItem Tag="{x:Static t:LiquifyMode.Thickness}" Content="{loc:Tr Thickness}"/>
+        <ComboBoxItem Tag="{x:Static t:LiquifyMode.Pressure}" Content="{loc:Tr Pressure}" ToolTip.Tip="{loc:Tr Pressure Adjustment Hint}"/>
+      </ComboBox>
+    </w:PropertyRow>
+    <w:PropertyRow Header="{loc:Tr Radius}">
+      <w:NumberSlider Minimum="1" Maximum="512" IsExponential="True" Increment="1" Value="{Binding Radius.Value, Mode=TwoWay}"/>
+    </w:PropertyRow>
+    <w:PropertyRow IsVisible="{Binding Mode.Value, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static t:LiquifyMode.Push}}" Header="{loc:Tr Strength}">
+      <w:NumberSlider Minimum="0.01" Maximum="1" Increment="0.01" AllowAboveMaximum="True" Value="{Binding Strength.Value, Mode=TwoWay}"/>
+    </w:PropertyRow>
+    <w:PropertyRow IsVisible="{Binding Mode.Value, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static t:LiquifyMode.Radial}}" Header="{loc:Tr Pinch (−) / expand (+)}">
+      <w:NumberSlider Minimum="-1" Maximum="1" Increment="0.01" Value="{Binding RadialStrength.Value, Mode=TwoWay}"/>
+    </w:PropertyRow>
+    <w:PropertyRow IsVisible="{Binding Mode.Value, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static t:LiquifyMode.Thickness}}" Header="{loc:Tr Thin (−) / thicken (+)}" Description="{loc:Tr Adjustment Strength Tooltip}">
+      <w:NumberSlider Minimum="-1" Maximum="1" Increment="0.01" Value="{Binding ThicknessStrength.Value, Mode=TwoWay}"/>
+    </w:PropertyRow>
+    <StackPanel Classes="properties" IsVisible="{Binding Mode.Value, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static t:LiquifyMode.Pressure}}">
+      <w:PropertyRow Header="{loc:Tr Decrease (−) / increase (+) pressure}">
+        <w:NumberSlider Minimum="-1" Maximum="1" Increment="0.01" Value="{Binding PressureStrength.Value, Mode=TwoWay}"/>
+      </w:PropertyRow>
+      <CheckBox Content="{loc:Tr Adjust thickness too}" ToolTip.Tip="{loc:Tr Pressure Thickness Coupling Hint}" IsChecked="{Binding SyncPressureToThickness.Value, Mode=TwoWay}"/>
+    </StackPanel>
+    <TextBlock Text="{loc:Tr Liquify falloff}"/>
+    <w:MappingCurveEditor MinHeight="{Binding (TextElement.FontSize), RelativeSource={RelativeSource Self}, Converter={w:ScaleBy 12}}"
+                          Curve="{Binding FalloffCurve.Value, Mode=TwoWay}"/>
+    <CheckBox Content="{loc:Tr Show selection wireframe}" IsChecked="{Binding ShowSelectionWireframe.Value, Mode=TwoWay}"/>
+  </StackPanel>
+</DataTemplate>

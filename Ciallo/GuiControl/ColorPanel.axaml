@@ -1,0 +1,6 @@
+<ScrollViewer xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+              xmlns:d="using:Ciallo.Data" xmlns:w="using:Ciallo.Widget"
+              x:Class="Ciallo.GuiControl.ColorPanel" x:DataType="d:ColorManager">
+  <Design.Width>320</Design.Width><Design.Height>520</Design.Height>
+  <w:ColorPicker x:Name="CurrentColorPicker" Padding="{DynamicResource ColorPanelPadding}" Deferred="True" Color="{Undoable {Binding CurrentColor}, Label='Set current color'}"/>
+</ScrollViewer>

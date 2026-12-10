@@ -1,87 +1,101 @@
-<Project>
-    <Import Project="../.ciallo/local-engine.props" Condition="Exists('../.ciallo/local-engine.props')" />
-    <Import Project="Sdk.props" Sdk="Godot.NET.Sdk" Condition="'$(GodotLocalSdkDir)' == ''" />
-    <Import Project="$(GodotLocalSdkDir)/Sdk.props" Condition="'$(GodotLocalSdkDir)' != ''" />
-    <PropertyGroup>
-        <EnableDynamicLoading>true</EnableDynamicLoading>
-        <LangVersion>default</LangVersion>
-        <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
-        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-        <IsTestProject>true</IsTestProject>
-        <TestFramework>GdUnit4</TestFramework>
-        <VSTestTestAdapterPath>none</VSTestTestAdapterPath>
-        <RunSettingsFilePath>$(MSBuildProjectDirectory)/.runsettings</RunSettingsFilePath>
-        <RunSettingsFilePath Condition="'$(GODOT_BIN)' == '' And Exists('$(MSBuildProjectDirectory)/.runsettings.local')">$(MSBuildProjectDirectory)/.runsettings.local</RunSettingsFilePath>
-        <!--Disable warning of invalid/incompatible GodotSharp version-->
-        <NoWarn>NU1605</NoWarn>
-        <TargetFramework>net10.0</TargetFramework>
-    </PropertyGroup>
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <RootNamespace>Ciallo</RootNamespace>
+    <AssemblyName>Ciallo</AssemblyName>
+    <Version>0.0.5</Version>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <ApplicationIcon>Icon/ciallo.ico</ApplicationIcon>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AvaloniaAccessUnstablePrivateApis>true</AvaloniaAccessUnstablePrivateApis>
+    <MSBuildWarningsAsMessages>$(MSBuildWarningsAsMessages);AVA3001</MSBuildWarningsAsMessages>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <DefaultItemExcludes>$(DefaultItemExcludes);Tests/**;artifacts/**;Geometry/Native/**;Rendering/Vulkan/AvaloniaPatch/**;InkStrokeModeler/**;SourceGeneration/**</DefaultItemExcludes>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Avalonia 12.1.5 window presentation and first-frame scheduling; see Rendering/Vulkan/AvaloniaPatch. -->
+    <PackageReference Include="Ciallo.Avalonia.Vulkan" GeneratePathProperty="true" Version="[12.1.5-ciallo.4]" />
+    <!-- Runtime-only fix for native window teardown; other platforms use upstream Avalonia.Base. -->
+    <PackageReference Include="Ciallo.Avalonia.Win32Composition" Version="[12.1.5-ciallo.1]" />
+    <PackageReference Include="Ciallo.Avalonia.WindowBackground" Version="[12.1.5-ciallo.6]" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.1.5" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.5" />
+    <PackageReference Include="Serilog" Version="4.4.0" />
+    <PackageReference Include="Serilog.Sinks.File" Version="7.0.0" />
+    <PackageReference Include="Serilog.Formatting.Compact" Version="3.0.0" />
+    <PackageReference Include="Clipper2" Version="2.0.0" />
+    <PackageReference Include="Ciallo.Geometry.Native" Version="[0.3.0-preview.2]" />
+    <PackageReference Include="Svg.Controls.Avalonia" Version="12.0.0.17" />
+    <PackageReference Include="ScottPlot.Avalonia" Version="5.1.59" />
+    <PackageReference Include="Dock.Avalonia" Version="12.1.5" />
+    <PackageReference Include="Dock.Model.Avalonia" Version="12.1.5" />
+    <PackageReference Include="Dock.Avalonia.Themes.Fluent" Version="12.1.5" />
+    <PackageReference Include="Tmds.DBus.Protocol" Version="0.94.1" />
+    <PackageReference Include="Silk.NET.Vulkan" Version="2.23.0" />
+    <PackageReference Include="Silk.NET.Vulkan.Extensions.EXT" Version="2.23.0" />
+    <PackageReference Include="Silk.NET.Vulkan.Extensions.KHR" Version="2.23.0" />
+    <PackageReference Include="System.CommandLine" Version="3.0.0" />
+    <PackageReference Include="System.IO.Hashing" Version="11.0.0" />
+    <PackageReference Include="Vortice.Direct3D11" Version="3.8.3" />
+    <PackageReference Include="Vortice.DXGI" Version="3.8.3" />
+    <PackageReference Include="Vortice.VulkanMemoryAllocator" Version="1.8.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Frent" Version="0.9.1-beta" />
+    <PackageReference Include="R3" Version="1.3.1" />
+    <PackageReference Include="R3Extensions.Avalonia" Version="1.3.1" />
+    <PackageReference Include="ObservableCollections.R3" Version="3.3.4" />
+    <PackageReference Include="Stateless" Version="5.20.1" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.8" />
+    <PackageReference Include="Microsoft.Extensions.Caching.Memory" Version="10.0.8" />
+    <PackageReference Include="Humanizer" Version="3.0.10" />
+    <PackageReference Include="MessagePack" Version="3.1.9" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
+    <PackageReference Include="DuckDB.NET.Data.Full" Version="1.5.3" />
+    <PackageReference Include="FFMpegCore" Version="5.5.0" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(Configuration)' == 'Debug'">
+    <PackageReference Include="Zafiro.Avalonia.Mcp.AppHost" Version="0.1.23" />
+  </ItemGroup>
+  <ItemGroup>
+    <AdditionalFiles Include="**/*.ToolProperties.axaml" Exclude="$(DefaultItemExcludes)"/>
+    <AvaloniaResource Include="Localization/Fonts/**/*.ttf;Localization/Fonts/**/*.otf" />
+    <None Update="Localization/Fonts/*-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <AvaloniaResource Include="Icon/**/*.svg;Icon/ciallo.ico;Icon/MaterialDesign-LICENSE.txt" />
+    <EmbeddedResource Include="Rendering/Shaders/dx11/*.cso" LogicalName="Ciallo.Dx11.%(Filename).cso" />
+    <EmbeddedResource Include="Rendering/Shaders/*.spv" LogicalName="Ciallo.Shaders.%(Filename).spv" />
+    <EmbeddedResource Include="Rendering/Shaders/*.metal" LogicalName="Ciallo.Shaders.%(Filename).metal" />
+    <InternalsVisibleTo Include="Ciallo.Tests" />
+    <ProjectReference Include="InkStrokeModeler/InkStrokeModeler.csproj" />
+    <ProjectReference Include="SourceGeneration/SourceGeneration.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+    <EmbeddedResource Include="ExternalData/pressure-response/*.json"
+                      LogicalName="Ciallo.PressureResponse.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="ExternalData/brushes/*.png"
+                      LogicalName="Ciallo.Brushes.%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup Condition="$([MSBuild]::IsOSPlatform('OSX'))">
+    <None Include="$(MSBuildProjectDirectory)/obj/$(Configuration)/$(TargetFramework)/native/libCialloPaint.dylib" Link="libCialloPaint.dylib" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <!-- Avalonia's private-API target adds all upstream implementation DLLs just before compilation. -->
+  <Target Name="UseFrameSinkAssembly" AfterTargets="AddReferencePathsToRealAvaloniaAssemblies">
     <ItemGroup>
-        <PackageReference Include="FFMpegCore" Version="5.5.0" />
-        <PackageReference Include="Frent" Version="0.7.1-beta" />
-        <PackageReference Include="GodotSharp.SourceGenerators" Version="2.7.0-260308-1543.Release" />
-        <PackageReference Include="Humanizer" Version="3.0.10" />
-        <PackageReference Include="MessagePack" Version="3.1.9" />
-        <PackageReference Include="MessagePackGodot" Version="1.0.2" />
-        <PackageReference Include="DuckDB.NET.Data.Full" Version="1.5.3" />
-        <PackageReference Include="Microsoft.Extensions.Caching.Memory" Version="10.0.8" />
-        <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.8" />
-        <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.8.1" />
-        <PackageReference Include="gdUnit4.api" Version="5.1.0-rc5" />
-        <PackageReference Include="gdUnit4.test.adapter" Version="3.1.1" />
-        <PackageReference Include="gdUnit4.analyzers" Version="1.0.0">
-            <PrivateAssets>none</PrivateAssets>
-            <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-        </PackageReference>
-        <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
-        <PackageReference Include="ObservableCollections.R3" Version="3.3.4" />
-        <PackageReference Include="R3" Version="1.3.1" />
-        <PackageReference Include="Stateless" Version="5.20.1" />
-        <PackageReference Include="System.Management" Version="10.0.8" />
+      <ReferencePath Remove="@(ReferencePath)" Condition="'%(ReferencePath.Filename)' == 'Avalonia.Vulkan'" />
+      <ReferencePathWithRefAssemblies Remove="@(ReferencePathWithRefAssemblies)" Condition="'%(ReferencePathWithRefAssemblies.Filename)' == 'Avalonia.Vulkan'" />
+      <ReferencePath Include="$(PkgCiallo_Avalonia_Vulkan)/lib/net10.0/Avalonia.Vulkan.dll" />
+      <ReferencePathWithRefAssemblies Include="$(PkgCiallo_Avalonia_Vulkan)/lib/net10.0/Avalonia.Vulkan.dll" />
     </ItemGroup>
-    <ItemGroup>
-        <Folder Include="Localization\*.csv" />
-        <None Include="**\*.gdshader" />
-        <AdditionalFiles Include="**\*.tscn">
-            <DependentUpon Condition="Exists('%(RootDir)%(Directory)%(Filename).cs')">%(Filename).cs</DependentUpon>
-        </AdditionalFiles>
-        <AdditionalFiles Include="project.godot" />
+  </Target>
+  <Target Name="RecordGitCommit" BeforeTargets="GetAssemblyAttributes" DependsOnTargets="InitializeSourceControlInformation">
+    <ItemGroup Condition="'$(SourceRevisionId)' != ''">
+      <AssemblyMetadata Include="GitCommit" Value="$(SourceRevisionId)" />
     </ItemGroup>
-
-    <ItemGroup>
-        <Compile Remove="SourceGeneration\**" />
-        <Compile Remove="InkStrokeModeler\**" />
-        <Compile Remove="InkStrokeModeler.Tests\**" />
-        <Compile Remove=".godot\**" />
-    </ItemGroup>
-    <ItemGroup>
-        <EmbeddedResource Remove="SourceGeneration\**" />
-        <EmbeddedResource Remove="InkStrokeModeler\**" />
-        <EmbeddedResource Remove="InkStrokeModeler.Tests\**" />
-        <EmbeddedResource Remove=".godot\**" />
-    </ItemGroup>
-    <ItemGroup>
-        <ProjectReference Include="SourceGeneration\SourceGeneration.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
-        <ProjectReference Include="InkStrokeModeler\InkStrokeModeler.csproj" />
-        <!-- The .NET SDK removes RuntimeIdentifier when building referenced libraries. -->
-        <ProjectReference Include="..\thirdparty\Facepunch.Steamworks.csproj"
-                          AdditionalProperties="FacepunchRuntimeIdentifier=$(RuntimeIdentifier)" />
-    </ItemGroup>
-
-    <PropertyGroup Condition="$([MSBuild]::IsOSPlatform('Windows'))">
-        <DefineConstants>OS_WINDOWS</DefineConstants>
-    </PropertyGroup>
-    <PropertyGroup Condition="$([MSBuild]::IsOSPlatform('Linux'))">
-        <DefineConstants>OS_LINUX</DefineConstants>
-    </PropertyGroup>
-    <PropertyGroup Condition="$([MSBuild]::IsOSPlatform('FreeBSD'))">
-        <DefineConstants>OS_FREEBSD</DefineConstants>
-    </PropertyGroup>
-    <PropertyGroup Condition="$([MSBuild]::IsOSPlatform('OSX'))">
-        <DefineConstants>OS_MAC</DefineConstants>
-    </PropertyGroup>
-
-    <Import Project="$(GodotLocalSdkDir)/../Godot.LocalDevelopment.props" Condition="'$(GodotLocalSdkDir)' != ''" />
-    <Import Project="Sdk.targets" Sdk="Godot.NET.Sdk" Condition="'$(GodotLocalSdkDir)' == ''" />
-    <Import Project="$(GodotLocalSdkDir)/Sdk.targets" Condition="'$(GodotLocalSdkDir)' != ''" />
+  </Target>
+  <Target Name="BuildMetalCanvas" BeforeTargets="PrepareForBuild" Condition="$([MSBuild]::IsOSPlatform('OSX'))"
+          Inputs="Rendering/Metal/PaintSurface.m;GuiControl/MacHelpMenu.m;Widget/MacScreenColorSampler.m" Outputs="$(MSBuildProjectDirectory)/obj/$(Configuration)/$(TargetFramework)/native/libCialloPaint.dylib">
+    <MakeDir Directories="$(MSBuildProjectDirectory)/obj/$(Configuration)/$(TargetFramework)/native" />
+    <Exec Command="xcrun clang -dynamiclib -O2 -arch arm64 -fobjc-arc -framework AppKit -framework Foundation -framework Metal -o &quot;$(MSBuildProjectDirectory)/obj/$(Configuration)/$(TargetFramework)/native/libCialloPaint.dylib&quot; Rendering/Metal/PaintSurface.m GuiControl/MacHelpMenu.m Widget/MacScreenColorSampler.m" />
+  </Target>
 </Project>

@@ -4,7 +4,7 @@ using System.Collections.Immutable;
 using System.Diagnostics.Contracts;
 using System.Linq;
 using System.Runtime.InteropServices;
-using Godot;
+using System.Numerics;
 using Microsoft.Extensions.Caching.Memory;
 
 namespace Ciallo.Geometry;
@@ -16,13 +16,13 @@ public static class PolyBezierExtension
 {
     private static readonly MemoryCache TessCache = new(new MemoryCacheOptions());
 
-    [Pure] public static Rect2 GetBoundingBox(this IReadOnlyList<BezierPoint> points)
+    [Pure] public static Bounds2D GetBoundingBox(this IReadOnlyList<BezierPoint> points)
     {
-        if (points == null || points.Count == 0) throw new InvalidOperationException("Cannot compute bounding box of an empty PolyCubicBezier.");
-        if (points.Count == 1) return new(points[0].P, Vector2.Zero);
+        if (points.Count == 0) throw new InvalidOperationException("Cannot compute bounding box of an empty PolyCubicBezier.");
+        if (points.Count == 1) return new(points[0].P, points[0].P);
 
-        Vector2 min = Vector2.Inf;
-        Vector2 max = -Vector2.Inf;
+        Vector2 min = new Vector2(float.PositiveInfinity);
+        Vector2 max = -new Vector2(float.PositiveInfinity);
 
         for (int i = 0; i < points.Count - 1; i++)
         {
@@ -39,13 +39,13 @@ public static class PolyBezierExtension
             {
                 if (t < 0 || t > 1) continue;
                 Vector2 point = p0.BezierInterpolate(p1, p2, p3, t);
-                min = min.Min(point);
-                max = max.Max(point);
+                min = Vector2.Min(min, point);
+                max = Vector2.Max(max, point);
             }
-            min = min.Min(p0).Min(p3);
-            max = max.Max(p0).Max(p3);
+            min = Vector2.Min(Vector2.Min(min, p0), p3);
+            max = Vector2.Max(Vector2.Max(max, p0), p3);
         }
-        return new(min, max - min);
+        return new(min, max);
 
         // Return an array of t values where the derivative is zero and within [0, 1]
         float[] GetExtreme(float a, float b, float c)
@@ -119,12 +119,12 @@ public static class PolyBezierExtension
         Vector2 p3 = right.P;
         Vector2 p2 = p3 + right.In;
 
-        var p01 = p0.Lerp(p1, t);
-        var p12 = p1.Lerp(p2, t);
-        var p23 = p2.Lerp(p3, t);
-        var p012 = p01.Lerp(p12, t);
-        var p123 = p12.Lerp(p23, t);
-        var p0123 = p012.Lerp(p123, t);
+        var p01 = Vector2.Lerp(p0, p1, t);
+        var p12 = Vector2.Lerp(p1, p2, t);
+        var p23 = Vector2.Lerp(p2, p3, t);
+        var p012 = Vector2.Lerp(p01, p12, t);
+        var p123 = Vector2.Lerp(p12, p23, t);
+        var p0123 = Vector2.Lerp(p012, p123, t);
 
         // compute new handles
         var newLeftOut = p01 - p0;
@@ -188,7 +188,7 @@ public static class PolyBezierExtension
     // Sample curve segment at index, t in [0,1]
     [Pure] public static Vector2 Sample(this IReadOnlyList<BezierPoint> points, int index, float t)
     {
-        if (Mathf.IsZeroApprox(t)) return points[index].P;
+        if (t.IsZeroApprox()) return points[index].P;
         var p0 = points[index].P;
         var p1 = p0 + points[index].Out;
         var p3 = points[index + 1].P;
@@ -323,7 +323,9 @@ public static class PolyBezierExtension
         var pt = result[index];
         float angleDelta = inHandle.Angle() - pt.In.Angle();
         float lengthDelta = inHandle.Length() - pt.In.Length();
-        Vector2 newOut = pt.Out.Normalized().Rotated(angleDelta) * (pt.Out.Length() + lengthDelta);
+        // A collapsed opposite handle has no direction to rotate.
+        Vector2 newOut = pt.Out == Vector2.Zero ? Vector2.Zero
+            : Vector2.Normalize(pt.Out).Rotated(angleDelta) * (pt.Out.Length() + lengthDelta);
         result[index] = new BezierPoint(pt.P, inHandle, newOut);
         return result;
     }
@@ -341,7 +343,9 @@ public static class PolyBezierExtension
         var pt = result[index];
         float angleDelta = outHandle.Angle() - pt.Out.Angle();
         float lengthDelta = outHandle.Length() - pt.Out.Length();
-        Vector2 newIn = pt.In.Normalized().Rotated(angleDelta) * (pt.In.Length() + lengthDelta);
+        // A collapsed opposite handle has no direction to rotate.
+        Vector2 newIn = pt.In == Vector2.Zero ? Vector2.Zero
+            : Vector2.Normalize(pt.In).Rotated(angleDelta) * (pt.In.Length() + lengthDelta);
         result[index] = new BezierPoint(pt.P, newIn, outHandle);
         return result;
     }
@@ -407,7 +411,7 @@ public static class PolyBezierExtension
         float length = oldHandle.Length();
         if (length <= 0f) return result;
         float sign = oldHandle.X != 0f ? MathF.Sign(oldHandle.X) : MathF.Sign(oldHandle.Y);
-        var baseDir = new Vector2(1f, tangent).Normalized();
+        var baseDir = Vector2.Normalize(new Vector2(1f, tangent));
         result[index] = pt.WithIn(baseDir * sign * length);
         return result;
     }
@@ -420,7 +424,7 @@ public static class PolyBezierExtension
         float length = oldHandle.Length();
         if (length <= 0f) return result;
         float sign = oldHandle.X != 0f ? MathF.Sign(oldHandle.X) : MathF.Sign(oldHandle.Y);
-        var baseDir = new Vector2(1f, tangent).Normalized();
+        var baseDir = Vector2.Normalize(new Vector2(1f, tangent));
         result[index] = pt.WithOut(baseDir * sign * length);
         return result;
     }

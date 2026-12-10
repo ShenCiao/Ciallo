@@ -1,0 +1,22 @@
+<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:w="using:Ciallo.Widget">
+  <Design.PreviewWith>
+    <StackPanel Design.Width="280" Spacing="4">
+      <w:NumberSlider Classes="brushRadius" Value="5.5"/>
+      <w:NumberSlider Classes="brushAlpha" Value="0.75"/>
+    </StackPanel>
+  </Design.PreviewWith>
+  <Style Selector="w|NumberSlider.brushRadius, w|NumberSlider.brushAlpha, w|NumberSlider.brushStep">
+    <Setter Property="SnapInputToIncrement" Value="True"/>
+  </Style>
+  <Style Selector="w|NumberSlider.brushRadius">
+    <Setter Property="Minimum" Value="0.01"/><Setter Property="Maximum" Value="256"/>
+    <Setter Property="Increment" Value="0.01"/><Setter Property="IsExponential" Value="True"/>
+    <Setter Property="AllowAboveMaximum" Value="True"/>
+  </Style>
+  <Style Selector="w|NumberSlider.brushAlpha">
+    <Setter Property="TrackBrush" Value="{StaticResource NeutralOpacityTrack}"/>
+    <Setter Property="Minimum" Value="0"/><Setter Property="Maximum" Value="1"/>
+    <Setter Property="Increment" Value="0.01"/>
+  </Style>
+</Styles>

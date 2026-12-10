@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
-using Godot;
+using System.Numerics;
 
 namespace Ciallo.Geometry;
 
@@ -30,11 +30,11 @@ public static partial class Geometry
         int maxIterations = 5,
         float projectionStep = 1f / 128f)
     {
-        if (polylines == null || polylines.Count == 0)
+        if (polylines.Count == 0)
             return new List<Vector2>();
 
         IReadOnlyList<IReadOnlyList<Vector2>> filtered =
-            polylines.Where(s => s != null && s.Count >= 2).ToArray();
+            polylines.Where(s => s.Count >= 2).ToArray();
         if (filtered.Count == 0)
             return new List<Vector2>();
 
@@ -96,7 +96,7 @@ public static partial class Geometry
             bool anyFlipped = false;
             for (int i = 0; i < result.Length; i++)
             {
-                if ((result[i][^1] - result[i][0]).Dot(meanDir) < 0f)
+                if (Vector2.Dot(result[i][^1] - result[i][0], meanDir) < 0f)
                 {
                     // Build a reversed copy; do not mutate the original list.
                     var arr = new Vector2[result[i].Count];
@@ -122,14 +122,14 @@ public static partial class Geometry
         foreach (var s in strokes)
             axis += s[^1] - s[0];
         if (axis.LengthSquared() < 1e-6f)
-            axis = Vector2.Right;
-        return axis.Normalized();
+            axis = Vector2.UnitX;
+        return Vector2.Normalize(axis);
     }
 
     /// <summary>
     /// Snap center[0] to the stroke endpoint with the minimum projection onto <paramref name="axis"/>,
     /// and center[^1] to the endpoint with the maximum projection.
-    /// After <see cref="OrientPolylines"/> every stroke satisfies s[^1].Dot(axis) ≥ s[0].Dot(axis),
+    /// After <see cref="OrientPolylines"/> every stroke satisfies Vector2.Dot(s[^1], axis) ≥ Vector2.Dot(s[0], axis),
     /// so min comes from a stroke's first point and max from a stroke's last point.
     /// Called before every projection step and after the final rebuild to prevent the
     /// Gaussian boundary from causing an inward-drift cascade across iterations.
@@ -146,8 +146,8 @@ public static partial class Geometry
 
         foreach (var s in strokes)
         {
-            float projStart = s[0].Dot(axis);
-            float projEnd = s[^1].Dot(axis);
+            float projStart = Vector2.Dot(s[0], axis);
+            float projEnd = Vector2.Dot(s[^1], axis);
             if (projStart < minProj)
             {
                 minProj = projStart;
@@ -176,7 +176,7 @@ public static partial class Geometry
         foreach (var s in strokes)
         foreach (var p in s)
         {
-            float proj = p.Dot(axis);
+            float proj = Vector2.Dot(p, axis);
             if (proj < globalMin) globalMin = proj;
             if (proj > globalMax) globalMax = proj;
         }
@@ -191,12 +191,12 @@ public static partial class Geometry
             {
                 // Degenerate: all points coincide on the axis – uniform fallback.
                 for (int i = 0; i < tArr.Length; i++)
-                    tArr[i] = (float)i / Mathf.Max(tArr.Length - 1, 1);
+                    tArr[i] = (float)i / Math.Max(tArr.Length - 1, 1);
             }
             else
             {
                 for (int i = 0; i < tArr.Length; i++)
-                    tArr[i] = (s[i].Dot(axis) - globalMin) / range;
+                    tArr[i] = (Vector2.Dot(s[i], axis) - globalMin) / range;
             }
             jointParams.Add(tArr);
         }
@@ -271,7 +271,7 @@ public static partial class Geometry
 
                     // Gaussian weight: farther from t0 contributes less
                     float d = ti - t0;
-                    float w = Mathf.Exp(-(d * d) / (2 * 0.05f * 0.05f)); // sigma ≈ 0.05, adjustable
+                    float w = MathF.Exp(-(d * d) / (2 * 0.05f * 0.05f)); // sigma ≈ 0.05, adjustable
 
                     if (w < 1e-3f) continue;
 
@@ -327,7 +327,7 @@ public static partial class Geometry
 
                 // Linear 1D search: sweep within [tInit - h, tInit + h]
                 float h = 0.1f; // Search radius, can be tuned
-                int steps = Mathf.CeilToInt(h / projectionStep);
+                int steps = (int)MathF.Ceiling(h / projectionStep);
 
                 for (int step = -steps; step <= steps; step++)
                 {
@@ -368,11 +368,11 @@ public static partial class Geometry
         }
         int idx = lo;
 
-        int idxNext = Mathf.Min(idx + 1, n - 1);
+        int idxNext = Math.Min(idx + 1, n - 1);
 
         float s0 = centerS[idx];
         float s1 = centerS[idxNext];
-        if (Mathf.Abs(s1 - s0) < 1e-6f)
+        if (MathF.Abs(s1 - s0) < 1e-6f)
         {
             // Degenerate: fall back to the idx point
             var c = centerCurve[idx];
@@ -380,7 +380,7 @@ public static partial class Geometry
         }
 
         float localT = (t - s0) / (s1 - s0);
-        Vector2 cPos = centerCurve[idx].Lerp(centerCurve[idxNext], localT);
+        Vector2 cPos = Vector2.Lerp(centerCurve[idx], centerCurve[idxNext], localT);
         return (p - cPos).LengthSquared();
     }
 }

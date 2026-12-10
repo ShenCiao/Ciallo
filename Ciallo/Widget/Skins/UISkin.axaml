@@ -1,0 +1,404 @@
+<Styles xmlns:w="using:Ciallo.Widget" xmlns="https://github.com/avaloniaui" xmlns:local="using:Ciallo.GuiControl" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Design.PreviewWith>
+    <Border Design.Width="350" Design.Height="500" Background="{DynamicResource UI.SurfaceBrush}">
+      <local:LayerPanel/>
+    </Border>
+  </Design.PreviewWith>
+  <Styles.Resources>
+    <ResourceDictionary>
+      <SolidColorBrush x:Key="UI.SurfaceBrush" Color="{DynamicResource UI.SurfaceColor}"/>
+      <SolidColorBrush x:Key="UI.InteractionBrush" Color="{DynamicResource UI.InteractionColor}"/>
+      <SolidColorBrush x:Key="UI.HoverBrush" Color="{DynamicResource UI.HoverColor}"/>
+      <SolidColorBrush x:Key="UI.PressedBrush" Color="{DynamicResource UI.PressedColor}"/>
+      <SolidColorBrush x:Key="UI.SelectedBrush" Color="{DynamicResource UI.SelectedColor}"/>
+      <SolidColorBrush x:Key="UI.SelectedPressedBrush" Color="{DynamicResource UI.SelectedPressedColor}"/>
+      <SolidColorBrush x:Key="UI.HighlightBrush" Color="{DynamicResource UI.Highlight}"/>
+      <SolidColorBrush x:Key="UI.HighlightOverlayBrush" Color="{DynamicResource UI.Highlight}" Opacity="0.4"/>
+      <SolidColorBrush x:Key="UI.AccentBrush" Color="{DynamicResource UI.AccentColor}"/>
+      <SolidColorBrush x:Key="UI.TextBrush" Color="{DynamicResource UI.TextColor}"/>
+      <SolidColorBrush x:Key="UI.SecondaryTextBrush" Color="{DynamicResource UI.SecondaryTextColor}"/>
+      <SolidColorBrush x:Key="UI.DisabledTextBrush" Color="{DynamicResource UI.DisabledTextColor}"/>
+      <SolidColorBrush x:Key="UI.EdgeBrush" Color="{DynamicResource UI.EdgeColor}"/>
+
+      <SolidColorBrush x:Key="UI.TitleBarBrush" Color="{DynamicResource UI.TitleBarColor}"/>
+      <SolidColorBrush x:Key="UI.ClearBrush" Color="Transparent"/>
+
+      <!-- Fluent replaces a face brush on hover. Compose each shared face with the same overlay;
+           a transparent face needs just the overlay itself. -->
+      <RectangleGeometry x:Key="FaceRect" Rect="0,0,1,1"/>
+      <GeometryDrawing x:Key="HoverLayer" Geometry="{StaticResource FaceRect}" Brush="{StaticResource UI.HoverBrush}"/>
+      <GeometryDrawing x:Key="InteractionBase" Geometry="{StaticResource FaceRect}" Brush="{StaticResource UI.InteractionBrush}"/>
+      <DrawingBrush x:Key="UI.InteractionHoverBrush" Stretch="Fill">
+        <DrawingBrush.Drawing><DrawingGroup>
+          <StaticResource ResourceKey="InteractionBase"/>
+          <StaticResource ResourceKey="HoverLayer"/>
+        </DrawingGroup></DrawingBrush.Drawing>
+      </DrawingBrush>
+      <DrawingBrush x:Key="UI.ChoicePressedBrush" Stretch="Fill">
+        <DrawingBrush.Drawing><DrawingGroup>
+          <StaticResource ResourceKey="InteractionBase"/>
+          <GeometryDrawing Geometry="{StaticResource FaceRect}" Brush="{StaticResource UI.PressedBrush}"/>
+        </DrawingGroup></DrawingBrush.Drawing>
+      </DrawingBrush>
+      <DrawingBrush x:Key="UI.SelectedHoverBrush" Stretch="Fill">
+        <DrawingBrush.Drawing><DrawingGroup>
+          <GeometryDrawing Geometry="{StaticResource FaceRect}" Brush="{StaticResource UI.SelectedBrush}"/>
+          <StaticResource ResourceKey="HoverLayer"/>
+        </DrawingGroup></DrawingBrush.Drawing>
+      </DrawingBrush>
+      <DrawingBrush x:Key="UI.SliderValueHoverBrush" Stretch="Fill">
+        <DrawingBrush.Drawing><DrawingGroup>
+          <GeometryDrawing Geometry="{StaticResource FaceRect}" Brush="{StaticResource UI.DisabledTextBrush}"/>
+          <StaticResource ResourceKey="HoverLayer"/>
+        </DrawingGroup></DrawingBrush.Drawing>
+      </DrawingBrush>
+      <DrawingBrush x:Key="UI.SliderThumbHoverBrush" Stretch="Fill">
+        <DrawingBrush.Drawing><DrawingGroup>
+          <GeometryDrawing Geometry="{StaticResource FaceRect}" Brush="{StaticResource UI.AccentBrush}"/>
+          <StaticResource ResourceKey="HoverLayer"/>
+        </DrawingGroup></DrawingBrush.Drawing>
+      </DrawingBrush>
+
+      <StaticResource x:Key="TitleBarBackgroundBrush" ResourceKey="UI.TitleBarBrush"/>
+      <StaticResource x:Key="CaptionButtonForeground" ResourceKey="UI.TextBrush"/>
+
+      <!-- Use the Window theme's background resource; floating and transparent windows keep their own rules. -->
+      <StaticResource x:Key="SystemRegionBrush" ResourceKey="UI.SurfaceBrush"/>
+
+      <!-- Action buttons, toggle buttons and step arrows. -->
+      <StaticResource x:Key="ButtonBackground" ResourceKey="UI.InteractionBrush"/>
+      <StaticResource x:Key="ToggleButtonBackground" ResourceKey="UI.ClearBrush"/>
+      <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="UI.InteractionHoverBrush"/>
+      <StaticResource x:Key="ToggleButtonBackgroundDisabled" ResourceKey="UI.ClearBrush"/>
+      <StaticResource x:Key="ToggleButtonBackgroundCheckedDisabled" ResourceKey="UI.InteractionBrush"/>
+      <StaticResource x:Key="ToggleButtonBackgroundPointerOver" ResourceKey="UI.HoverBrush"/>
+      <StaticResource x:Key="RepeatButtonBackgroundPointerOver" ResourceKey="UI.HoverBrush"/>
+      <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="UI.PressedBrush"/>
+      <StaticResource x:Key="ToggleButtonBackgroundPressed" ResourceKey="UI.PressedBrush"/>
+      <StaticResource x:Key="RepeatButtonBackgroundPressed" ResourceKey="UI.PressedBrush"/>
+      <StaticResource x:Key="ToggleButtonBackgroundChecked" ResourceKey="UI.InteractionBrush"/>
+      <StaticResource x:Key="ToggleButtonBackgroundCheckedPointerOver" ResourceKey="UI.InteractionHoverBrush"/>
+      <StaticResource x:Key="ToggleButtonBackgroundCheckedPressed" ResourceKey="UI.ChoicePressedBrush"/>
+      <StaticResource x:Key="ButtonForeground" ResourceKey="UI.TextBrush"/>
+      <StaticResource x:Key="ButtonForegroundPointerOver" ResourceKey="UI.TextBrush"/>
+      <StaticResource x:Key="ButtonForegroundPressed" ResourceKey="UI.TextBrush"/>
+      <StaticResource x:Key="ToggleButtonForeground" ResourceKey="UI.TextBrush"/>
+      <StaticResource x:Key="ToggleButtonForegroundPointerOver" ResourceKey="UI.TextBrush"/>
+      <StaticResource x:Key="ToggleButtonForegroundPressed" ResourceKey="UI.TextBrush"/>
+      <StaticResource x:Key="ToggleButtonForegroundChecked" ResourceKey="UI.TextBrush"/>
+      <StaticResource x:Key="ToggleButtonForegroundCheckedPointerOver" ResourceKey="UI.TextBrush"/>
+      <StaticResource x:Key="ToggleButtonForegroundCheckedPressed" ResourceKey="UI.TextBrush"/>
+      <StaticResource x:Key="RepeatButtonForeground" ResourceKey="UI.TextBrush"/>
+      <StaticResource x:Key="ComboBoxDropDownGlyphForeground" ResourceKey="UI.TextBrush"/>
+      <StaticResource x:Key="ButtonForegroundDisabled" ResourceKey="UI.DisabledTextBrush"/>
+      <StaticResource x:Key="ToggleButtonForegroundDisabled" ResourceKey="UI.DisabledTextBrush"/>
+      <StaticResource x:Key="ToggleButtonForegroundCheckedDisabled" ResourceKey="UI.DisabledTextBrush"/>
+      <StaticResource x:Key="RepeatButtonForegroundDisabled" ResourceKey="UI.DisabledTextBrush"/>
+
+      <Thickness x:Key="ButtonBorderThemeThickness">0</Thickness>
+      <Thickness x:Key="ToggleButtonBorderThemeThickness">0</Thickness>
+
+      <!-- ComboBox and its popup. -->
+      <StaticResource x:Key="ComboBoxBackground" ResourceKey="UI.InteractionBrush"/>
+      <StaticResource x:Key="ComboBoxDropDownBackground" ResourceKey="UI.SurfaceBrush"/>
+      <StaticResource x:Key="ComboBoxForeground" ResourceKey="UI.TextBrush"/>
+      <StaticResource x:Key="ComboBoxItemForeground" ResourceKey="UI.TextBrush"/>
+      <StaticResource x:Key="ComboBoxItemForegroundPointerOver" ResourceKey="UI.TextBrush"/>
+      <StaticResource x:Key="ComboBoxItemForegroundPressed" ResourceKey="UI.TextBrush"/>
+      <StaticResource x:Key="ComboBoxItemForegroundSelectedDisabled" ResourceKey="UI.DisabledTextBrush"/>
+      <StaticResource x:Key="ComboBoxItemForegroundSelected" ResourceKey="UI.TextBrush"/>
+      <StaticResource x:Key="ComboBoxItemForegroundSelectedPointerOver" ResourceKey="UI.TextBrush"/>
+      <StaticResource x:Key="ComboBoxItemForegroundSelectedPressed" ResourceKey="UI.TextBrush"/>
+      <StaticResource x:Key="ComboBoxBorderBrush" ResourceKey="UI.ClearBrush"/>
+      <StaticResource x:Key="ComboBoxBorderBrushPointerOver" ResourceKey="UI.ClearBrush"/>
+      <StaticResource x:Key="ComboBoxBorderBrushPressed" ResourceKey="UI.ClearBrush"/>
+      <StaticResource x:Key="ComboBoxBorderBrushDisabled" ResourceKey="UI.ClearBrush"/>
+      <StaticResource x:Key="ComboBoxBackgroundBorderBrushUnfocused" ResourceKey="UI.ClearBrush"/>
+      <StaticResource x:Key="ComboBoxBackgroundBorderBrushFocused" ResourceKey="UI.ClearBrush"/>
+      <StaticResource x:Key="ComboBoxBackgroundUnfocused" ResourceKey="UI.ClearBrush"/>
+      <StaticResource x:Key="ComboBoxForegroundFocused" ResourceKey="UI.TextBrush"/>
+      <StaticResource x:Key="ComboBoxDropDownGlyphForegroundFocused" ResourceKey="UI.TextBrush"/>
+      <StaticResource x:Key="ComboBoxBackgroundPointerOver" ResourceKey="UI.InteractionHoverBrush"/>
+      <StaticResource x:Key="ComboBoxItemBackground" ResourceKey="UI.ClearBrush"/>
+      <StaticResource x:Key="ComboBoxItemBackgroundDisabled" ResourceKey="UI.ClearBrush"/>
+      <StaticResource x:Key="ComboBoxItemBackgroundSelectedDisabled" ResourceKey="UI.InteractionBrush"/>
+      <StaticResource x:Key="ComboBoxItemBackgroundPointerOver" ResourceKey="UI.HoverBrush"/>
+      <StaticResource x:Key="ComboBoxBackgroundPressed" ResourceKey="UI.PressedBrush"/>
+      <StaticResource x:Key="ComboBoxItemBackgroundPressed" ResourceKey="UI.PressedBrush"/>
+      <StaticResource x:Key="ComboBoxItemBackgroundSelected" ResourceKey="UI.InteractionBrush"/>
+      <StaticResource x:Key="ComboBoxItemBackgroundSelectedPointerOver" ResourceKey="UI.InteractionHoverBrush"/>
+      <StaticResource x:Key="ComboBoxItemBackgroundSelectedPressed" ResourceKey="UI.ChoicePressedBrush"/>
+      <StaticResource x:Key="ComboBoxForegroundDisabled" ResourceKey="UI.DisabledTextBrush"/>
+      <StaticResource x:Key="ComboBoxItemForegroundDisabled" ResourceKey="UI.DisabledTextBrush"/>
+
+      <!-- Tool list and channel tabs. The native templates own the state transitions. -->
+      <Thickness x:Key="ListBoxBorderThemeThickness">0</Thickness>
+      <StaticResource x:Key="SystemControlHighlightListLowBrush" ResourceKey="UI.HoverBrush"/>
+      <StaticResource x:Key="TabItemHeaderBackgroundUnselected" ResourceKey="UI.ClearBrush"/>
+      <StaticResource x:Key="TabItemHeaderBackgroundDisabled" ResourceKey="UI.ClearBrush"/>
+      <StaticResource x:Key="TabItemHeaderBackgroundUnselectedPointerOver" ResourceKey="UI.HoverBrush"/>
+      <StaticResource x:Key="SystemControlHighlightListMediumBrush" ResourceKey="UI.PressedBrush"/>
+      <StaticResource x:Key="TabItemHeaderBackgroundUnselectedPressed" ResourceKey="UI.PressedBrush"/>
+      <StaticResource x:Key="SystemControlHighlightListAccentLowBrush" ResourceKey="UI.InteractionBrush"/>
+      <StaticResource x:Key="TabItemHeaderBackgroundSelected" ResourceKey="UI.InteractionBrush"/>
+      <StaticResource x:Key="SystemControlHighlightListAccentMediumBrush" ResourceKey="UI.InteractionHoverBrush"/>
+      <StaticResource x:Key="TabItemHeaderBackgroundSelectedPointerOver" ResourceKey="UI.InteractionHoverBrush"/>
+      <StaticResource x:Key="SystemControlHighlightListAccentHighBrush" ResourceKey="UI.ChoicePressedBrush"/>
+      <StaticResource x:Key="TabItemHeaderBackgroundSelectedPressed" ResourceKey="UI.ChoicePressedBrush"/>
+      <StaticResource x:Key="TabItemHeaderSelectedPipeFill" ResourceKey="UI.AccentBrush"/>
+      <StaticResource x:Key="SystemControlForegroundBaseHighBrush" ResourceKey="UI.TextBrush"/>
+      <StaticResource x:Key="SystemControlHighlightAltBaseHighBrush" ResourceKey="UI.TextBrush"/>
+      <StaticResource x:Key="TabItemHeaderForegroundSelected" ResourceKey="UI.TextBrush"/>
+      <StaticResource x:Key="TabItemHeaderForegroundUnselected" ResourceKey="UI.TextBrush"/>
+      <StaticResource x:Key="TabItemHeaderForegroundSelectedPointerOver" ResourceKey="UI.TextBrush"/>
+      <StaticResource x:Key="TabItemHeaderForegroundUnselectedPointerOver" ResourceKey="UI.TextBrush"/>
+      <StaticResource x:Key="TabItemHeaderForegroundSelectedPressed" ResourceKey="UI.TextBrush"/>
+      <StaticResource x:Key="TabItemHeaderForegroundUnselectedPressed" ResourceKey="UI.TextBrush"/>
+      <StaticResource x:Key="SystemControlDisabledBaseMediumLowBrush" ResourceKey="UI.DisabledTextBrush"/>
+      <StaticResource x:Key="TabItemHeaderForegroundDisabled" ResourceKey="UI.DisabledTextBrush"/>
+
+      <!-- Fields and sliders. Color gradients and picker cursors retain their own colors. -->
+      <StaticResource x:Key="TextControlBackground" ResourceKey="UI.InteractionBrush"/>
+      <StaticResource x:Key="TextControlBackgroundFocused" ResourceKey="UI.InteractionBrush"/>
+      <StaticResource x:Key="SliderTrackFill" ResourceKey="UI.InteractionBrush"/>
+      <StaticResource x:Key="SliderTrackFillPointerOver" ResourceKey="UI.InteractionHoverBrush"/>
+      <StaticResource x:Key="SliderTrackFillPressed" ResourceKey="UI.PressedBrush"/>
+      <StaticResource x:Key="TextControlBackgroundPointerOver" ResourceKey="UI.InteractionHoverBrush"/>
+      <StaticResource x:Key="TextControlBorderBrush" ResourceKey="UI.ClearBrush"/>
+      <StaticResource x:Key="TextControlBorderBrushPointerOver" ResourceKey="UI.ClearBrush"/>
+      <StaticResource x:Key="TextControlBorderBrushFocused" ResourceKey="UI.ClearBrush"/>
+      <StaticResource x:Key="TextControlBorderBrushDisabled" ResourceKey="UI.ClearBrush"/>
+      <StaticResource x:Key="SliderThumbBackground" ResourceKey="UI.AccentBrush"/>
+      <StaticResource x:Key="TextControlSelectionHighlightColor" ResourceKey="UI.SelectedBrush"/>
+      <StaticResource x:Key="SliderTrackValueFill" ResourceKey="UI.DisabledTextBrush"/>
+      <Thickness x:Key="CheckBoxBorderThemeThickness">0</Thickness>
+      <StaticResource x:Key="CheckBoxCheckBackgroundFillUnchecked" ResourceKey="UI.InteractionBrush"/>
+      <StaticResource x:Key="CheckBoxCheckBackgroundFillUncheckedPointerOver" ResourceKey="UI.InteractionHoverBrush"/>
+      <StaticResource x:Key="CheckBoxCheckBackgroundFillUncheckedPressed" ResourceKey="UI.PressedBrush"/>
+      <StaticResource x:Key="CheckBoxCheckBackgroundFillUncheckedDisabled" ResourceKey="UI.InteractionBrush"/>
+      <StaticResource x:Key="CheckBoxCheckBackgroundFillChecked" ResourceKey="CheckBoxCheckBackgroundFillUnchecked"/>
+      <StaticResource x:Key="CheckBoxCheckBackgroundFillCheckedPointerOver" ResourceKey="CheckBoxCheckBackgroundFillUncheckedPointerOver"/>
+      <StaticResource x:Key="CheckBoxCheckBackgroundFillCheckedPressed" ResourceKey="CheckBoxCheckBackgroundFillUncheckedPressed"/>
+      <StaticResource x:Key="CheckBoxCheckBackgroundFillCheckedDisabled" ResourceKey="CheckBoxCheckBackgroundFillUncheckedDisabled"/>
+      <StaticResource x:Key="TextControlForeground" ResourceKey="UI.TextBrush"/>
+      <StaticResource x:Key="TextControlForegroundFocused" ResourceKey="UI.TextBrush"/>
+      <StaticResource x:Key="TextControlForegroundPointerOver" ResourceKey="UI.TextBrush"/>
+      <StaticResource x:Key="CheckBoxForegroundUnchecked" ResourceKey="UI.TextBrush"/>
+      <StaticResource x:Key="CheckBoxForegroundChecked" ResourceKey="UI.TextBrush"/>
+      <StaticResource x:Key="CheckBoxCheckGlyphForegroundChecked" ResourceKey="UI.TextBrush"/>
+      <StaticResource x:Key="CheckBoxCheckGlyphForegroundCheckedPointerOver" ResourceKey="UI.TextBrush"/>
+      <StaticResource x:Key="CheckBoxCheckGlyphForegroundCheckedPressed" ResourceKey="UI.TextBrush"/>
+      <StaticResource x:Key="CheckBoxCheckGlyphForegroundCheckedDisabled" ResourceKey="UI.DisabledTextBrush"/>
+      <StaticResource x:Key="TextControlForegroundDisabled" ResourceKey="UI.DisabledTextBrush"/>
+      <StaticResource x:Key="CheckBoxForegroundUncheckedDisabled" ResourceKey="UI.DisabledTextBrush"/>
+      <StaticResource x:Key="CheckBoxForegroundCheckedDisabled" ResourceKey="UI.DisabledTextBrush"/>
+
+      <StaticResource x:Key="SliderThumbBackgroundPointerOver" ResourceKey="UI.SliderThumbHoverBrush"/>
+      <StaticResource x:Key="SliderThumbBackgroundPressed" ResourceKey="UI.TextBrush"/>
+      <StaticResource x:Key="SliderTrackValueFillPointerOver" ResourceKey="UI.SliderValueHoverBrush"/>
+      <StaticResource x:Key="SliderTrackValueFillPressed" ResourceKey="UI.TextBrush"/>
+      <StaticResource x:Key="ExpanderHeaderBackground" ResourceKey="UI.InteractionBrush"/>
+      <StaticResource x:Key="ExpanderHeaderBackgroundPointerOver" ResourceKey="UI.InteractionHoverBrush"/>
+      <StaticResource x:Key="ExpanderHeaderBackgroundPressed" ResourceKey="UI.PressedBrush"/>
+      <StaticResource x:Key="ExpanderHeaderForeground" ResourceKey="UI.TextBrush"/>
+      <StaticResource x:Key="ExpanderContentBackground" ResourceKey="UI.ClearBrush"/>
+      <StaticResource x:Key="ExpanderHeaderBorderBrush" ResourceKey="UI.ClearBrush"/>
+      <StaticResource x:Key="ExpanderHeaderBorderBrushPointerOver" ResourceKey="UI.ClearBrush"/>
+      <StaticResource x:Key="ExpanderHeaderBorderBrushPressed" ResourceKey="UI.ClearBrush"/>
+      <StaticResource x:Key="ExpanderHeaderBorderBrushDisabled" ResourceKey="UI.ClearBrush"/>
+      <StaticResource x:Key="ExpanderContentBorderBrush" ResourceKey="UI.ClearBrush"/>
+
+      <!-- Composite the outline tint on the popup surface, not on the native window. -->
+      <DrawingBrush x:Key="UI.PopupOutlineBrush" Stretch="Fill">
+        <DrawingBrush.Drawing><DrawingGroup>
+          <GeometryDrawing Geometry="{StaticResource FaceRect}" Brush="{StaticResource UI.SurfaceBrush}"/>
+          <GeometryDrawing Geometry="{StaticResource FaceRect}" Brush="{StaticResource UI.InteractionBrush}"/>
+        </DrawingGroup></DrawingBrush.Drawing>
+      </DrawingBrush>
+      <StaticResource x:Key="MenuFlyoutPresenterBorderBrush" ResourceKey="UI.PopupOutlineBrush"/>
+      <StaticResource x:Key="ToolTipBorderBrush" ResourceKey="UI.PopupOutlineBrush"/>
+      <StaticResource x:Key="ComboBoxDropDownBorderBrush" ResourceKey="UI.PopupOutlineBrush"/>
+      <StaticResource x:Key="FlyoutBorderThemeBrush" ResourceKey="UI.PopupOutlineBrush"/>
+
+      <!-- Menus, scrolling and layer drag feedback. -->
+      <StaticResource x:Key="MenuFlyoutPresenterBackground" ResourceKey="UI.SurfaceBrush"/>
+      <StaticResource x:Key="FlyoutPresenterBackground" ResourceKey="UI.SurfaceBrush"/>
+      <StaticResource x:Key="ScrollBarBackground" ResourceKey="UI.ClearBrush"/>
+      <StaticResource x:Key="ScrollBarTrackFill" ResourceKey="UI.ClearBrush"/>
+      <StaticResource x:Key="ScrollBarTrackStroke" ResourceKey="UI.ClearBrush"/>
+      <StaticResource x:Key="ScrollBarTrackStrokePointerOver" ResourceKey="UI.ClearBrush"/>
+      <StaticResource x:Key="ScrollBarTrackFillPointerOver" ResourceKey="UI.ClearBrush"/>
+      <StaticResource x:Key="ScrollBarBackgroundPointerOver" ResourceKey="UI.ClearBrush"/>
+      <StaticResource x:Key="MenuFlyoutItemBackgroundPointerOver" ResourceKey="UI.HoverBrush"/>
+      <StaticResource x:Key="MenuFlyoutItemBackgroundPressed" ResourceKey="UI.PressedBrush"/>
+      <StaticResource x:Key="MenuFlyoutItemForeground" ResourceKey="UI.TextBrush"/>
+      <StaticResource x:Key="MenuFlyoutItemForegroundPointerOver" ResourceKey="UI.TextBrush"/>
+      <StaticResource x:Key="MenuFlyoutItemForegroundPressed" ResourceKey="UI.TextBrush"/>
+      <StaticResource x:Key="MenuFlyoutItemForegroundDisabled" ResourceKey="UI.DisabledTextBrush"/>
+      <StaticResource x:Key="ScrollBarForeground" ResourceKey="UI.DisabledTextBrush"/>
+      <StaticResource x:Key="SystemControlBackgroundChromeMediumLowBrush" ResourceKey="UI.SurfaceBrush"/>
+      <StaticResource x:Key="ToolTipBackground" ResourceKey="UI.SurfaceBrush"/>
+      <StaticResource x:Key="ToolTipForeground" ResourceKey="UI.TextBrush"/>
+      <StaticResource x:Key="AccentButtonBackground" ResourceKey="UI.SelectedBrush"/>
+      <StaticResource x:Key="AccentButtonBackgroundPointerOver" ResourceKey="UI.SelectedHoverBrush"/>
+      <StaticResource x:Key="AccentButtonBackgroundPressed" ResourceKey="UI.SelectedPressedBrush"/>
+    </ResourceDictionary>
+  </Styles.Resources>
+  <!-- A native tooltip must be fully opaque from its first frame (see UIMetrics). -->
+  <Style Selector="ToolTip">
+    <Setter Property="Opacity" Value="1"/>
+    <Setter Property="Transitions" Value="{x:Null}"/>
+  </Style>
+  <Style Selector="AdornerLayer">
+    <Setter Property="DefaultFocusAdorner" Value="{x:Null}"/>
+  </Style>
+  <Style Selector=":is(Window)">
+    <Setter Property="(w:WindowCaption.Color)" Value="{DynamicResource UI.TitleBarColor}"/>
+  </Style>
+  <Style Selector="Expander:expanded /template/ DockPanel">
+    <Setter Property="HorizontalSpacing" Value="{DynamicResource UI.ItemSpacing}"/>
+    <Setter Property="VerticalSpacing" Value="{DynamicResource UI.ItemSpacing}"/>
+  </Style>
+  <Style Selector="Expander:expanded /template/ Border#ExpanderContent">
+    <Setter Property="BorderThickness" Value="0"/>
+  </Style>
+  <Style Selector="GridSplitter, ProportionalStackPanelSplitter">
+    <Setter Property="Background" Value="{DynamicResource UI.InteractionBrush}"/>
+  </Style>
+  <Style Selector="GridSplitter:pointerover, ProportionalStackPanelSplitter:pointerover">
+    <Setter Property="Background" Value="{DynamicResource UI.InteractionHoverBrush}"/>
+  </Style>
+  <Style Selector="GridSplitter:pressed, ProportionalStackPanelSplitter:pressed">
+    <Setter Property="Background" Value="{DynamicResource UI.PressedBrush}"/>
+  </Style>
+  <Style Selector=":is(Button).iconOnly">
+    <Setter Property="Background" Value="Transparent"/>
+    <Setter Property="BorderThickness" Value="0"/>
+  </Style>
+  <Style Selector=":is(Button).iconOnly, Button.colorChip, ListBox.toolPalette ListBoxItem">
+    <Setter Property="HorizontalContentAlignment" Value="Center"/>
+    <Setter Property="VerticalContentAlignment" Value="Center"/>
+    <Setter Property="Padding" Value="0"/>
+    <Setter Property="MinWidth" Value="{DynamicResource IconOnlyButtonMinSize}"/>
+    <Setter Property="MinHeight" Value="{DynamicResource IconOnlyButtonMinSize}"/>
+  </Style>
+  <Style Selector=":is(Button).iconOnly > w|ColorSample, Button.colorChip > w|ColorSample">
+    <Setter Property="Width" Value="{DynamicResource IconSize}"/>
+    <Setter Property="Height" Value="{DynamicResource IconSize}"/>
+  </Style>
+  <!-- Action buttons with no idle face take just the hover layer. ToggleButton uses its own theme keys. -->
+  <Style Selector=":is(Button).iconOnly:not(:is(ToggleButton)):pointerover:not(:pressed):not(:disabled) /template/ ContentPresenter#PART_ContentPresenter, Button.colorChip:not(.selected):pointerover:not(:pressed):not(:disabled) /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource UI.HoverBrush}"/>
+  </Style>
+  <Style Selector=":is(Button).iconOnly:disabled:not(:checked):not(:indeterminate) /template/ ContentPresenter#PART_ContentPresenter, Button.colorChip:disabled:not(.selected) /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent"/>
+  </Style>
+  <Style Selector=":is(w|ChartControl)">
+    <Setter Property="AxisTitleSize" Value="{DynamicResource ChartAxisTitleSize}"/>
+    <Setter Property="FigureColor" Value="Transparent"/>
+    <Setter Property="PlotAreaColor" Value="{DynamicResource UI.InteractionColor}"/>
+    <Setter Property="AxisColor" Value="{DynamicResource UI.TextColor}"/>
+    <Setter Property="GridLineColor" Value="{DynamicResource UI.EdgeColor}"/>
+  </Style>
+  <Style Selector="ListBoxItem:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Foreground" Value="{DynamicResource UI.DisabledTextBrush}"/>
+    <Setter Property="Background" Value="Transparent"/>
+  </Style>
+  <Style Selector="ListBoxItem:selected:disabled /template/ ContentPresenter#PART_ContentPresenter, TabStripItem:selected:disabled /template/ Border#PART_LayoutRoot, TabItem:selected:disabled /template/ Border#PART_LayoutRoot">
+    <Setter Property="Border.Background" Value="{DynamicResource UI.InteractionBrush}"/>
+  </Style>
+  <Style Selector="Button.colorChip">
+    <Setter Property="Background" Value="Transparent"/>
+    <Setter Property="BorderThickness" Value="{DynamicResource ImageChoiceBorderThickness}"/>
+  </Style>
+  <Style Selector="Button.colorChip /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="BorderBrush" Value="Transparent"/>
+  </Style>
+  <Style Selector="Button.colorChip.selected /template/ ContentPresenter#PART_ContentPresenter, ListBoxItem:selected local|BrushTile, ComboBoxItem:selected local|BrushTile, ToggleButton:checked local|BrushTile">
+    <Setter Property="Border.BorderBrush" Value="{DynamicResource UI.HighlightBrush}"/>
+  </Style>
+  <!-- Keep the document color beneath Fluent's presenter; only its interaction overlay changes. -->
+  <Style Selector="Button.layerMarked">
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}">
+          <ContentPresenter x:Name="PART_ContentPresenter" Padding="{TemplateBinding Padding}"
+                            Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                            HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"/>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button.layerMarked:pointerover:not(:pressed):not(:disabled) /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource UI.HoverBrush}"/>
+  </Style>
+  <Style Selector="Button.layerMarked:pressed:not(:disabled) /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource UI.PressedBrush}"/>
+  </Style>
+  <Style Selector="local|LayerRow > Border.primaryHighlight">
+    <Setter Property="BorderBrush" Value="{DynamicResource UI.HighlightBrush}"/>
+    <Setter Property="BorderThickness" Value="0,1"/>
+  </Style>
+  <Style Selector="local|LayerBlock:pointerover:not(:disabled)">
+    <Setter Property="Background" Value="{DynamicResource UI.HoverBrush}"/>
+  </Style>
+  <Style Selector="local|LayerRow.pressed > local|LayerBlock:not(:disabled)">
+    <Setter Property="Background" Value="{DynamicResource UI.PressedBrush}"/>
+  </Style>
+  <Style Selector="local|LayerBlock.selected, Button.colorChip.selected /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Border.Background" Value="{DynamicResource UI.InteractionBrush}"/>
+  </Style>
+  <Style Selector="local|LayerBlock.selected:pointerover:not(:disabled), Button.colorChip.selected:pointerover:not(:disabled) /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Border.Background" Value="{DynamicResource UI.InteractionHoverBrush}"/>
+  </Style>
+  <Style Selector="local|LayerRow.pressed > local|LayerBlock.selected:not(:disabled), Button.colorChip.selected:pressed:not(:disabled) /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Border.Background" Value="{DynamicResource UI.ChoicePressedBrush}"/>
+  </Style>
+  <Style Selector="w|IndentGuide"><Setter Property="BarBrush" Value="{DynamicResource UI.EdgeBrush}"/></Style>
+  <Style Selector=":is(w|AdaptiveGridPanel)">
+    <Setter Property="HorizontalSpacing" Value="{DynamicResource UI.ItemSpacing}"/>
+    <Setter Property="VerticalSpacing" Value="{DynamicResource UI.ItemSpacing}"/>
+  </Style>
+  <Style Selector="WrapPanel.actions">
+    <Setter Property="ItemSpacing" Value="{DynamicResource UI.ItemSpacing}"/>
+    <Setter Property="LineSpacing" Value="{DynamicResource UI.ItemSpacing}"/>
+  </Style>
+  <Style Selector="WrapPanel.actions > :is(Button) /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="TextWrapping" Value="Wrap"/>
+  </Style>
+  <Style Selector="StackPanel.dialogBody">
+    <Setter Property="Margin" Value="{DynamicResource DialogContentPadding}"/>
+    <Setter Property="Spacing" Value="{DynamicResource PropertyGroupSpacing}"/>
+  </Style>
+  <Style Selector="TextBlock.sectionTitle">
+    <Setter Property="FontSize" Value="{DynamicResource UI.TitleSize}"/>
+    <Setter Property="FontWeight" Value="SemiBold"/><Setter Property="TextWrapping" Value="Wrap"/>
+  </Style>
+  <Style Selector="TextBox.inlineRename">
+    <Setter Property="Padding" Value="0"/>
+    <Setter Property="BorderThickness" Value="0"/>
+    <Setter Property="MinWidth" Value="0"/>
+    <Setter Property="MinHeight" Value="0"/>
+    <Setter Property="TextAlignment" Value="Left"/>
+  </Style>
+  <Style Selector="local|LayerBlock TextBox.inlineRename">
+    <Setter Property="TextWrapping" Value="Wrap"/>
+  </Style>
+  <Style Selector=":is(TextBox)[AcceptsReturn=False], NumericUpDown">
+    <Setter Property="TextBox.VerticalContentAlignment" Value="Center"/>
+  </Style>
+  <!-- Fluent pads only the editable middle column. Inset the prefix, text and suffix as one row. -->
+  <Style Selector="TextBox /template/ Border > Grid">
+    <Setter Property="Margin" Value="{Binding Padding, RelativeSource={RelativeSource FindAncestor, AncestorType={x:Type TextBox}}}"/>
+  </Style>
+  <Style Selector="TextBox /template/ DockPanel#PART_InnerDockPanel[(Grid.Column)=1]">
+    <Setter Property="Margin" Value="0"/>
+  </Style>
+  <!-- ListBox and TextBox forward this attached property to their template's ScrollViewer. -->
+  <Style Selector=":is(TemplatedControl)">
+    <Setter Property="ScrollViewer.AllowAutoHide" Value="False"/>
+  </Style>
+  <Style Selector=":is(TopLevel)">
+    <Setter Property="FontFamily" Value="{DynamicResource ContentControlThemeFontFamily}"/>
+  </Style>
+</Styles>

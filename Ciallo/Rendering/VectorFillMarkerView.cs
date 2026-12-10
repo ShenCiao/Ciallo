@@ -1,106 +1,55 @@
-using System.Collections.Generic;
+using System.Collections.Immutable;
+using System.Numerics;
 using Ciallo.Data;
-using Ciallo.Widget;
-using Godot;
+using Ciallo.Geometry;
 using Frent;
+using R3;
 
 namespace Ciallo.Rendering;
 
-public partial class VectorFillMarkerView : Node2D
+// A screen-sized editing overlay. The marker's document drawable is a separate PolygonFillView.
+internal sealed class VectorFillMarkerView : CanvasItemView, IImagePrimitives
 {
-    // Solid dot beneath the sprite hinting at the color the marker will fill with.
-    public FillColorDot ColorDot = new()
+    private ImageTexture? _texture;
+    private Vector4 _markerColor = new(0, 0, 0, 1);
+    public ImageTexture? Texture { get => _texture; set => Set(ref _texture, value, RenderChange.Parameters); }
+    public Vector4 MarkerColor { get => _markerColor; set => Set(ref _markerColor, value, RenderChange.Parameters); }
+    internal ImmutableArray<Vector2> Seeds { get; private set; } = [];
+    internal ImmutableArray<float> MarkerRadii { get; private set; } = [];
+    public void SetMarkerGeometry(ImmutableArray<Vector2> positions, ImmutableArray<float> radii)
     {
-        Visible = false,
-        Material = AutoloadRendering.VectorFillMarkerMaterial,
-    };
-
-    public FixedSizeSprite2D Sprite = new()
-    {
-        Visible = false,
-        Material = AutoloadRendering.VectorFillMarkerMaterial,
-    };
-
-    public VectorFillMarkerView()
-    {
-        // ColorDot added first so it renders below the sprite.
-        AddChild(ColorDot);
-        AddChild(Sprite);
+        Seeds = positions;
+        MarkerRadii = radii;
+        Change(RenderChange.Geometry);
     }
-
-    public void SetGeometry(
-        IReadOnlyList<Vector2> positions,
-        IReadOnlyList<float> radii)
+    internal void Bind(Entity shape)
     {
-        if (positions.Count == 1)
+        var shapeColor = shape.Get<ShapeSetting>().Color;
+        var style = new SerialDisposable();
+        style.AddTo(Bindings);
+        shape.Get<VectorFillMarkerSetting>().BrushE.Subscribe(b =>
         {
-            var p = positions[0];
-            var r = radii[0];
-            Sprite.Visible = true;
-            Sprite.Position = p;
-            Sprite.Size = 2 * r * Vector2.One;
-            ColorDot.Visible = true;
-            ColorDot.Position = p;
-            ColorDot.Radius = r;
-            return;
-        }
-        Sprite.Visible = false;
-        ColorDot.Visible = false;
+            var bindings = new CompositeDisposable();
+            style.Disposable = bindings;
+            if (b.IsNull) { Texture = null; ShapeColor = MarkerColor = new(0, 0, 0, 1); return; }
+            var brush = b.Get<FillBrushSetting>();
+            brush.FillColor.CombineLatest(brush.ActiveBrushFlags, shapeColor, (_, _, c) => brush.ResolveColor(c))
+                .Subscribe(v => ShapeColor = v).AddTo(bindings);
+            brush.MarkerTexture.Subscribe(v => Texture = v).AddTo(bindings);
+            brush.MarkerColor.Subscribe(v => MarkerColor = v).AddTo(bindings);
+        }).AddTo(Bindings);
+        var s = shape.Get<SampledPolyline>();
+        s.Positions.CombineLatest(s.Radii, (p, r) => (p, r)).Subscribe(v => SetMarkerGeometry(v.p, v.r)).AddTo(Bindings);
     }
-
-    public static void ApplyBrush(PolygonFillView polygon, VectorFillMarkerView marker, Entity brushE, Color color)
+    public int ImageCount => 2;
+    public ViewField<ImmutableArray<Vector2>> Positions => field ??= new(this, () => Seeds);
+    public ImagePrimitive ReadImage(int slot) => ReadImage(slot, null);
+    public ImagePrimitive ReadImage(int slot, SceneFields? fields)
     {
-        if (brushE.IsNull)
-        {
-            ApplyMissingBrush(polygon, marker);
-            return;
-        }
-
-        var setting = brushE.Get<FillBrushSetting>();
-        polygon.Material = brushE.Get<FillBrushMaterial>();
-        polygon.SetInstanceShaderParameter("ShapeColor", color);
-        marker.Sprite.Texture = setting.MarkerTexture.Value ?? ImageTexture.Dummy;
-        marker.Sprite.Modulate = setting.MarkerColor.Value;
-        marker.ColorDot.Color = setting.ResolveColor(color);
-    }
-
-    public static void ApplyMissingBrush(PolygonFillView polygon, VectorFillMarkerView marker)
-    {
-        polygon.Material = PolygonFillRendering.HintMaterial;
-        marker.Sprite.Texture = ImageTexture.Dummy;
-        marker.Sprite.Modulate = Colors.Black;
-        marker.ColorDot.Color = Colors.Black;
-    }
-}
-
-/// <summary>
-/// A solid circle centered at the local origin, drawn with the marker's zoom-compensating material
-/// so it keeps a fixed screen size like <see cref="FixedSizeSprite2D"/>.
-/// </summary>
-public partial class FillColorDot : Node2D
-{
-    public float Radius
-    {
-        get;
-        set
-        {
-            field = value;
-            QueueRedraw();
-        }
-    } = 1f;
-
-    public Color Color
-    {
-        get;
-        set
-        {
-            field = value;
-            QueueRedraw();
-        }
-    } = Colors.Black;
-
-    public override void _Draw()
-    {
-        DrawCircle(Vector2.Zero, Radius, Color);
+        var seeds = fields == null ? Seeds : Positions.Read(fields);
+        if (seeds.Length != 1 || (slot == 1 && Texture == null)) return default;
+        float diameter = 2 * MarkerRadii[0];
+        return new(slot == 0 ? ImagePrimitive.White : Texture, new(seeds[0], new(diameter, 0), new(0, diameter), QuadSpace.ScreenPixels,
+            slot == 0 ? QuadPaint.Disc : QuadPaint.Texture, (slot == 0 ? ShapeColor : MarkerColor).SrgbToLinear()));
     }
 }

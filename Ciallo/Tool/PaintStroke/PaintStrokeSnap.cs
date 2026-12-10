@@ -1,16 +1,13 @@
 using System.Collections.Generic;
 using System.Collections.Immutable;
+using System.Numerics;
 using Ciallo.Data;
 using Ciallo.Geometry;
 using Frent;
-using Godot;
 
 namespace Ciallo.Tool;
 
-public readonly record struct PaintStrokeSnapTarget(
-    Entity Curve,
-    Vector2 HitPoint,
-    float HitT);
+public readonly record struct PaintStrokeSnapTarget(Entity Curve, Vector2 HitPoint, float HitT);
 
 public sealed class PaintStrokeSnap
 {
@@ -18,34 +15,28 @@ public sealed class PaintStrokeSnap
     private const float BodyTargetOverrunDistanceWorld = 0.05f;
     private const float EndpointPreferenceSnapDistanceRatio = 1f / 3;
     private const double RampTargetWeight = 0.01;
-    private readonly HashSet<Entity> _seen = [];
 
     public PaintStrokeSnapTarget? TryFindTarget(
-        Arrangement arr,
+        IEnumerable<Entity> candidates,
         Vector2 worldPosition,
-        float snapDistance)
+        float snapDistance
+    )
     {
         if (snapDistance <= 0f)
             return null;
 
         float snapDistanceSquared = snapDistance * snapDistance;
         float endpointPreferenceDistance = snapDistance * EndpointPreferenceSnapDistanceRatio;
-        float endpointPreferenceDistanceSquared = endpointPreferenceDistance * endpointPreferenceDistance;
+        float endpointPreferenceDistanceSquared =
+            endpointPreferenceDistance * endpointPreferenceDistance;
         var endpointTarget = default(PaintStrokeSnapTarget);
         var bodyTarget = default(PaintStrokeSnapTarget);
         float bestEndpointDistanceSquared = endpointPreferenceDistanceSquared;
         float bestBodyDistanceSquared = snapDistanceSquared;
         bool foundEndpoint = false;
         bool foundBody = false;
-        _seen.Clear();
-
-        // Although single-point strokes are theoretically valid snap targets, but Arrangement curve queries cannot return them, so we discard them intentionally.
-        foreach (long targetId in arr.PolylineQueryCurves(PolylineShapeBuilder.BuildClosedOctagon(worldPosition, snapDistance)))
-        {
-            var curve = targetId.ToEntity();
-            if (_seen.Add(curve))
-                KeepIfNearer(curve);
-        }
+        foreach (var curve in candidates)
+            KeepIfNearer(curve);
 
         if (foundEndpoint)
             return endpointTarget;
@@ -56,11 +47,13 @@ public sealed class PaintStrokeSnap
         void KeepIfNearer(Entity curve)
         {
             var positions = curve.Get<SampledPolyline>().Positions.Value;
+            if (positions.Length < 2)
+                return;
 
             // Prefer curve endpoints only in the tighter endpoint-preference range.
             // Body targets can still use the full snap distance.
-            float startDistSq = worldPosition.DistanceSquaredTo(positions[0]);
-            float endDistSq = worldPosition.DistanceSquaredTo(positions[^1]);
+            float startDistSq = Vector2.DistanceSquared(worldPosition, positions[0]);
+            float endDistSq = Vector2.DistanceSquared(worldPosition, positions[^1]);
             bool startInRange = startDistSq <= endpointPreferenceDistanceSquared;
             bool endInRange = endDistSq <= endpointPreferenceDistanceSquared;
 
@@ -81,7 +74,7 @@ public sealed class PaintStrokeSnap
             }
 
             var hitPoint = positions.GetClosestPoint(worldPosition, out var t);
-            float distanceSquared = worldPosition.DistanceSquaredTo(hitPoint);
+            float distanceSquared = Vector2.DistanceSquared(worldPosition, hitPoint);
             if (distanceSquared > bestBodyDistanceSquared)
                 return;
 
@@ -92,22 +85,24 @@ public sealed class PaintStrokeSnap
     }
 
     public static PolylineSamples BuildRepairedGeometry(
-        Arrangement arr,
+        StrokeArrangement? arr,
         PolylineSamples geometry,
         PaintStrokeSnapTarget? startTarget,
         PaintStrokeSnapTarget? endTarget,
-        float snapDistance)
+        float snapDistance
+    )
     {
         if (geometry.Count == 0)
             return new PolylineSamples([], [], []);
 
         if (geometry.Count == 1)
         {
-            var position = startTarget.HasValue
-                ? ResolveRepairPoint(geometry.Positions, startTarget.Value, repairStart: true)
+            var position =
+                startTarget.HasValue
+                    ? ResolveRepairPoint(geometry.Positions, startTarget.Value, repairStart: true)
                 : endTarget.HasValue
                     ? ResolveRepairPoint(geometry.Positions, endTarget.Value, repairStart: false)
-                    : geometry.Positions[0];
+                : geometry.Positions[0];
             return CreateGeometry(geometry, [position]);
         }
 
@@ -122,7 +117,13 @@ public sealed class PaintStrokeSnap
         // endpoint, the entry crossing T into the snap target (the crossing nearest that endpoint's tip).
         // The crossing is attributed to the endpoint in whose half of the stroke it falls, so a U drawn
         // over a bar can pierce both arms independently.
-        var (startEntryT, endEntryT) = QueryPierceEntries(arr, geometry, startTarget, endTarget, snapDistance);
+        var (startEntryT, endEntryT) = QueryPierceEntries(
+            arr,
+            geometry,
+            startTarget,
+            endTarget,
+            snapDistance
+        );
 
         var fixedDisplacements = new Dictionary<int, Vector2>(2);
         var rampOrigins = new List<int>(2);
@@ -134,7 +135,11 @@ public sealed class PaintStrokeSnap
                 fixedDisplacements[0] = Vector2.Zero;
             else
             {
-                var repairPoint = ResolveRepairPoint(geometry.Positions, startTarget.Value, repairStart: true);
+                var repairPoint = ResolveRepairPoint(
+                    geometry.Positions,
+                    startTarget.Value,
+                    repairStart: true
+                );
                 fixedDisplacements[0] = repairPoint - repairedPositions[0];
                 rampOrigins.Add(0);
             }
@@ -146,7 +151,11 @@ public sealed class PaintStrokeSnap
                 fixedDisplacements[endpoint] = Vector2.Zero;
             else
             {
-                var repairPoint = ResolveRepairPoint(geometry.Positions, endTarget.Value, repairStart: false);
+                var repairPoint = ResolveRepairPoint(
+                    geometry.Positions,
+                    endTarget.Value,
+                    repairStart: false
+                );
                 fixedDisplacements[endpoint] = repairPoint - repairedPositions[endpoint];
                 rampOrigins.Add(endpoint);
             }
@@ -155,10 +164,15 @@ public sealed class PaintStrokeSnap
         // Non-piercing snap endpoints use displacement-Laplacian repair so the endpoint move is absorbed
         // by the nearby stroke instead of only editing one sample. Pierced endpoints are pinned, so the
         // deformed array still matches the original near them and the entry T stays valid.
-        IReadOnlyList<Vector2> deformed = rampOrigins.Count == 0
-            ? repairedPositions
-            : PolylineExtension.SolveDisplacementLaplacian(
-                repairedPositions, fixedDisplacements, rampOrigins, RampTargetWeight);
+        IReadOnlyList<Vector2> deformed =
+            rampOrigins.Count == 0
+                ? repairedPositions
+                : PolylineExtension.SolveDisplacementLaplacian(
+                    repairedPositions,
+                    fixedDisplacements,
+                    rampOrigins,
+                    RampTargetWeight
+                );
 
         if (!startEntryT.HasValue && !endEntryT.HasValue)
             return CreateGeometry(geometry, deformed);
@@ -167,10 +181,18 @@ public sealed class PaintStrokeSnap
         // (retreat from the entry crossing toward the tip) so the committed stroke crosses cleanly.
         float maxT = geometry.Count - 1f;
         float fromT = startEntryT.HasValue
-            ? deformed.MoveTByDistance(startEntryT.Value, BodyTargetOverrunDistanceWorld, forward: false)
+            ? deformed.MoveTByDistance(
+                startEntryT.Value,
+                BodyTargetOverrunDistanceWorld,
+                forward: false
+            )
             : 0f;
         float toT = endEntryT.HasValue
-            ? deformed.MoveTByDistance(endEntryT.Value, BodyTargetOverrunDistanceWorld, forward: true)
+            ? deformed.MoveTByDistance(
+                endEntryT.Value,
+                BodyTargetOverrunDistanceWorld,
+                forward: true
+            )
             : maxT;
 
         return CreateTrimmedGeometry(geometry, deformed, fromT, toT);
@@ -180,19 +202,22 @@ public sealed class PaintStrokeSnap
         PolylineSamples geometry,
         IReadOnlyList<Vector2> deformedPositions,
         float fromT,
-        float toT)
+        float toT
+    )
     {
         // All three arrays share one sampling sequence (index i is the same sample across them), so the
         // same [fromT, toT] slices them consistently. Only positions were deformed; the rest are original.
         return new PolylineSamples(
             deformedPositions.ToImmutableArray().Slice(fromT, toT),
             geometry.Pressures.ToImmutableArray().Slice(fromT, toT),
-            geometry.Tilts.ToImmutableArray().Slice(fromT, toT));
+            geometry.Tilts.ToImmutableArray().Slice(fromT, toT)
+        );
     }
 
     private static PolylineSamples CreateGeometry(
         PolylineSamples geometry,
-        IReadOnlyList<Vector2> positions)
+        IReadOnlyList<Vector2> positions
+    )
     {
         var repairedPositions = ImmutableArray.CreateBuilder<Vector2>(geometry.Count);
 
@@ -204,7 +229,8 @@ public sealed class PaintStrokeSnap
         return new PolylineSamples(
             repairedPositions.MoveToImmutable(),
             geometry.Pressures.ToImmutableArray(),
-            geometry.Tilts.ToImmutableArray());
+            geometry.Tilts.ToImmutableArray()
+        );
     }
 
     // Pierce judgment: query the original stroke against the arrangement and, per endpoint, find the
@@ -212,17 +238,18 @@ public sealed class PaintStrokeSnap
     // start, max QueryT for the end). A crossing is attributed to the endpoint in whose half it falls.
     // Returns null for an endpoint that does not pierce.
     private static (float? StartEntryT, float? EndEntryT) QueryPierceEntries(
-        Arrangement arr,
+        StrokeArrangement? arr,
         PolylineSamples geometry,
         PaintStrokeSnapTarget? startTarget,
         PaintStrokeSnapTarget? endTarget,
-        float snapDistance)
+        float snapDistance
+    )
     {
         if (arr == null)
             return (null, null);
 
         var polyline = ImmutableArray.CreateRange(geometry.Positions);
-        var intersections = arr.PolylineQueryCurveIntersections(polyline);
+        var intersections = arr.Intersections(polyline.AsSpan());
         if (intersections.Length == 0)
             return (null, null);
 
@@ -235,12 +262,22 @@ public sealed class PaintStrokeSnap
         float? endEntryT = null;
         foreach (var hit in intersections)
         {
-            if (startTarget.HasValue && hit.SourceShape == startTarget.Value.Curve && hit.QueryT <= mid
-                && hit.Position.DistanceSquaredTo(startTarget.Value.HitPoint) <= snapLocalRadiusSq)
-                startEntryT = startEntryT is { } s ? Mathf.Min(s, hit.QueryT) : hit.QueryT;
-            if (endTarget.HasValue && hit.SourceShape == endTarget.Value.Curve && hit.QueryT >= mid
-                && hit.Position.DistanceSquaredTo(endTarget.Value.HitPoint) <= snapLocalRadiusSq)
-                endEntryT = endEntryT is { } e ? Mathf.Max(e, hit.QueryT) : hit.QueryT;
+            if (
+                startTarget.HasValue
+                && LayerStrokeTopology.SourceEntity(hit.Source) == startTarget.Value.Curve
+                && hit.QueryT <= mid
+                && Vector2.DistanceSquared(hit.Position, startTarget.Value.HitPoint)
+                    <= snapLocalRadiusSq
+            )
+                startEntryT = startEntryT is { } s ? Math.Min(s, hit.QueryT) : hit.QueryT;
+            if (
+                endTarget.HasValue
+                && LayerStrokeTopology.SourceEntity(hit.Source) == endTarget.Value.Curve
+                && hit.QueryT >= mid
+                && Vector2.DistanceSquared(hit.Position, endTarget.Value.HitPoint)
+                    <= snapLocalRadiusSq
+            )
+                endEntryT = endEntryT is { } e ? Math.Max(e, hit.QueryT) : hit.QueryT;
         }
         return (startEntryT, endEntryT);
     }
@@ -252,7 +289,8 @@ public sealed class PaintStrokeSnap
     private static Vector2 ResolveRepairPoint(
         IReadOnlyList<Vector2> strokePositions,
         PaintStrokeSnapTarget target,
-        bool repairStart)
+        bool repairStart
+    )
     {
         var targetPositions = target.Curve.Get<SampledPolyline>().Positions.Value;
         var hitPoint = targetPositions.Sample(target.HitT);
@@ -263,17 +301,17 @@ public sealed class PaintStrokeSnap
         if (t >= targetPositions.Length - 1f - Epsilon)
             return targetPositions[^1];
 
-        int segIndex = Mathf.Min((int)t, targetPositions.Length - 2);
+        int segIndex = Math.Min((int)t, targetPositions.Length - 2);
         var segDir = targetPositions[segIndex + 1] - targetPositions[segIndex];
-        var normal = new Vector2(segDir.Y, -segDir.X).Normalized();
+        var normal = Vector2.Normalize(new Vector2(segDir.Y, -segDir.X));
 
         int endpoint = repairStart ? 0 : strokePositions.Count - 1;
         int step = repairStart ? 1 : -1;
         float bodyBulkSd = 0f;
         for (int i = endpoint + step; i >= 0 && i < strokePositions.Count; i += step)
         {
-            float sd = (strokePositions[i] - hitPoint).Dot(normal);
-            if (Mathf.Abs(sd) > Epsilon)
+            float sd = Vector2.Dot(strokePositions[i] - hitPoint, normal);
+            if (Math.Abs(sd) > Epsilon)
             {
                 bodyBulkSd = sd;
                 break;

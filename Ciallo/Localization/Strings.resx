@@ -1,0 +1,423 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Start" xml:space="preserve"><value>Start</value></data>
+  <data name="NewDocument" xml:space="preserve"><value>New document</value></data>
+  <data name="OpenDocument" xml:space="preserve"><value>Open document</value></data>
+  <data name="Untitled" xml:space="preserve"><value>Untitled</value></data>
+  <data name="RecentDocuments" xml:space="preserve"><value>Recent documents</value></data>
+  <data name="NoRecentDocuments" xml:space="preserve"><value>No recent documents yet.</value></data>
+  <data name="RemoveRecent" xml:space="preserve"><value>Remove from recent files</value></data>
+  <data name="Settings" xml:space="preserve"><value>Settings</value></data>
+  <data name="UIScale" xml:space="preserve"><value>UI scale</value></data>
+  <data name="ResetScale" xml:space="preserve"><value>Reset to 100%</value></data>
+  <data name="Language" xml:space="preserve"><value>Language</value></data>
+  <data name="PressureLibrary" xml:space="preserve"><value>Pen pressure calibration</value></data>
+  <data name="PressureLibraryHint" xml:space="preserve"><value>Pick your tablet and pen to calibrate pressure with built-in measurements.</value></data>
+  <data name="Brand" xml:space="preserve"><value>Brand</value></data>
+  <data name="Pen" xml:space="preserve"><value>Pen</value></data>
+  <data name="Tablet" xml:space="preserve"><value>Tablet</value></data>
+  <data name="NoMeasurements" xml:space="preserve"><value>No measurements selected yet.</value></data>
+  <data name="Timeline" xml:space="preserve"><value>Timeline</value></data>
+  <data name="Layers" xml:space="preserve"><value>Layers</value></data>
+  <data name="Folder" xml:space="preserve"><value>Folder</value></data>
+  <data name="CelFolder" xml:space="preserve"><value>Cel folder</value></data>
+  <data name="DefaultBrush" xml:space="preserve"><value>Default brush</value></data>
+  <data name="Image" xml:space="preserve"><value>Image</value></data>
+  <data name="PaintLayer" xml:space="preserve"><value>Paint layer</value></data>
+  <data name="VectorFillLayer" xml:space="preserve"><value>Vector fill layer</value></data>
+  <data name="Color" xml:space="preserve"><value>Color</value></data>
+  <data name="MeasurementDate" xml:space="preserve"><value>Measurement</value></data>
+  <data name="SelectedMeasurement" xml:space="preserve"><value>{0} · {1} measured points</value></data>
+  <data name="PhysicalForce" xml:space="preserve"><value>Nib force (g)</value></data>
+  <data name="PressureOutput" xml:space="preserve"><value>Pressure</value></data>
+  <data name="RawPressure" xml:space="preserve"><value>Pen's raw reading</value></data>
+  <data name="MeasuredPressure" xml:space="preserve"><value>Measured pressure</value></data>
+  <data name="MappedPressure" xml:space="preserve"><value>After adjustment</value></data>
+  <data name="PressureMapping" xml:space="preserve"><value>Pressure curve</value></data>
+  <data name="FullPressureReading" xml:space="preserve"><value>Pen reading that counts as full pressure</value></data>
+  <data name="AutoCalibrate" xml:space="preserve"><value>Auto-calibrate</value></data>
+  <data name="AutoCalibrationHint" xml:space="preserve"><value>Auto-calibrate builds a simple curve from the measurements so pressure rises evenly with how hard you press. To reach full pressure with a lighter touch, lower the full-pressure reading and calibrate again.</value></data>
+  <data name="CalibrationUnavailable" xml:space="preserve"><value>This measurement has no usable data below the current full-pressure reading, so it can't be calibrated.</value></data>
+  <data name="LinearCurve" xml:space="preserve"><value>Straight line</value></data>
+  <data name="SoftCurve" xml:space="preserve"><value>Soft</value></data>
+  <data name="FirmCurve" xml:space="preserve"><value>Firm</value></data>
+  <data name="SCurve" xml:space="preserve"><value>S curve</value></data>
+  <data name="MappingCurveHint" xml:space="preserve"><value>Click the curve to add a point and drag it right away (up to 12). To delete a point, drag it out of the chart and release; drag it back to keep it. You can also select it and press Delete. At least one point stays. Beyond the first and last points, pressure stays flat. Arrow keys nudge a point, Shift moves faster, Esc cancels a drag.</value></data>
+  <data name="TopologyRepair" xml:space="preserve"><value>Line art repair</value></data>
+  <data name="RepairMethod" xml:space="preserve"><value>Repair method</value></data>
+  <data name="GapRepair" xml:space="preserve"><value>Close gaps</value></data>
+  <data name="Trim" xml:space="preserve"><value>Trim</value></data>
+  <data name="MaximumGapLength" xml:space="preserve"><value>Largest gap to close</value></data>
+  <data name="CanvasEditingNotImplemented" xml:space="preserve"><value>This tool can't be used directly on the canvas yet.</value></data>
+  <data name="TrimNoBoundaries" xml:space="preserve"><value>This layer has no line art to trim.</value></data>
+  <data name="TrimDrag" xml:space="preserve"><value>Drag across the line sections you want to remove.</value></data>
+  <data name="TrimRelease" xml:space="preserve"><value>Release to remove them, or cancel to keep everything as it was.</value></data>
+  <data name="SelectAll" xml:space="preserve"><value>Select all</value></data>
+  <data name="DeselectShapes" xml:space="preserve"><value>Deselect</value></data>
+  <data name="SelectionHint" xml:space="preserve"><value>Click a stroke, fill, or fill marker to move it or change its color.</value></data>
+  <data name="SelectionHitArea" xml:space="preserve"><value>Pick by</value></data>
+  <data name="ShapeCoverage" xml:space="preserve"><value>Painted area</value></data>
+  <data name="ShapePath" xml:space="preserve"><value>Stroke center line / fill edge</value></data>
+  <data name="ShapePathRadius" xml:space="preserve"><value>Pick distance (px)</value></data>
+  <data name="ShapeEditMode" xml:space="preserve"><value>Edit mode</value></data>
+  <data name="RectTransform" xml:space="preserve"><value>Transform box</value></data>
+  <data name="BezierDeform" xml:space="preserve"><value>Curve deform</value></data>
+  <data name="MixedShapeColors" xml:space="preserve"><value>Mixed colors</value></data>
+  <data name="SendToBack" xml:space="preserve"><value>Send to back</value></data>
+  <data name="BringToFront" xml:space="preserve"><value>Bring to front</value></data>
+  <data name="ConvertToStrokes" xml:space="preserve"><value>Convert to strokes</value></data>
+  <data name="ConvertToFills" xml:space="preserve"><value>Convert to fills</value></data>
+  <data name="PolygonUnion" xml:space="preserve"><value>Union</value></data>
+  <data name="PolygonSubtract" xml:space="preserve"><value>Subtract</value></data>
+  <data name="PolygonIntersect" xml:space="preserve"><value>Intersect</value></data>
+  <data name="PolygonExclude" xml:space="preserve"><value>Exclude</value></data>
+  <data name="RadiusMultiplier" xml:space="preserve"><value>Thickness multiplier</value></data>
+  <data name="ApplyStrokeRadii" xml:space="preserve"><value>Apply to selected strokes</value></data>
+  <data name="SimplificationTolerance" xml:space="preserve"><value>Simplify amount</value></data>
+  <data name="SimplifyPath" xml:space="preserve"><value>Reduce points</value></data>
+  <data name="SmoothPath" xml:space="preserve"><value>Smooth</value></data>
+  <data name="CurvedSubdivide" xml:space="preserve"><value>Add points (curved)</value></data>
+  <data name="LinearSubdivide" xml:space="preserve"><value>Add points (straight)</value></data>
+  <data name="StrokeBrushList" xml:space="preserve"><value>Stroke brushes</value></data>
+  <data name="FillBrushList" xml:space="preserve"><value>Fill brushes</value></data>
+  <data name="ToggleMatchingStrokes" xml:space="preserve"><value>Select or deselect strokes that use this brush.</value></data>
+  <data name="ToggleMatchingFills" xml:space="preserve"><value>Select or deselect fills and fill markers that use this brush.</value></data>
+  <data name="ReplacementBrush" xml:space="preserve"><value>Switch to brush</value></data>
+  <data name="ChangeStrokeBrush" xml:space="preserve"><value>Change stroke brush</value></data>
+  <data name="ChangeFillBrush" xml:space="preserve"><value>Change fill brush</value></data>
+  <data name="MissingShapeBrush" xml:space="preserve"><value>No brush</value></data>
+  <data name="ShortcutEditingHint" xml:space="preserve"><value>Select a binding to replace it, or add another key.</value></data>
+  <data name="Keyboard shortcuts" xml:space="preserve"><value>Keyboard shortcuts</value></data>
+  <data name="Keyboard shortcuts…" xml:space="preserve"><value>Keyboard shortcuts…</value></data>
+  <data name="File" xml:space="preserve"><value>File</value></data>
+  <data name="Edit" xml:space="preserve"><value>Edit</value></data>
+  <data name="Profile" xml:space="preserve"><value>Profile</value></data>
+  <data name="Duplicate…" xml:space="preserve"><value>Duplicate…</value></data>
+  <data name="Rename…" xml:space="preserve"><value>Rename…</value></data>
+  <data name="Delete" xml:space="preserve"><value>Delete</value></data>
+  <data name="Search actions or keys" xml:space="preserve"><value>Search commands or keys</value></data>
+  <data name="Import…" xml:space="preserve"><value>Import…</value></data>
+  <data name="Export…" xml:space="preserve"><value>Export…</value></data>
+  <data name="Reset profile…" xml:space="preserve"><value>Reset profile…</value></data>
+  <data name="Close" xml:space="preserve"><value>Close</value></data>
+  <data name="Save" xml:space="preserve"><value>Save</value></data>
+  <data name="Save as…" xml:space="preserve"><value>Save as…</value></data>
+  <data name="Copy" xml:space="preserve"><value>Copy</value></data>
+  <data name="Cut" xml:space="preserve"><value>Cut</value></data>
+  <data name="Paste" xml:space="preserve"><value>Paste</value></data>
+  <data name="Select all" xml:space="preserve"><value>Select all</value></data>
+  <data name="Undo" xml:space="preserve"><value>Undo</value></data>
+  <data name="Redo" xml:space="preserve"><value>Redo</value></data>
+  <data name="Confirm" xml:space="preserve"><value>Confirm</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Selection" xml:space="preserve"><value>Selection</value></data>
+  <data name="Paint brush" xml:space="preserve"><value>Paint brush</value></data>
+  <data name="Paint fill" xml:space="preserve"><value>Paint fill</value></data>
+  <data name="Bucket fill" xml:space="preserve"><value>Bucket fill</value></data>
+  <data name="Liquify" xml:space="preserve"><value>Liquify</value></data>
+  <data name="Hold to pan canvas" xml:space="preserve"><value>Hold to pan canvas</value></data>
+  <data name="Toggle snapping" xml:space="preserve"><value>Toggle snapping</value></data>
+  <data name="Toggle start taper" xml:space="preserve"><value>Toggle start fade-in</value></data>
+  <data name="Toggle end taper" xml:space="preserve"><value>Toggle end fade-out</value></data>
+  <data name="Interaction" xml:space="preserve"><value>Controls</value></data>
+  <data name="Tool" xml:space="preserve"><value>Tool</value></data>
+  <data name="PaintStroke" xml:space="preserve"><value>Brush options</value></data>
+  <data name="Add binding" xml:space="preserve"><value>Add shortcut</value></data>
+  <data name="Remove binding" xml:space="preserve"><value>Remove shortcut</value></data>
+  <data name="No matching actions" xml:space="preserve"><value>No matching commands</value></data>
+  <data name="Profile name" xml:space="preserve"><value>Profile name</value></data>
+  <data name="Choose a nonempty, unused profile name." xml:space="preserve"><value>Enter a name that isn't empty and isn't used by another profile.</value></data>
+  <data name="Restore default bindings for this profile?" xml:space="preserve"><value>Restore this profile's default shortcuts?</value></data>
+  <data name="Reset" xml:space="preserve"><value>Reset</value></data>
+  <data name="OK" xml:space="preserve"><value>OK</value></data>
+  <data name="Discard" xml:space="preserve"><value>Discard</value></data>
+  <data name="Press the new shortcut. Esc and Enter can also be assigned." xml:space="preserve"><value>Press the new shortcut. Esc and Enter can also be assigned.</value></data>
+  <data name="Invalid shortcut profile." xml:space="preserve"><value>This isn't a valid shortcut profile file.</value></data>
+  <data name="Window" xml:space="preserve"><value>Window</value></data>
+  <data name="Help" xml:space="preserve"><value>Help</value></data>
+  <data name="Close document" xml:space="preserve"><value>Close document</value></data>
+  <data name="Export as image…" xml:space="preserve"><value>Export as image…</value></data>
+  <data name="Export frame sequence…" xml:space="preserve"><value>Export image sequence…</value></data>
+  <data name="Export current frame for web…" xml:space="preserve"><value>Export current frame for web…</value></data>
+  <data name="Tool properties" xml:space="preserve"><value>Tool properties</value></data>
+  <data name="Reset layout" xml:space="preserve"><value>Reset layout</value></data>
+  <data name="Global pen pressure…" xml:space="preserve"><value>Pen pressure calibration…</value></data>
+  <data name="User manual" xml:space="preserve"><value>User manual</value></data>
+  <data name="About Ciallo" xml:space="preserve"><value>About Ciallo</value></data>
+  <data name="Copy bug report" xml:space="preserve"><value>Copy bug report</value></data>
+  <data name="Report bug" xml:space="preserve"><value>Report bug</value></data>
+  <data name="AboutDescription" xml:space="preserve"><value>Ciallo is a free and open-source software for digital painting.
+
+Ciallo's unique technologies are researched and developed by the developer Shen Ciao — inspired by love and supported by your donations.</value></data>
+  <data name="Save changes?" xml:space="preserve"><value>Save changes?</value></data>
+  <data name="Document name" xml:space="preserve"><value>Document name</value></data>
+  <data name="Preset" xml:space="preserve"><value>Preset</value></data>
+  <data name="Width" xml:space="preserve"><value>Width</value></data>
+  <data name="Height" xml:space="preserve"><value>Height</value></data>
+  <data name="Background" xml:space="preserve"><value>Background</value></data>
+  <data name="Scale" xml:space="preserve"><value>Scale</value></data>
+  <data name="Filename prefix" xml:space="preserve"><value>Filename prefix</value></data>
+  <data name="Filename suffix" xml:space="preserve"><value>Filename suffix</value></data>
+  <data name="Start number" xml:space="preserve"><value>Start number</value></data>
+  <data name="Exporting…" xml:space="preserve"><value>Exporting…</value></data>
+  <data name="Invalid export settings." xml:space="preserve"><value>Invalid export settings.</value></data>
+  <data name="Expected file extension" xml:space="preserve"><value>File extension must be</value></data>
+  <data name="Tools" xml:space="preserve"><value>Tools</value></data>
+  <data name="Animation" xml:space="preserve"><value>Animation</value></data>
+  <data name="Illustration" xml:space="preserve"><value>Illustration</value></data>
+  <data name="Open log folder" xml:space="preserve"><value>Open log folder</value></data>
+  <data name="Trace rendering for 60 seconds" xml:space="preserve"><value>Record rendering log (60 seconds)</value></data>
+  <data name="Enabled" xml:space="preserve"><value>Enabled</value></data>
+  <data name="Show color channels" xml:space="preserve"><value>Show color channels</value></data>
+  <data name="Show swatches and recent colors" xml:space="preserve"><value>Show swatches and recent colors</value></data>
+  <data name="Show picker area" xml:space="preserve"><value>Show picker area</value></data>
+  <data name="Color picker layout" xml:space="preserve"><value>Color picker layout</value></data>
+  <data name="Picker mode" xml:space="preserve"><value>Picker mode</value></data>
+  <data name="HSV rectangle" xml:space="preserve"><value>HSV rectangle</value></data>
+  <data name="HSV wheel" xml:space="preserve"><value>HSV wheel</value></data>
+  <data name="VHS circle" xml:space="preserve"><value>VHS circle</value></data>
+  <data name="OKHSL circle" xml:space="preserve"><value>OKHSL circle</value></data>
+  <data name="OK HS rectangle" xml:space="preserve"><value>OK HS rectangle</value></data>
+  <data name="OK HL rectangle" xml:space="preserve"><value>OK HL rectangle</value></data>
+  <data name="Linear" xml:space="preserve"><value>Linear</value></data>
+  <data name="Colorized Sliders" xml:space="preserve"><value>Colorized Sliders</value></data>
+  <data name="Pick a color from the screen" xml:space="preserve"><value>Pick a color from the screen</value></data>
+  <data name="Restore the original color" xml:space="preserve"><value>Restore the original color</value></data>
+  <data name="Swatches" xml:space="preserve"><value>Swatches</value></data>
+  <data name="Recent Colors" xml:space="preserve"><value>Recent Colors</value></data>
+  <data name="Add current color" xml:space="preserve"><value>Add current color</value></data>
+  <data name="Import swatches from project…" xml:space="preserve"><value>Import swatches from another document…</value></data>
+  <data name="Clear swatches" xml:space="preserve"><value>Clear swatches</value></data>
+  <data name="This project has no swatches." xml:space="preserve"><value>This document has no swatches.</value></data>
+  <data name="Select a local project file." xml:space="preserve"><value>Select a document file on this computer.</value></data>
+  <data name="Add Paint Layer to All Cels" xml:space="preserve"><value>Add Paint Layer in Every Cel</value></data>
+  <data name="Additive" xml:space="preserve"><value>Add</value></data>
+  <data name="Adjust thickness too" xml:space="preserve"><value>Adjust thickness too</value></data>
+  <data name="Adjustment Strength Tooltip" xml:space="preserve"><value>Negative values decrease, positive values increase, 0 changes nothing.</value></data>
+  <data name="Airbrush" xml:space="preserve"><value>Airbrush</value></data>
+  <data name="All Cels" xml:space="preserve"><value>All Cels</value></data>
+  <data name="Alpha" xml:space="preserve"><value>Alpha</value></data>
+  <data name="Application library" xml:space="preserve"><value>My brush library</value></data>
+  <data name="Bezier Deform Tooltip" xml:space="preserve"><value>Drag curve handles to bend the selected lines.</value></data>
+  <data name="Blank" xml:space="preserve"><value>Blank</value></data>
+  <data name="Blend" xml:space="preserve"><value>Blend</value></data>
+  <data name="Bounded area color" xml:space="preserve"><value>Enclosed area color</value></data>
+  <data name="Browse…" xml:space="preserve"><value>Browse…</value></data>
+  <data name="Brush" xml:space="preserve"><value>Brush</value></data>
+  <data name="Brush library" xml:space="preserve"><value>Brush library</value></data>
+  <data name="Brush library…" xml:space="preserve"><value>Brush library…</value></data>
+  <data name="Manage brushes" xml:space="preserve"><value>Manage brushes</value></data>
+  <data name="Replace brush" xml:space="preserve"><value>Replace brush</value></data>
+  <data name="Reorder brushes" xml:space="preserve"><value>Reorder brushes</value></data>
+  <data name="Copy brush here" xml:space="preserve"><value>Copy brush here</value></data>
+  <data name="Move brush earlier" xml:space="preserve"><value>Move brush earlier</value></data>
+  <data name="Move brush later" xml:space="preserve"><value>Move brush later</value></data>
+  <data name="New fill brush" xml:space="preserve"><value>New fill brush</value></data>
+  <data name="Brush radius" xml:space="preserve"><value>Brush radius</value></data>
+  <data name="Bézier" xml:space="preserve"><value>Bézier</value></data>
+  <data name="Cannot load image: {0}" xml:space="preserve"><value>Cannot load image: {0}</value></data>
+  <data name="Cannot select path: {0}" xml:space="preserve"><value>Cannot select path: {0}</value></data>
+  <data name="Canvas Reference Size Hint" xml:space="preserve"><value>Set the canvas size in pixels. You can still export at a higher resolution later.</value></data>
+  <data name="Clear" xml:space="preserve"><value>Clear</value></data>
+  <data name="Combine Selected Polygons Tooltip" xml:space="preserve"><value>Merge the selected fills into one shape, using the fill brush of the lowest one. Done separately in each layer.</value></data>
+  <data name="Convert To Filled Polygons Tooltip" xml:space="preserve"><value>Close each stroke into a shape and fill it with the current fill brush. Strokes that don't enclose an area are skipped.</value></data>
+  <data name="Convert To Strokes Tooltip" xml:space="preserve"><value>Trace the edge of each fill with the current stroke brush, at full pressure.</value></data>
+  <data name="Copy to library →" xml:space="preserve"><value>Copy to library →</value></data>
+  <data name="Create vector fill layer" xml:space="preserve"><value>Create vector fill layer</value></data>
+  <data name="Curve Pressure Tooltip" xml:space="preserve"><value>The pressure used when drawing with Bézier curves, which have no pen pressure. Fade-in/out and the brush's pressure settings still apply on top.</value></data>
+  <data name="Dash" xml:space="preserve"><value>Dash</value></data>
+  <data name="Dash length" xml:space="preserve"><value>Dash length</value></data>
+  <data name="Dash speed" xml:space="preserve"><value>Dash scroll speed</value></data>
+  <data name="Decrease (−) / increase (+) pressure" xml:space="preserve"><value>Decrease (−) / increase (+) pressure</value></data>
+  <data name="Default brush" xml:space="preserve"><value>Default brush</value></data>
+  <data name="Delete Blank" xml:space="preserve"><value>Remove Blank from This Frame</value></data>
+  <data name="Delete Cel" xml:space="preserve"><value>Remove Cel from This Frame</value></data>
+  <data name="Delete Frame" xml:space="preserve"><value>Delete Frame</value></data>
+  <data name="Delete Layer" xml:space="preserve"><value>Delete Layer</value></data>
+  <data name="Delete Layers" xml:space="preserve"><value>Delete Layers</value></data>
+  <data name="Delete profile {0}?" xml:space="preserve"><value>Delete profile {0}?</value></data>
+  <data name="Delete selected layers" xml:space="preserve"><value>Delete selected layers</value></data>
+  <data name="Disk opacity" xml:space="preserve"><value>Opacity from center to edge</value></data>
+  <data name="Document brush settings" xml:space="preserve"><value>Document brush settings</value></data>
+  <data name="Document brushes" xml:space="preserve"><value>Document brushes</value></data>
+  <data name="Document Brushes Scope" xml:space="preserve"><value>Stored in this document. Editing a brush also changes the strokes already drawn with it.</value></data>
+  <data name="Document radius" xml:space="preserve"><value>Same as document</value></data>
+  <data name="Duplicate" xml:space="preserve"><value>Duplicate</value></data>
+  <data name="Edit…" xml:space="preserve"><value>Edit…</value></data>
+  <data name="End pressure taper" xml:space="preserve"><value>End pressure taper</value></data>
+  <data name="End Pressure Taper Tooltip" xml:space="preserve"><value>Pressure falls from its real value to 0 over the end length, so the line fades out.
+Whether it gets thinner or lighter depends on the brush's pressure settings.</value></data>
+  <data name="End taper length" xml:space="preserve"><value>End taper length</value></data>
+  <data name="Erase" xml:space="preserve"><value>Erase</value></data>
+  <data name="Eraser" xml:space="preserve"><value>Eraser</value></data>
+  <data name="Expand or collapse" xml:space="preserve"><value>Expand or collapse</value></data>
+  <data name="Liquify falloff" xml:space="preserve"><value>Brush falloff</value></data>
+  <data name="Falloff" xml:space="preserve"><value>Edge softness</value></data>
+  <data name="Fill" xml:space="preserve"><value>Fill</value></data>
+  <data name="Fill brush" xml:space="preserve"><value>Fill brush</value></data>
+  <data name="Frames per second" xml:space="preserve"><value>Frame rate (FPS)</value></data>
+  <data name="Freehand" xml:space="preserve"><value>Freehand</value></data>
+  <data name="G-pen" xml:space="preserve"><value>G-pen</value></data>
+  <data name="Gap aware" xml:space="preserve"><value>Close small line gaps</value></data>
+  <data name="Gap factor" xml:space="preserve"><value>Gap closing strength</value></data>
+  <data name="Gap length" xml:space="preserve"><value>Space length</value></data>
+  <data name="Go to playback end" xml:space="preserve"><value>Go to playback end</value></data>
+  <data name="Go to playback start" xml:space="preserve"><value>Go to playback start</value></data>
+  <data name="Group Layers" xml:space="preserve"><value>Group Layers</value></data>
+  <data name="Hard airbrush" xml:space="preserve"><value>Hard airbrush</value></data>
+  <data name="Ignore holes" xml:space="preserve"><value>Fill over holes</value></data>
+  <data name="Images" xml:space="preserve"><value>Images</value></data>
+  <data name="Import image layer" xml:space="preserve"><value>Import image layer</value></data>
+  <data name="Independent color" xml:space="preserve"><value>Use brush's own color</value></data>
+  <data name="Independent flow" xml:space="preserve"><value>Use brush's own flow</value></data>
+  <data name="Independent opacity" xml:space="preserve"><value>Use brush's own opacity</value></data>
+  <data name="Independent radius" xml:space="preserve"><value>Brush's own radius</value></data>
+  <data name="Independent Radius Tooltip" xml:space="preserve"><value>If set, new strokes use this brush's own radius. If empty, they use the document's brush radius. Pressure still affects thickness.</value></data>
+  <data name="Insert Cel:" xml:space="preserve"><value>Show in this frame:</value></data>
+  <data name="Insert Frame" xml:space="preserve"><value>Insert Frame</value></data>
+  <data name="Invert RGB" xml:space="preserve"><value>Invert</value></data>
+  <data name="Layer blend mode" xml:space="preserve"><value>Layer blend mode</value></data>
+  <data name="Layer clipping mask" xml:space="preserve"><value>Layer clipping mask</value></data>
+  <data name="Layer mark color" xml:space="preserve"><value>Layer mark color</value></data>
+  <data name="Layer opacity" xml:space="preserve"><value>Layer opacity</value></data>
+  <data name="Library brush settings" xml:space="preserve"><value>Brush library settings</value></data>
+  <data name="Library Brushes Scope" xml:space="preserve"><value>Shared by all documents. To use one here, first copy it to the document with "← Copy to document".</value></data>
+  <data name="Load image" xml:space="preserve"><value>Load image</value></data>
+  <data name="Load…" xml:space="preserve"><value>Load…</value></data>
+  <data name="Loop playback" xml:space="preserve"><value>Loop playback</value></data>
+  <data name="Mapping pen" xml:space="preserve"><value>Mapping pen</value></data>
+  <data name="Marker" xml:space="preserve"><value>Marker</value></data>
+  <data name="Marker radius" xml:space="preserve"><value>Marker radius</value></data>
+  <data name="Marker tint" xml:space="preserve"><value>Marker color</value></data>
+  <data name="Mask" xml:space="preserve"><value>Mask image</value></data>
+  <data name="MaskDisk" xml:space="preserve"><value>Soft round edge</value></data>
+  <data name="MaskTexture" xml:space="preserve"><value>Use mask image</value></data>
+  <data name="Merge Layers" xml:space="preserve"><value>Merge Layers</value></data>
+  <data name="Mode" xml:space="preserve"><value>Mode</value></data>
+  <data name="Multiply" xml:space="preserve"><value>Multiply</value></data>
+  <data name="Name" xml:space="preserve"><value>Name</value></data>
+  <data name="New" xml:space="preserve"><value>New</value></data>
+  <data name="New Animation Cel" xml:space="preserve"><value>New Cel</value></data>
+  <data name="New animation folder" xml:space="preserve"><value>New animation folder</value></data>
+  <data name="New cel folder" xml:space="preserve"><value>New cel folder</value></data>
+  <data name="New Cel Folder Layer" xml:space="preserve"><value>New Cel Folder Layer</value></data>
+  <data name="New Document Preset Hint" xml:space="preserve"><value>Animation shows the timeline. Illustration hides it. You can change this later from Window → Timeline.</value></data>
+  <data name="New Folder Layer" xml:space="preserve"><value>New Folder Layer</value></data>
+  <data name="New Paint Layer" xml:space="preserve"><value>New Paint Layer</value></data>
+  <data name="Next frame" xml:space="preserve"><value>Next frame</value></data>
+  <data name="Normal" xml:space="preserve"><value>Normal</value></data>
+  <data name="Not available on the selected layers." xml:space="preserve"><value>Not available on the selected layers.</value></data>
+  <data name="Onion skin" xml:space="preserve"><value>Onion skin</value></data>
+  <data name="Opacity density" xml:space="preserve"><value>Spray density</value></data>
+  <data name="Open a document to use tools." xml:space="preserve"><value>Open a document to use tools.</value></data>
+  <data name="Operation" xml:space="preserve"><value>How to combine</value></data>
+  <data name="Output" xml:space="preserve"><value>Result</value></data>
+  <data name="Paint Fill Operation Tooltip" xml:space="preserve"><value>The new shape is combined with overlapping fills in this layer that use the same fill brush. If fills are selected, only those are used. Subtract cuts out the area you painted; Intersect keeps only that area.</value></data>
+  <data name="Pencil" xml:space="preserve"><value>Pencil</value></data>
+  <data name="Pick screen color" xml:space="preserve"><value>Pick screen color</value></data>
+  <data name="Pinch (−) / expand (+)" xml:space="preserve"><value>Shrink (−) / expand (+)</value></data>
+  <data name="Pinch / expand" xml:space="preserve"><value>Shrink / expand</value></data>
+  <data name="Place at bottom" xml:space="preserve"><value>Put new fill at the bottom</value></data>
+  <data name="Play" xml:space="preserve"><value>Play</value></data>
+  <data name="Poly Bezier Fill Tooltip" xml:space="preserve"><value>Multi-segment Bézier: press Enter to close with a straight line. Click the first point to close with a curve; drag before releasing to adjust the handles at the join.</value></data>
+  <data name="Poly cubic Bézier" xml:space="preserve"><value>Multi-segment Bézier</value></data>
+  <data name="Polygon" xml:space="preserve"><value>Fill shape</value></data>
+  <data name="Pressure" xml:space="preserve"><value>Pressure</value></data>
+  <data name="Pressure Adjustment Hint" xml:space="preserve"><value>Edits the pressure recorded in each stroke. Whether the color gets lighter or darker depends on whether the brush has "Pressure controls flow" turned on.</value></data>
+  <data name="Pressure Taper Length Tooltip" xml:space="preserve"><value>Length of the fade, in canvas units. 0 turns it off for this end.</value></data>
+  <data name="Pressure Thickness Coupling Hint" xml:space="preserve"><value>Thickness changes along with pressure, following each stroke brush's "Pressure → radius" curve. Once pressure reaches its limit, thickness stops changing. Brushes without "Pressure controls radius" keep their thickness.</value></data>
+  <data name="Pressure → flow" xml:space="preserve"><value>Pressure → flow</value></data>
+  <data name="Pressure → radius" xml:space="preserve"><value>Pressure → radius</value></data>
+  <data name="Pressure2Flow" xml:space="preserve"><value>Pressure controls flow</value></data>
+  <data name="Pressure2Radius" xml:space="preserve"><value>Pressure controls radius</value></data>
+  <data name="Previous frame" xml:space="preserve"><value>Previous frame</value></data>
+  <data name="Push" xml:space="preserve"><value>Push</value></data>
+  <data name="Radius" xml:space="preserve"><value>Radius</value></data>
+  <data name="Recent Document List Tooltip" xml:space="preserve"><value>Click a path to open it. Click − to remove it from recent files.</value></data>
+  <data name="Rename Cel" xml:space="preserve"><value>Rename Cel</value></data>
+  <data name="Rename Cels by Exposure" xml:space="preserve"><value>Rename Cels 1, 2, 3… in Timeline Order</value></data>
+  <data name="Rendering" xml:space="preserve"><value>Brush type</value></data>
+  <data name="Replace Cel:" xml:space="preserve"><value>Replace with:</value></data>
+  <data name="Replace library selection →" xml:space="preserve"><value>Overwrite selected library brush →</value></data>
+  <data name="Restore built-ins" xml:space="preserve"><value>Restore built-in brushes</value></data>
+  <data name="RGB" xml:space="preserve"><value>RGB</value></data>
+  <data name="Rotate 90°" xml:space="preserve"><value>Rotate 90°</value></data>
+  <data name="Rotation noise" xml:space="preserve"><value>Random rotation range</value></data>
+  <data name="RotationNoise" xml:space="preserve"><value>Randomize rotation</value></data>
+  <data name="Save file" xml:space="preserve"><value>Save file</value></data>
+  <data name="Select a file" xml:space="preserve"><value>Select a file</value></data>
+  <data name="Select a file or folder on the local filesystem." xml:space="preserve"><value>Select a file or folder on the local filesystem.</value></data>
+  <data name="Select a folder" xml:space="preserve"><value>Select a folder</value></data>
+  <data name="Select Matching Cel Layers Tooltip" xml:space="preserve"><value>Select the layers with the same name in every cel</value></data>
+  <data name="Selected Color Tooltip" xml:space="preserve"><value>Change the color and opacity of the selection. If the brush has its own color or opacity, the brush's setting wins.</value></data>
+  <data name="Set Playback End" xml:space="preserve"><value>Set Playback End</value></data>
+  <data name="Set Playback Start" xml:space="preserve"><value>Set Playback Start</value></data>
+  <data name="Shortcuts" xml:space="preserve"><value>Shortcuts</value></data>
+  <data name="Show reference wireframe" xml:space="preserve"><value>Show reference layer outline</value></data>
+  <data name="Show selection wireframe" xml:space="preserve"><value>Show selection wireframe</value></data>
+  <data name="Simplification Tolerance Tooltip" xml:space="preserve"><value>How far a line may drift from the original, in canvas units. Larger values remove more points. 0 keeps every point.</value></data>
+  <data name="Snap distance" xml:space="preserve"><value>Snap distance</value></data>
+  <data name="Snapping" xml:space="preserve"><value>Snapping</value></data>
+  <data name="Soft airbrush" xml:space="preserve"><value>Soft airbrush</value></data>
+  <data name="Soft eraser" xml:space="preserve"><value>Soft eraser</value></data>
+  <data name="Splatter" xml:space="preserve"><value>Splatter</value></data>
+  <data name="Split Stroke and Fill" xml:space="preserve"><value>Split into Stroke and Fill Layers</value></data>
+  <data name="Stamp" xml:space="preserve"><value>Stamp</value></data>
+  <data name="Stamp interval" xml:space="preserve"><value>Stamp interval</value></data>
+  <data name="Stamp rotation (°)" xml:space="preserve"><value>Stamp rotation (°)</value></data>
+  <data name="StampTexture" xml:space="preserve"><value>Use stamp image</value></data>
+  <data name="TaperInRow" xml:space="preserve"><value>Taper in</value></data>
+  <data name="TaperOutRow" xml:space="preserve"><value>Taper out</value></data>
+  <data name="Start pressure taper" xml:space="preserve"><value>Start pressure taper</value></data>
+  <data name="Start Pressure Taper Tooltip" xml:space="preserve"><value>Pressure rises from 0 to its real value over the start length, so the line fades in.
+Whether it gets thinner or lighter depends on the brush's pressure settings.</value></data>
+  <data name="Start taper length" xml:space="preserve"><value>Start taper length</value></data>
+  <data name="Stop playback" xml:space="preserve"><value>Stop playback</value></data>
+  <data name="Strength" xml:space="preserve"><value>Strength</value></data>
+  <data name="Stroke brush" xml:space="preserve"><value>Stroke brush</value></data>
+  <data name="Stroke Radius Multiplier Tooltip" xml:space="preserve"><value>Multiplies the thickness of every selected stroke by this number. For example, 0.5 makes them half as thick.</value></data>
+  <data name="Subtract Selected Polygons Tooltip" xml:space="preserve"><value>Cut the selected upper fills out of the lowest fill, which keeps its fill brush. Done separately in each layer.</value></data>
+  <data name="Thickness" xml:space="preserve"><value>Thickness</value></data>
+  <data name="Thin (−) / thicken (+)" xml:space="preserve"><value>Thin (−) / thicken (+)</value></data>
+  <data name="Toggle selection" xml:space="preserve"><value>Toggle selection</value></data>
+  <data name="Unavailable Cel Layer Tooltip" xml:space="preserve"><value>This layer doesn't exist in the current cel. Selecting it only affects the other cels.</value></data>
+  <data name="Ungroup Folder" xml:space="preserve"><value>Dissolve Folder</value></data>
+  <data name="Vanilla" xml:space="preserve"><value>Standard</value></data>
+  <data name="Visibility" xml:space="preserve"><value>Visibility</value></data>
+  <data name="Within all cels" xml:space="preserve"><value>Within all cels</value></data>
+  <data name="Within current cel" xml:space="preserve"><value>Within current cel</value></data>
+  <data name="Wrap Children in Folders" xml:space="preserve"><value>Put Each Child in Its Own Folder</value></data>
+  <data name="Wrap Self into Folder" xml:space="preserve"><value>Put into a Folder</value></data>
+  <data name="← Copy to document" xml:space="preserve"><value>← Copy to document</value></data>
+  <data name="← Replace document selection" xml:space="preserve"><value>← Overwrite selected document brush</value></data>
+  <data name="Blend mode" xml:space="preserve"><value>Blend mode</value></data>
+  <data name="Mark color" xml:space="preserve"><value>Mark color</value></data>
+  <data name="Opacity" xml:space="preserve"><value>Opacity</value></data>
+  <data name="Show view outline" xml:space="preserve"><value>Show view outline</value></data>
+  <data name="Navigator" xml:space="preserve"><value>Navigator</value></data>
+  <data name="Zoom" xml:space="preserve"><value>Zoom</value></data>
+  <data name="Rotation" xml:space="preserve"><value>Rotation</value></data>
+  <data name="Zoom out" xml:space="preserve"><value>Zoom out</value></data>
+  <data name="Zoom in" xml:space="preserve"><value>Zoom in</value></data>
+  <data name="Actual pixels" xml:space="preserve"><value>Actual pixels</value></data>
+  <data name="Fit canvas" xml:space="preserve"><value>Fit canvas</value></data>
+  <data name="Rotate left" xml:space="preserve"><value>Rotate left</value></data>
+  <data name="Rotate right" xml:space="preserve"><value>Rotate right</value></data>
+  <data name="Reset rotation" xml:space="preserve"><value>Reset rotation</value></data>
+  <data name="Mirror horizontally" xml:space="preserve"><value>Mirror horizontally</value></data>
+  <data name="Mirror vertically" xml:space="preserve"><value>Mirror vertically</value></data>
+  <data name="Drop an image here or click to load" xml:space="preserve"><value>Drop an image here or click to load</value></data>
+  <data name="Export details" xml:space="preserve"><value>Export details</value></data>
+  <data name="Export output" xml:space="preserve"><value>Output</value></data>
+  <data name="{0:N0} × {1:N0} px" xml:space="preserve"><value>{0:N0} × {1:N0} px</value></data>
+  <data name="Tiles per frame: {0:N0} columns × {1:N0} rows, {2:N0} × {3:N0} px each." xml:space="preserve"><value>Tiles per frame: {0:N0} columns × {1:N0} rows, {2:N0} × {3:N0} px each.</value></data>
+  <data name="Estimated GPU working memory: {0:N1} MiB ({1} layer targets, output and readback)." xml:space="preserve"><value>Estimated GPU working memory: {0:N1} MiB ({1} layer targets, output and readback).</value></data>
+  <data name="GPU estimate excludes document resources and driver overhead." xml:space="preserve"><value>GPU estimate excludes document resources and driver overhead.</value></data>
+  <data name="Rendered one tile at a time in horizontal bands. CPU stitching buffer: {0:N1} MiB." xml:space="preserve"><value>Rendered one tile at a time in horizontal bands. CPU stitching buffer: {0:N1} MiB.</value></data>
+  <data name="Resize document" xml:space="preserve"><value>Resize document</value></data>
+  <data name="Dimensions (px)" xml:space="preserve"><value>Dimensions (px)</value></data>
+  <data name="Lock aspect ratio" xml:space="preserve"><value>Lock aspect ratio</value></data>
+  <data name="Resize anchor" xml:space="preserve"><value>Resize anchor</value></data>
+</root>

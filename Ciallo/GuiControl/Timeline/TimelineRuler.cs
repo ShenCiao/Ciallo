@@ -1,616 +1,316 @@
-using System.Collections.Immutable;
+using Ciallo.Localization;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Documents;
+using Avalonia.Input;
+using Avalonia.Media;
 using Ciallo.Command;
 using Ciallo.Data;
-using Frent;
-using Godot;
-using R3;
+using Ciallo.Widget;
 
 namespace Ciallo.GuiControl;
 
-/// <summary>
-/// Draws frame-number ruler ticks and draggable playback-range handles.
-/// </summary>
-[Tool]
-public partial class TimelineRuler : Control
+public sealed class TimelineRuler : Control
 {
-    private const float EditorPreviewPixelsPerFrame = 32f;
-    private const float EditorPreviewScrollOffsetFrame = -5f;
-    private const int EditorPreviewPlaybackStart = 0;
-    private const int EditorPreviewPlaybackEnd = 24;
+    public static readonly StyledProperty<IBrush> TickBrushProperty =
+        AvaloniaProperty.Register<TimelineRuler, IBrush>(nameof(TickBrush), Brushes.Gray);
+    public IBrush TickBrush { get => GetValue(TickBrushProperty); set => SetValue(TickBrushProperty, value); }
 
-    #region Export
+    public static readonly StyledProperty<IBrush> OutsideBrushProperty =
+        AvaloniaProperty.Register<TimelineRuler, IBrush>(nameof(OutsideBrush), Brushes.Gray);
+    public IBrush OutsideBrush { get => GetValue(OutsideBrushProperty); set => SetValue(OutsideBrushProperty, value); }
 
-    [Export]
-    public int MajorTickHeight
+    public static readonly StyledProperty<IBrush> RangeBrushProperty =
+        AvaloniaProperty.Register<TimelineRuler, IBrush>(nameof(RangeBrush), Brushes.Transparent);
+    public IBrush RangeBrush { get => GetValue(RangeBrushProperty); set => SetValue(RangeBrushProperty, value); }
+
+    public static readonly StyledProperty<IBrush> StartBrushProperty =
+        AvaloniaProperty.Register<TimelineRuler, IBrush>(nameof(StartBrush), Brushes.MediumSeaGreen);
+    public IBrush StartBrush { get => GetValue(StartBrushProperty); set => SetValue(StartBrushProperty, value); }
+
+    public static readonly StyledProperty<IBrush> EndBrushProperty =
+        AvaloniaProperty.Register<TimelineRuler, IBrush>(nameof(EndBrush), Brushes.IndianRed);
+    public IBrush EndBrush { get => GetValue(EndBrushProperty); set => SetValue(EndBrushProperty, value); }
+
+    public static readonly StyledProperty<IBrush> HoverBrushProperty =
+        AvaloniaProperty.Register<TimelineRuler, IBrush>(nameof(HoverBrush), Brushes.SkyBlue);
+    public IBrush HoverBrush { get => GetValue(HoverBrushProperty); set => SetValue(HoverBrushProperty, value); }
+
+    public static readonly StyledProperty<IBrush> MenuBrushProperty =
+        AvaloniaProperty.Register<TimelineRuler, IBrush>(nameof(MenuBrush), Brushes.Transparent);
+    public IBrush MenuBrush { get => GetValue(MenuBrushProperty); set => SetValue(MenuBrushProperty, value); }
+
+    public static readonly StyledProperty<double> MajorTickLengthProperty =
+        AvaloniaProperty.Register<TimelineRuler, double>(nameof(MajorTickLength), 19);
+    public double MajorTickLength { get => GetValue(MajorTickLengthProperty); set => SetValue(MajorTickLengthProperty, value); }
+
+    public static readonly StyledProperty<double> MinorTickLengthProperty =
+        AvaloniaProperty.Register<TimelineRuler, double>(nameof(MinorTickLength), 12);
+    public double MinorTickLength { get => GetValue(MinorTickLengthProperty); set => SetValue(MinorTickLengthProperty, value); }
+
+    public static readonly StyledProperty<double> FontSizeProperty =
+        Avalonia.Controls.Documents.TextElement.FontSizeProperty.AddOwner<TimelineRuler>();
+    public double FontSize { get => GetValue(FontSizeProperty); set => SetValue(FontSizeProperty, value); }
+
+    static TimelineRuler()
     {
-        get;
-        set
-        {
-            field = value;
-            QueueRedraw();
-        }
-    } = 16;
-
-    [Export]
-    public int MinorTickHeight
-    {
-        get;
-        set
-        {
-            field = value;
-            QueueRedraw();
-        }
-    } = 6;
-
-    /// <summary>Minimum pixel gap between displayed labels.</summary>
-    [Export]
-    public float MinLabelSpacingPx
-    {
-        get;
-        set
-        {
-            field = value;
-            QueueRedraw();
-        }
-    } = 40f;
-
-    /// <summary>Minimum pixel gap between tick marks.</summary>
-    [Export]
-    public float MinTickSpacingPx
-    {
-        get;
-        set
-        {
-            field = value;
-            QueueRedraw();
-        }
-    } = 8f;
-
-    [Export]
-    public Color TickColor
-    {
-        get;
-        set
-        {
-            field = value;
-            QueueRedraw();
-        }
-    } = new Color(0.65f, 0.65f, 0.65f);
-
-    /// <summary>Pixel height of the seconds band drawn above the frame-tick band.</summary>
-    [Export]
-    public float SecondsBandHeight
-    {
-        get;
-        set
-        {
-            field = value;
-            QueueRedraw();
-        }
-    } = 18f;
-
-    [Export] public TimelineRulerRightClickMenu RightClickMenu { get; set; }
-
-    #endregion
-
-    // ── Private state ────────────────────────────────────────────────────────
-    private float _pixelsPerFrame = 20f;
-    private float _scrollOffset;
-    private float _fps = 24f;
-    private ReactiveProperty<int> _currentFrame;
-    private ReactiveProperty<int> _playbackStart;
-    private ReactiveProperty<int> _playbackEnd;
-    private SelectionManager _selectionManager;
-    private Playhead _playhead;
-    private readonly ReactiveProperty<bool> _isScrubbing = new(false);
-    public ReadOnlyReactiveProperty<bool> IsScrubbing => _isScrubbing;
-
-    private enum DragMode { None, PendingFrame, Frame, StartHandle, EndHandle }
-
-    private const float DragStartDistance = 3f;
-    private DragMode _dragMode = DragMode.None;
-    private int? _hoverFrame;
-    private Vector2 _dragStartPosition;
-    private int _frameAtDragStart;
-    private int _playbackStartAtDragStart;
-    private int _playbackEndAtDragStart;
-    private int? _rightClickIndicatorFrame;
-
-    #region Theme
-
-    public int LabelFontSize;
-    public Color LabelColor;
-    public Color PlaybackBackgroundColor;
-    public Color OutOfPlaybackBackgroundColor;
-    public Color OutOfPlaybackLabelColor;
-    public Color OutOfPlaybackTickColor;
-    public Color HintDotColor;
-
-    public void InitTheme()
-    {
-        StyleBoxFlat styleBox;
-        styleBox = (StyleBoxFlat)GetThemeStylebox("normal", "Button");
-        PlaybackBackgroundColor = styleBox.BgColor;
-        styleBox = (StyleBoxFlat)GetThemeStylebox("disabled", "Button");
-        OutOfPlaybackBackgroundColor = styleBox.BgColor;
-        LabelColor = GetThemeColor("font_color", "Label");
-        LabelFontSize = (int)(0.8 * GetThemeFontSize("font_size", "Label"));
-        OutOfPlaybackLabelColor = GetThemeColor("font_disabled_color", "Button");
-        OutOfPlaybackTickColor = OutOfPlaybackLabelColor with { A = 0.5f };
-        styleBox = (StyleBoxFlat)GetThemeStylebox("hover", "Button");
-        HintDotColor = styleBox.BgColor;
+        AffectsMeasure<TimelineRuler>(FontSizeProperty, MajorTickLengthProperty);
+        AffectsRender<TimelineRuler>(TickBrushProperty, OutsideBrushProperty, RangeBrushProperty,
+            StartBrushProperty, EndBrushProperty, HoverBrushProperty, MenuBrushProperty, MajorTickLengthProperty,
+            MinorTickLengthProperty, FontSizeProperty, TextElement.ForegroundProperty, TextElement.FontFamilyProperty,
+            TextElement.FontWeightProperty, TextElement.FontStyleProperty, TextElement.FontStretchProperty);
     }
 
-    #endregion
+    protected override Size MeasureOverride(Size availableSize) => new(0, MajorTickLength + FontSize * 1.5);
 
-    public override void _Ready()
+    private readonly TimelinePanel _panel;
+
+    private enum Gesture
     {
-        if (Engine.IsEditorHint())
-        {
-            _pixelsPerFrame = EditorPreviewPixelsPerFrame;
-            _scrollOffset = EditorPreviewScrollOffsetFrame * EditorPreviewPixelsPerFrame;
-        }
-        InitTheme();
+        None,
+        Click,
+        Scrub,
+        Start,
+        End,
     }
 
-    public override void _Notification(int what)
-    {
-        if (what == NotificationThemeChanged)
-            InitTheme();
+    private readonly TimelineCursor _cursor;
+    private Gesture _gesture;
+    internal bool HasActiveGesture => _gesture != Gesture.None;
+    private IPointer? _pointer;
+    private Point _origin;
+    private int _originalFrame;
+    private ValuePreview<int>? _framePreview;
+    private int? _menuFrame,
+        _hoverFrame;
 
-        if (what == NotificationMouseExit)
-        {
-            _hoverFrame = null;
-            QueueRedraw();
-        }
+    internal TimelineRuler(TimelinePanel panel)
+    {
+        _panel = panel;
+        ClipToBounds = true;
+        Focusable = true;
+        _cursor = new(this, CursorAt);
     }
 
-    #region Setup
+    internal void RefreshCursor() => _cursor.Refresh();
 
-    /// <summary>Call once from TimelinePanel to wire zoom / scroll.</summary>
-    public void Observe(ReactiveProperty<float> pixelsPerFrame, ReactiveProperty<float> scrollOffsetFrame,
-        ReactiveProperty<float> fps)
+    private Gesture GestureAt(Point point)
     {
-        pixelsPerFrame.CombineLatest(scrollOffsetFrame, (ppf, sof) => (ppf, sof * ppf))
-            .Subscribe(t =>
+        if (point.Y >= 0 && point.Y <= Bounds.Height)
+        {
+            double start = _panel.X(_panel.Start), end = _panel.X(_panel.End);
+            if (point.X >= start - Bounds.Height - 2 && point.X <= start + 2)
+                return Gesture.Start;
+            if (point.X >= end - 2 && point.X <= end + Bounds.Height + 2)
+                return Gesture.End;
+        }
+        return Gesture.Click;
+    }
+
+    private Cursor CursorAt(Point point)
+    {
+        if (GestureAt(point) is Gesture.Start or Gesture.End)
+            return TimelineCursor.Resize;
+        int frame = _panel.Floor(point.X);
+        return _panel.IsPlayable(frame) ? TimelineCursor.Hand : Cursor.Default;
+    }
+
+    public override void Render(DrawingContext dc)
+    {
+        var p = _panel;
+        dc.FillRectangle(Brushes.Transparent, new Rect(Bounds.Size));
+        IBrush LabelBrush(int frame) => p.IsPlayable(frame) ? ForegroundBrush() : OutsideBrush;
+        var activeLeft = Math.Clamp(p.X(p.Start), 0, Bounds.Width);
+        var activeRight = Math.Clamp(p.X(p.End), activeLeft, Bounds.Width);
+        dc.FillRectangle(
+            RangeBrush,
+            new Rect(activeLeft, 0, activeRight - activeLeft, Bounds.Height)
+        );
+        double fps = p.A.Timeline.FrameRate.Value;
+        double pixelsPerSecond = fps * p.Scale;
+        int secondsStep = Math.Max(1, (int)Math.Ceiling(42 / pixelsPerSecond));
+        for (
+            int s = (int)Math.Floor(p.OffsetFrame / fps);
+            s <= p.Floor(Bounds.Width) / fps + 1;
+            s++
+        )
+            if (s % secondsStep == 0)
             {
-                _pixelsPerFrame = t.ppf;
-                _scrollOffset = t.Item2;
-                QueueRedraw();
-            }).AddTo(this);
-        fps.Subscribe(v =>
-        {
-            _fps = v;
-            QueueRedraw();
-        }).AddTo(this);
-    }
-
-    /// <summary>Wire the current-frame property.</summary>
-    public void BindCurrentFrame(ReactiveProperty<int> currentFrame)
-    {
-        _currentFrame = currentFrame;
-    }
-
-    /// <summary>Wire playback-range properties.</summary>
-    public void BindPlaybackRange(ReactiveProperty<int> playbackStart, ReactiveProperty<int> playbackEnd)
-    {
-        _playbackStart = playbackStart;
-        _playbackEnd = playbackEnd;
-        playbackStart.Subscribe(_ => QueueRedraw()).AddTo(this);
-        playbackEnd.Subscribe(_ => QueueRedraw()).AddTo(this);
-    }
-
-    /// <summary>Wire the selection manager for primary-layer switching on frame change.</summary>
-    public void BindSelectionManager(SelectionManager sm)
-    {
-        _selectionManager = sm;
-    }
-
-    /// <summary>Wire the playhead so frame dragging can preview continuous visual motion.</summary>
-    public void BindPlayhead(Playhead playhead)
-    {
-        _playhead = playhead;
-    }
-
-    #endregion
-
-    // ── Coordinate helpers ───────────────────────────────────────────────────
-
-    /// <summary>Ruler-local pixel X of a frame's left edge. Frame 0 is the virtual origin.</summary>
-    private float FrameToX(int frame) => TimelineFrameGeometry.FrameToX(frame, _pixelsPerFrame, _scrollOffset);
-
-    /// <summary>Frame index whose left edge is at or before ruler-local X. May return 0 or negative.</summary>
-    private int XToFrame(float x) => TimelineFrameGeometry.XToFrameFloor(x, _pixelsPerFrame, _scrollOffset);
-
-    private static string FormatFrameLabel(int frame) => frame < 0 ? frame.ToString() : (frame + 1).ToString();
-
-    private bool TryGetPlaybackRange(out int playbackStart, out int playbackEnd)
-    {
-        if (_playbackStart != null && _playbackEnd != null)
-        {
-            playbackStart = _playbackStart.Value;
-            playbackEnd = _playbackEnd.Value;
-            return true;
-        }
-
-        if (Engine.IsEditorHint())
-        {
-            playbackStart = EditorPreviewPlaybackStart;
-            playbackEnd = EditorPreviewPlaybackEnd;
-            return true;
-        }
-
-        playbackStart = 0;
-        playbackEnd = 0;
-        return false;
-    }
-
-    // ── Handle hit-tests ─────────────────────────────────────────────────────
-
-    /// <summary>Horizontal pixel tolerance added on each side of a handle's bounding box.</summary>
-    private const float HandleHitTolerance = 2f;
-
-    /// <summary>
-    /// Hit zone covers the triangle bounding box with a small horizontal tolerance.
-    /// </summary>
-    private bool HitStartHandle(Vector2 pos)
-    {
-        if (_playbackStart == null) return false;
-        float startX = FrameToX(_playbackStart.Value);
-        return pos.X >= startX - Size.Y - HandleHitTolerance &&
-               pos.X <= startX + HandleHitTolerance &&
-               pos.Y >= 0f && pos.Y <= Size.Y;
-    }
-
-    private bool HitEndHandle(Vector2 pos)
-    {
-        if (_playbackEnd == null) return false;
-        float endX = FrameToX(_playbackEnd.Value);
-        return pos.X >= endX - HandleHitTolerance &&
-               pos.X <= endX + Size.Y + HandleHitTolerance &&
-               pos.Y >= 0f && pos.Y <= Size.Y;
-    }
-
-    // ── Drawing ──────────────────────────────────────────────────────────────
-
-    public override void _Draw()
-    {
-        if (_pixelsPerFrame <= 0f) return;
-
-        float w = Size.X;
-        float h = Size.Y;
-
-        // ── Background ────────────────────────────────────────────────────────
-        bool hasPlaybackRange = TryGetPlaybackRange(out int playbackStart, out int playbackEnd);
-        if (hasPlaybackRange)
-        {
-            float startX = FrameToX(playbackStart);
-            float endX = FrameToX(playbackEnd);
-
-            // Out-of-range left
-            if (startX > 0f)
-                DrawRect(new Rect2(0f, 0f, Mathf.Min(startX, w), h), OutOfPlaybackBackgroundColor);
-
-            // In-range
-            float clampedStart = Mathf.Clamp(startX, 0f, w);
-            float clampedEnd = Mathf.Clamp(endX, 0f, w);
-            if (clampedEnd > clampedStart)
-                DrawRect(new Rect2(clampedStart, 0f, clampedEnd - clampedStart, h), PlaybackBackgroundColor);
-
-            // Out-of-range right
-            float rightStart = Mathf.Max(0f, endX);
-            if (rightStart < w)
-                DrawRect(new Rect2(rightStart, 0f, w - rightStart, h), OutOfPlaybackBackgroundColor);
-        }
-        else
-        {
-            DrawRect(new Rect2(0f, 0f, w, h), OutOfPlaybackBackgroundColor);
-        }
-
-        var font = GetThemeDefaultFont();
-        // Frame 0 is at virtual x=0; include a 1-frame buffer left of the view.
-        var visibleFrames = TimelineFrameGeometry.VisibleFrameRange(w, _pixelsPerFrame, _scrollOffset);
-        int startFrame = visibleFrames.Start;
-        int endFrame = visibleFrames.End;
-
-        // ── Seconds band (top) ───────────────────────────────────────────────
-        // Band occupies y ∈ [0, SecondsBandHeight); frame band is below.
-        if (_fps > 0f)
-        {
-            float pxPerSecond = _pixelsPerFrame * _fps;
-
-            // Find the smallest step (in whole seconds) so labels don't overlap.
-            int secondStep = 1;
-            if (pxPerSecond > 0f)
-                while (pxPerSecond * secondStep < MinLabelSpacingPx)
-                    secondStep++;
-
-            int startSecond = Mathf.FloorToInt(_scrollOffset / pxPerSecond) - 1;
-            int endSecond = Mathf.FloorToInt((_scrollOffset + w) / pxPerSecond) + 2;
-
-            // Separator line between the two bands
-            DrawLine(new Vector2(0f, SecondsBandHeight), new Vector2(w, SecondsBandHeight),
-                TickColor with { A = 0.4f });
-
-            for (int s = startSecond; s <= endSecond; s++)
-            {
-                if (s % secondStep != 0) continue;
-
-                // frame for second s: frame 0 = 0 s, frame (s*Fps) = s seconds
-                float x = FrameToX((int)(s * _fps));
-                if (x < -pxPerSecond || x > w + pxPerSecond) continue;
-
-                int secondFrame = (int)(s * _fps);
-                bool inRange = hasPlaybackRange &&
-                    TimelineFrameGeometry.IsInPlaybackRange(secondFrame, playbackStart, playbackEnd);
-                Color secTickColor = inRange ? TickColor : OutOfPlaybackTickColor;
-                Color secLabelColor = inRange ? LabelColor : OutOfPlaybackLabelColor;
-
-                DrawLine(new Vector2(x, 0f), new Vector2(x, SecondsBandHeight), secTickColor);
-                DrawString(font, new Vector2(x + 2f, SecondsBandHeight - 2f),
-                    $"{s}s", HorizontalAlignment.Left, -1, LabelFontSize, secLabelColor);
+                int frame = (int)(s * fps);
+                dc.DrawText(TimelinePanel.Label(this, $"{s}s", LabelBrush(frame)), new(p.X(frame) + 2, 0));
             }
-        }
-
-        // ── Frame ticks & labels (bottom band) ──────────────────────────────
-        // Minor-tick step: smallest interval keeping ticks ≥ MinTickSpacingPx apart.
-        int tickStep = 1;
-        while (_pixelsPerFrame * tickStep < MinTickSpacingPx) tickStep *= tickStep < 5 ? 5 : 2;
-
-        // Major ticks every 5 frames (or next multiple of 5 that covers tickStep).
-        int majorStep = 5;
-        while (majorStep < tickStep) majorStep += 5;
-
-        // Labels only when the major-tick pixel gap is roomy enough.
-        bool showFrameLabels = _pixelsPerFrame * majorStep >= MinLabelSpacingPx;
-
-        for (int frame = startFrame; frame <= endFrame; frame++)
+        p.DrawFrameTicks(dc, Bounds.Width, Bounds.Height, MajorTickLength, MinorTickLength, new Pen(TickBrush),
+            new Pen(OutsideBrush), (frame, x) => dc.DrawText(TimelinePanel.Label(this, frame.ToString(), LabelBrush(frame)),
+                new(x + 2, Bounds.Height - MajorTickLength - 1)));
+        if (_hoverFrame is { } hover)
         {
-            bool isTickFrame = frame == 1 || frame % tickStep == 0;
-            if (!isTickFrame) continue;
-
-            float x = FrameToX(frame);
-            if (x < -_pixelsPerFrame || x > w + _pixelsPerFrame) continue;
-
-            bool isMajor = frame == 0 || frame % majorStep == 0;
-            float tickH = isMajor ? MajorTickHeight : MinorTickHeight;
-
-            bool inRange = hasPlaybackRange &&
-                TimelineFrameGeometry.IsInPlaybackRange(frame, playbackStart, playbackEnd);
-            Color frameTickColor = inRange ? TickColor : OutOfPlaybackTickColor;
-            Color frameLabelColor = inRange ? LabelColor : OutOfPlaybackLabelColor;
-
-            DrawLine(new Vector2(x, h - tickH), new Vector2(x, h), frameTickColor);
-
-            // Frame 0 has no visible label — numbering goes …-2, -1, (silent 0), 1, 2…
-            if (isMajor && showFrameLabels && frame != 0)
-                DrawString(font, new Vector2(x + 2f, h - tickH - 2f),
-                        FormatFrameLabel(frame), HorizontalAlignment.Left, -1, LabelFontSize, frameLabelColor);
+            double center = p.X(hover) + p.Scale / 2;
+            dc.DrawEllipse(HoverBrush, null, new(center, Bounds.Height - 3), 3, 3);
+            var frameNumber = hover < 0 ? hover : (long)hover + 1;
+            var label = TimelinePanel.Label(this, frameNumber.ToString(Localizer.Current.Culture), LabelBrush(hover));
+            dc.DrawText(label, new(center - label.Width / 2, 0));
         }
-
-        // ── Hover / drag hint ────────────────────────────────────────────────
-        if (_hoverFrame != null)
-        {
-            // Center of the hovered frame's pixel slot
-            float hx = FrameToX(_hoverFrame.Value) + _pixelsPerFrame * 0.5f;
-
-            // Dot vertically centered within the minor-tick height
-            float dotY = h - MinorTickHeight * 0.5f;
-            DrawCircle(new Vector2(hx, dotY), 6f, HintDotColor);
-
-            // Frame label in the seconds band, centered on the same X as the dot.
-            string hoverLabel = FormatFrameLabel(_hoverFrame.Value);
-            float labelW = font.GetStringSize(hoverLabel, HorizontalAlignment.Left, -1, LabelFontSize).X;
-            DrawString(font, new Vector2(hx - labelW * 0.5f, SecondsBandHeight - 2f),
-                hoverLabel, HorizontalAlignment.Left, -1, LabelFontSize, LabelColor);
-        }
-
-        if (_rightClickIndicatorFrame != null)
-        {
-            float ix = FrameToX(_rightClickIndicatorFrame.Value);
-            if (ix >= 0f && ix <= w)
-                DrawLine(new Vector2(ix, 0f), new Vector2(ix, h),
-                    new Color(1f, 1f, 1f, 0.75f), width: 1f);
-        }
+        if (_menuFrame is { } f)
+            dc.FillRectangle(
+                MenuBrush,
+                new Rect(p.X(f), 0, p.Scale, Bounds.Height)
+            );
+        dc.FillRectangle(StartBrush, new Rect(p.X(p.Start) - 9, 0, 9, 9));
+        dc.FillRectangle(EndBrush, new Rect(p.X(p.End), 0, 9, 9));
     }
 
-    // ── Input ─────────────────────────────────────────────────────────────────
+    private IBrush ForegroundBrush() =>
+        Avalonia.Controls.Documents.TextElement.GetForeground(this) ?? Brushes.Gray;
 
-    public override void _GuiInput(InputEvent @event)
+    protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
-        if (@event is InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true } rightBtn)
+        if (HasActiveGesture || _panel.A.Selection.IsPlayingOrScrubbing.Value)
+            return;
+        var point = e.GetPosition(this);
+        var p = _panel;
+        var buttons = e.GetCurrentPoint(this).Properties;
+        if (buttons.IsRightButtonPressed)
         {
-            if (RightClickMenu == null) return;
-
-            _rightClickIndicatorFrame = XToFrame(rightBtn.Position.X);
-            QueueRedraw();
-            RightClickMenu.PopupHide += OnRightClickMenuClosed;
-            RightClickMenu.Popup(_rightClickIndicatorFrame.Value);
-            AcceptEvent();
-        }
-        else if (@event is InputEventMouseButton { ButtonIndex: MouseButton.Left } btn)
-        {
-            if (btn.Pressed)
+            int frame = p.Floor(point.X);
+            var menu = p.CreateMenu("FrameMenu", new FrameMenuActions(p, frame));
+            _menuFrame = frame;
+            InvalidateVisual();
+            menu.Closed += (_, _) =>
             {
-                // Priority: handles first, then playhead
-                if (HitStartHandle(btn.Position))
-                {
-                    _dragMode = DragMode.StartHandle;
-                    _playbackStartAtDragStart = _playbackStart.Value;
-                    _frameAtDragStart = _currentFrame?.Value ?? 0;
-                }
-                else if (HitEndHandle(btn.Position))
-                {
-                    _dragMode = DragMode.EndHandle;
-                    _playbackEndAtDragStart = _playbackEnd.Value;
-                    _frameAtDragStart = _currentFrame?.Value ?? 0;
-                }
-                else if (_currentFrame != null)
-                {
-                    _dragMode = DragMode.PendingFrame;
-                    _dragStartPosition = btn.Position;
-                    _frameAtDragStart = _currentFrame.Value;
-                }
-
-                if (_dragMode != DragMode.None) AcceptEvent();
-            }
-            else
-            {
-                if (_dragMode == DragMode.PendingFrame)
-                {
-                    CommitFrameChange(FrameFromX(btn.Position.X));
-                }
-                else if (_dragMode == DragMode.Frame)
-                {
-                    CommitFrameChange(_currentFrame.Value);
-                    _playhead?.ClearPreview();
-                    _isScrubbing.Value = false;
-                }
-                else if (_dragMode == DragMode.StartHandle)
-                {
-                    var cmd = new CommandBuilder()
-                        .SetProperty(_playbackStart, _playbackStartAtDragStart, _playbackStart.Value);
-                    if (_currentFrame != null && _currentFrame.Value != _frameAtDragStart)
-                    {
-                        cmd.SetProperty(_currentFrame, _frameAtDragStart, _currentFrame.Value);
-                        var newLayers = ResolveLayersAfterFrameChange(_currentFrame.Value);
-                        if (_selectionManager.NeedsTimelineSelectionCommit(newLayers))
-                            cmd.SetTarget(newLayers[0]).SelectLayers(layers: newLayers);
-                    }
-                    cmd.CommitOpenSequence(HistorySequenceKind.TimelineInteraction);
-                }
-                else if (_dragMode == DragMode.EndHandle)
-                {
-                    var cmd = new CommandBuilder()
-                        .SetProperty(_playbackEnd, _playbackEndAtDragStart, _playbackEnd.Value);
-                    if (_currentFrame != null && _currentFrame.Value != _frameAtDragStart)
-                    {
-                        cmd.SetProperty(_currentFrame, _frameAtDragStart, _currentFrame.Value);
-                        var newLayers = ResolveLayersAfterFrameChange(_currentFrame.Value);
-                        if (_selectionManager.NeedsTimelineSelectionCommit(newLayers))
-                            cmd.SetTarget(newLayers[0]).SelectLayers(layers: newLayers);
-                    }
-                    cmd.CommitOpenSequence(HistorySequenceKind.TimelineInteraction);
-                }
-                _dragMode = DragMode.None;
-            }
+                _menuFrame = null;
+                InvalidateVisual();
+            };
+            menu.Open(this);
+            e.Handled = true;
+            return;
         }
-        else if (@event is InputEventMouseMotion motion)
+        if (!buttons.IsLeftButtonPressed)
+            return;
+        _pointer = e.Pointer;
+        _origin = point;
+        _originalFrame = p.A.Frame;
+        _gesture = GestureAt(point);
+        Focus();
+        e.Pointer.Capture(this);
+        e.Handled = true;
+    }
+
+    protected override void OnPointerMoved(PointerEventArgs e)
+    {
+        var p = _panel;
+        var pos = e.GetPosition(this);
+        int frame = p.Floor(pos.X);
+        int? hover = new Rect(Bounds.Size).Contains(pos) ? frame : null;
+        if (_hoverFrame != hover)
         {
-            _hoverFrame = XToFrame(motion.Position.X);
-            QueueRedraw();
-            if (_dragMode != DragMode.None)
-            {
-                switch (_dragMode)
-                {
-                    case DragMode.PendingFrame:
-                        if (motion.Position.DistanceTo(_dragStartPosition) >= DragStartDistance)
-                        {
-                            _dragMode = DragMode.Frame;
-                            _isScrubbing.Value = true;
-                            _playhead?.PreviewAtRulerCenterX(DragPreviewCenterXFromX(motion.Position.X));
-                            _currentFrame.Value = FrameFromX(motion.Position.X);
-                        }
-                        break;
-                    case DragMode.Frame:
-                        _playhead?.PreviewAtRulerCenterX(DragPreviewCenterXFromX(motion.Position.X));
-                        _currentFrame.Value = FrameFromX(motion.Position.X);
-                        break;
-                    case DragMode.StartHandle:
-                        int newStart = StartFromX(motion.Position.X);
-                        _playbackStart.Value = newStart;
-                        if (_currentFrame?.Value < newStart)
-                            _currentFrame.Value = newStart;
-                        break;
-                    case DragMode.EndHandle:
-                        int newEnd = EndFromX(motion.Position.X);
-                        _playbackEnd.Value = newEnd;
-                        if (_currentFrame?.Value >= newEnd)
-                            _currentFrame.Value = newEnd - 1;
-                        break;
-                }
-                AcceptEvent();
-            }
+            _hoverFrame = hover;
+            InvalidateVisual();
         }
-    }
-
-    private void OnRightClickMenuClosed()
-    {
-        RightClickMenu.PopupHide -= OnRightClickMenuClosed;
-        _rightClickIndicatorFrame = null;
-        QueueRedraw();
-    }
-
-    // ── Cursor ────────────────────────────────────────────────────────────────
-
-    public override int _GetCursorShape(Vector2 atPosition)
-    {
-        if (HitStartHandle(atPosition) || HitEndHandle(atPosition))
-            return (int)CursorShape.Hsize;
-        if (_currentFrame != null && _playbackStart != null && _playbackEnd != null)
+        if (e.Pointer != _pointer)
+            return;
+        if (_gesture == Gesture.Click && ((Vector)(pos - _origin)).Length >= 3)
         {
-            int frame = XToFrame(atPosition.X);
-            if (TimelineFrameGeometry.IsInPlaybackRange(frame, _playbackStart.Value, _playbackEnd.Value))
-                return (int)CursorShape.PointingHand;
+            _gesture = Gesture.Scrub;
+            p.A.Selection.IsPlayingOrScrubbing.Value = true;
+            _framePreview = p.A.History.Preview(p.A.Selection.CurrentFrame, "Timeline Interaction");
         }
-        return (int)CursorShape.Arrow;
-    }
-
-    // ── Mutation helpers with constraints ────────────────────────────────
-
-    /// <summary>
-    /// Compute playhead frame from ruler-local X, clamped to [PlaybackStart, PlaybackEnd).
-    /// </summary>
-    private int FrameFromX(float localX)
-    {
-        int frame = XToFrame(localX);
-        if (_playbackStart != null)
-            frame = Mathf.Clamp(frame, _playbackStart.Value, _playbackEnd.Value - 1);
-        return frame;
-    }
-
-    private float DragPreviewCenterXFromX(float localX)
-    {
-        if (_playbackStart == null || _playbackEnd == null)
-            return localX;
-
-        float halfFrameWidth = _pixelsPerFrame * 0.5f;
-        float minX = FrameToX(_playbackStart.Value) + halfFrameWidth;
-        float maxX = FrameToX(_playbackEnd.Value - 1) + halfFrameWidth;
-        return Mathf.Clamp(localX, minX, maxX);
-    }
-
-    private void CommitFrameChange(int newFrame)
-    {
-        if (_currentFrame.Value != newFrame)
-            _currentFrame.Value = newFrame;
-
-        var cmd = new CommandBuilder("Set Current Frame")
-            .SetProperty(_currentFrame, _frameAtDragStart, _currentFrame.Value);
-        if (_currentFrame.Value != _frameAtDragStart)
+        var display = p.Display;
+        switch (_gesture)
         {
-            var newLayers = ResolveLayersAfterFrameChange(_currentFrame.Value);
-            if (_selectionManager.NeedsTimelineSelectionCommit(newLayers))
-                cmd.SetTarget(newLayers[0]).SelectLayers(layers: newLayers);
+            case Gesture.Scrub:
+                double center = Math.Clamp(pos.X, p.X(display.Start) + p.Scale / 2, p.X(display.End) - p.Scale / 2);
+                int target = p.Clamp(frame);
+                p.SetRulerPreview(display with { Frame = target, PlayheadCenter = center });
+                _framePreview!.Update(target);
+                break;
+            case Gesture.Start:
+                int start = Math.Min(frame, display.End - 1);
+                p.SetRulerPreview(display with { Start = start, Frame = Math.Max(display.Frame, start) });
+                break;
+            case Gesture.End:
+                int end = Math.Max(frame, display.Start + 1);
+                p.SetRulerPreview(display with { End = end, Frame = Math.Min(display.Frame, end - 1) });
+                break;
         }
-        cmd.CommitToLatest();
+        e.Handled = true;
     }
 
-    /// <summary>
-    /// Compute new PlaybackStart from ruler-local X, clamped to [0, PlaybackEnd-1].
-    /// </summary>
-    private int StartFromX(float localX) =>
-        Mathf.Min(XToFrame(localX), _playbackEnd.Value - 1);
+    protected override void OnPointerExited(PointerEventArgs e)
+    {
+        _hoverFrame = null;
+        InvalidateVisual();
+        base.OnPointerExited(e);
+    }
 
-    /// <summary>
-    /// Compute new PlaybackEnd from ruler-local X, clamped to [PlaybackStart+1, ∞).
-    /// </summary>
-    private int EndFromX(float localX) =>
-        Mathf.Max(XToFrame(localX), _playbackStart.Value + 1);
+    protected override void OnPointerReleased(PointerReleasedEventArgs e)
+    {
+        var mode = _gesture;
+        if (e.Pointer != _pointer || e.InitialPressMouseButton != MouseButton.Left)
+            return;
+        var p = _panel;
+        var a = p.A;
+        var display = p.Display;
+        int frame = mode == Gesture.Click ? p.Clamp(p.Floor(e.GetPosition(this).X)) : display.Frame;
+        _framePreview?.Commit();
+        var cmd = a.Begin("Timeline Interaction");
+        if (mode == Gesture.Start)
+            cmd.Set(a.Timeline.PlaybackStart, display.Start);
+        if (mode == Gesture.End)
+            cmd.Set(a.Timeline.PlaybackEnd, display.End);
+        if (frame != _originalFrame)
+        {
+            if (mode != Gesture.Scrub) cmd.Set(a.Selection.CurrentFrame, frame);
+            if (!a.ActiveTrack.IsNull)
+                cmd.SelectLayers(a.ActiveTrack.SelectionAt(frame));
+        }
+        cmd.Commit(
+            mode is Gesture.Start or Gesture.End ? CommitPolicy.Group("Timeline") : CommitPolicy.Latest
+        );
+        EndGesture();
+        e.Handled = true;
+    }
 
-    // ── Selected-layer switch on frame change ─────────────────────────────────
+    internal void EndGesture()
+    {
+        if (_gesture == Gesture.None)
+            return;
+        bool wasScrubbing = _gesture == Gesture.Scrub;
+        _framePreview?.Dispose(); _framePreview = null;
+        _gesture = Gesture.None;
+        var pointer = _pointer!;
+        _pointer = null;
+        _panel.SetRulerPreview(null);
+        if (pointer.Captured == this)
+            pointer.Capture(null);
+        if (wasScrubbing) _panel.A.Selection.IsPlayingOrScrubbing.Value = false;
+    }
 
-    /// <summary>Delegates to <see cref="SelectionManager.ResolveLayersForTimelineFrameSelection"/>.</summary>
-    private ImmutableArray<Entity> ResolveLayersAfterFrameChange(int frame) =>
-        _selectionManager.ResolveLayersForTimelineFrameSelection(frame);
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        if (_gesture != Gesture.None)
+        {
+            if (AppHotkeys.Interaction.Cancel.IsPressedBy(e))
+                EndGesture();
+            e.Handled = true;
+        }
+        base.OnKeyDown(e);
+    }
+
+    protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e)
+    {
+        if (e.Pointer == _pointer)
+            EndGesture();
+        base.OnPointerCaptureLost(e);
+    }
+}
+
+internal sealed class FrameMenuActions(TimelinePanel panel, int frame)
+{
+    public bool CanDeleteFrame => LayerActions.Map(panel.End, frame, -1) > LayerActions.Map(panel.Start, frame, -1);
+    public bool CanSetStart => frame < panel.End;
+    public bool CanSetEnd => frame > panel.Start;
+    public void Insert() => panel.A.Retime(frame, 1);
+    public void Delete() => panel.A.Retime(frame, -1);
+    public void SetStart() => panel.A.SetBoundary(true, frame);
+    public void SetEnd() => panel.A.SetBoundary(false, frame);
 }

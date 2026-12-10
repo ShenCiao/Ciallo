@@ -1,0 +1,43 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="using:Ciallo.Localization" xmlns:data="using:Ciallo.Data" xmlns:widget="using:Ciallo.Widget"
+             x:Class="Ciallo.GuiControl.WelcomePanel" x:DataType="data:Preference">
+  <Design.Width>860</Design.Width><Design.Height>560</Design.Height>
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="{DynamicResource WelcomePanelPadding}" Spacing="{DynamicResource PropertyGroupSpacing}">
+      <Viewbox MaxWidth="490" StretchDirection="DownOnly" Stretch="Uniform">
+        <widget:AppIcon Glyph="ciallo" Width="490" Height="66" />
+      </Viewbox>
+      <Separator />
+      <widget:AdaptivePair ColumnSpacing="{DynamicResource PropertyGroupSpacing}" RowSpacing="{DynamicResource PropertyGroupSpacing}">
+        <StackPanel Classes="properties">
+          <TextBlock Text="{loc:Tr UIScale}" Classes="sectionTitle" />
+          <widget:NumberSlider x:Name="UIScaleSlider" Unit="×" Minimum="0.5" Maximum="1.5" InputMinimum="{x:Static data:Preference.MinimumUIScale}"
+                               Increment="0.05" Value="{Binding UIScale.Value, Mode=TwoWay}" />
+          <Button Content="{loc:Tr ResetScale}" Click="ResetScale" />
+          <TextBlock Text="{loc:Tr Language}" Classes="sectionTitle" />
+          <ListBox x:Name="LanguagePicker" SelectedItem="{Binding Language.Value, Mode=TwoWay}" />
+        </StackPanel>
+        <StackPanel Classes="properties">
+          <TextBlock Text="{loc:Tr Start}" Classes="sectionTitle" />
+          <Button Content="{loc:Tr NewDocument}" Click="NewDocument" HorizontalAlignment="Stretch" />
+          <Button Content="{loc:Tr OpenDocument}" Click="OpenFile" HorizontalAlignment="Stretch" />
+          <TextBlock x:Name="OpenError" IsVisible="False" TextWrapping="Wrap" />
+          <TextBlock Text="{loc:Tr RecentDocuments}" Classes="sectionTitle" />
+          <TextBlock x:Name="EmptyRecent" Text="{loc:Tr NoRecentDocuments}" Opacity="0.65" TextWrapping="Wrap" />
+          <ItemsControl x:Name="RecentList" ToolTip.Tip="{loc:Tr Recent Document List Tooltip}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="x:String">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource UI.ItemSpacing}">
+                  <Button Click="OpenRecent" HorizontalAlignment="Stretch" ToolTip.Tip="{Binding}">
+                    <TextBlock Text="{Binding}" TextWrapping="Wrap" />
+                  </Button>
+                  <Button Classes="iconOnly" Grid.Column="1" Click="RemoveRecent" ToolTip.Tip="{loc:Tr RemoveRecent}"><widget:AppIcon Glyph="minus" /></Button>
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </widget:AdaptivePair>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

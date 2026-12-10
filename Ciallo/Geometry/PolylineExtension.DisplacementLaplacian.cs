@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using Godot;
+using System.Numerics;
 
 namespace Ciallo.Geometry;
 
@@ -118,7 +118,7 @@ public static partial class PolylineExtension
         int count = positions.Count;
         var arcLength = new double[count];
         for (int i = 1; i < count; i++)
-            arcLength[i] = arcLength[i - 1] + positions[i - 1].DistanceTo(positions[i]);
+            arcLength[i] = arcLength[i - 1] + Vector2.Distance(positions[i - 1], positions[i]);
 
         double totalLength = arcLength[^1];
         double averageSegmentLength = totalLength / Math.Max(count - 1, 1);

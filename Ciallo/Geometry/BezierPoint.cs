@@ -1,7 +1,7 @@
 using System;
 using System.Diagnostics.Contracts;
 using System.Runtime.Serialization;
-using Godot;
+using System.Numerics;
 
 namespace Ciallo.Geometry;
 
@@ -27,8 +27,8 @@ public readonly record struct BezierPoint(
     {
         get
         {
-            bool isEqual = Mathf.IsEqualApprox(In.Length(), Out.Length());
-            bool isLinear = Mathf.IsEqualApprox(MathF.Abs(In.Angle() - Out.Angle()), MathF.PI);
+            bool isEqual = In.Length().IsEqualApprox(Out.Length());
+            bool isLinear = MathF.Abs(In.Angle() - Out.Angle()).IsEqualApprox(MathF.PI);
             if (isEqual && isLinear)
                 return HandleControlMode.LinearEqual;
             if (isLinear)
@@ -41,16 +41,13 @@ public readonly record struct BezierPoint(
         mode switch
         {
             HandleControlMode.LinearEqual => this with { In = -Out },
-            HandleControlMode.Linear => this with { In = -Out.Normalized() * In.Length() },
+            // A collapsed outgoing handle cannot define an incoming direction.
+            HandleControlMode.Linear => this with { In = Out == Vector2.Zero ? Vector2.Zero : -Vector2.Normalize(Out) * In.Length() },
             HandleControlMode.Free => this,
             _ => throw new ArgumentOutOfRangeException(nameof(mode), mode, null)
         };
 }
 
-/// <summary>
-/// Shen: Godot's Curve2D's tangent mode is very, very unintuitive. I guess who programed it have never used Adobe Illustrator or Inkscape.
-/// Sep 17, 2025. Shen: Seem fixed in 4.5? No, only available in animation editor, not for runtime.
-/// </summary>
 public enum HandleControlMode
 {
     LinearEqual, // Two handles are equal in length and tangent (opposite direction)

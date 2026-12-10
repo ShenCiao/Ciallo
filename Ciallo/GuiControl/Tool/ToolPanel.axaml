@@ -1,0 +1,30 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:Ciallo.GuiControl" xmlns:w="using:Ciallo.Widget"
+             x:Class="Ciallo.GuiControl.ToolPanel" ClipToBounds="True">
+  <Design.Width>60</Design.Width><Design.Height>400</Design.Height>
+  <UserControl.Resources>
+    <x:Double x:Key="RowSpacing">4</x:Double>
+    <x:Double x:Key="ColumnSpacing">4</x:Double>
+  </UserControl.Resources>
+  <UserControl.Styles>
+    <Style Selector="ListBox#Buttons ListBoxItem" x:DataType="local:ToolButton">
+      <Setter Property="ToolTip.Tip" Value="{Binding Tip}"/>
+      <Setter Property="Margin" Value="0"/>
+    </Style>
+  </UserControl.Styles>
+  <ListBox Classes="toolPalette" x:Name="Buttons" ItemsSource="{x:Static local:ToolButton.All}" Padding="{DynamicResource ToolPanelPadding}" BorderThickness="0"
+           ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled"
+           Background="Transparent" SelectionMode="Single,AlwaysSelected">
+    <ListBox.ItemsPanel>
+      <ItemsPanelTemplate>
+        <WrapPanel ItemsAlignment="Center" VerticalAlignment="Top" ItemSpacing="{DynamicResource ColumnSpacing}" LineSpacing="{DynamicResource RowSpacing}"/>
+      </ItemsPanelTemplate>
+    </ListBox.ItemsPanel>
+    <ListBox.ItemTemplate>
+      <DataTemplate x:DataType="local:ToolButton">
+        <w:AppIcon Glyph="{Binding Icon}"/>
+      </DataTemplate>
+    </ListBox.ItemTemplate>
+  </ListBox>
+</UserControl>

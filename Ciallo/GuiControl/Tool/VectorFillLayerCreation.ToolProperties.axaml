@@ -1,0 +1,21 @@
+<DataTemplate xmlns="https://github.com/avaloniaui" xmlns:loc="using:Ciallo.Localization"
+              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+              xmlns:t="using:Ciallo.Tool" xmlns:local="using:Ciallo.GuiControl" xmlns:w="using:Ciallo.Widget"
+              DataType="t:VectorFillLayerCreationTool">
+  <Design.PreviewWith>
+    <ContentControl HorizontalContentAlignment="Stretch" Design.Width="310">
+      <ContentControl.Content><t:VectorFillLayerCreationTool/></ContentControl.Content>
+    </ContentControl>
+  </Design.PreviewWith>
+  <StackPanel Classes="properties">
+    <TextBlock Opacity="0.8" Text="{loc:Tr CanvasEditingNotImplemented}"/>
+    <w:PropertyRow Header="{loc:Tr Create vector fill layer}">
+      <ComboBox SelectedValue="{Binding Strategy.Value, Mode=TwoWay}"
+                SelectedValueBinding="{Binding Tag, DataType={x:Type ComboBoxItem}}">
+        <ComboBoxItem Tag="{x:Static t:CreationStrategy.WithinCurrentCel}" Content="{loc:Tr Within current cel}"/>
+        <ComboBoxItem Tag="{x:Static t:CreationStrategy.WithinAllCels}" Content="{loc:Tr Within all cels}"/>
+        <ComboBoxItem Tag="{x:Static t:CreationStrategy.NewCelFolder}" Content="{loc:Tr New cel folder}"/>
+      </ComboBox>
+    </w:PropertyRow>
+  </StackPanel>
+</DataTemplate>

@@ -3,21 +3,13 @@
 Maintainer workflows for packaging and publishing Ciallo. For development setup and PRs,
 see the [Contributing Guide](../.github/CONTRIBUTING.md).
 
-## Local exports
+## Desktop packages
 
-Run from the repository root to prepare export dependencies for the current platform:
+`desktop-publish.yml` builds the exact requested SHA with the SDK in `Ciallo/global.json`. Packages are self-contained Release builds (JIT, no trimming or Native AOT): Windows x64 `Ciallo.exe`, Linux x64 `Ciallo`, and Apple Silicon `Ciallo.app`. The signed macOS workflow uses the existing Developer ID certificate, App Store Connect notary credentials and signing identity; unsigned macOS packages cannot be deployed to Steam.
 
-```sh
-./engine.sh sync --templates
-./engine.sh ffmpeg
-```
+## Manual Steam Deploy
 
-Then open the project editor and use **Project > Export** with the presets in `Ciallo/export_presets.cfg`.
-See [Engine setup](engine-setup.md) for local-engine templates and
-[Bundled FFmpeg](../Ciallo/ExternalData/ffmpeg/README.md) for other export targets.
-
-Official Windows, Linux, and macOS packages are built by CI. Signing and notarization
-are only configured there, so local exports are development builds.
+For a Playtest deployment, run **Manual Steam Deploy** from the intended workflow branch. Choose `build_ref`, supply the exact application SHA, set `app_id=4103990` and `steam_branch=development`, and leave `dry_run` off. This updates Playtest testers, not the store application's default branch. `existing_run` reuses the signed packages and source metadata of a desktop packaging run. A dry run stages packages without uploading.
 
 ## Feature test builds
 
@@ -46,7 +38,7 @@ commit and publishes the artifacts already built in that run.
 Final builds create normal GitHub Releases and upload to Steam. A project owner must
 promote the build to the **default** branch by hand in Steamworks App Admin > Builds.
 A failed publish may reuse a tag only when it still points to the same verified commit.
-If the source changes, increase `config/version`; release tags are never moved.
+If the source changes, increase `Ciallo.csproj`’s `Version`; release tags are never moved.
 
 ## Hotfix releases
 
@@ -81,4 +73,4 @@ After the PR is merged, the **Ciallo Hotfix Release** workflow automatically:
 - creates a backport PR from `backport/hotfix-<PR>-to-dev` into `dev`.
 
 If the automatic cherry-pick to `dev` conflicts, the workflow fails and the fix must be backported manually.
-Do not manually bump `project.godot` for hotfixes; bump it for the next stable release.
+Do not manually bump the project version for hotfixes; bump it for the next stable release.

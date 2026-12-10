@@ -1,49 +1,59 @@
 using System.Collections.Immutable;
 using System.Runtime.Serialization;
 using Ciallo.Data;
+using Avalonia.Input;
 using Frent;
-using Godot;
 using R3;
-using Stateless;
 
 namespace Ciallo.Tool;
 
-using StateMachine = StateMachine<InteractionState, Trigger>;
+public enum FillMode
+{
+    Freehand,
+    PolyCubicBezier,
+}
+
+public enum FillOperation
+{
+    New,
+    Union,
+    Difference,
+    Intersection,
+    Xor,
+}
 
 [DataContract, RegisterState]
-[RequestedByToolButton(ToolButton.Type.PaintFill)]
-public class PaintFillTool : InteractionScope, ILayerDependent
+internal sealed partial class PaintFillTool : PathPaintTool, ILayerDependent
 {
     [DataMember]
-    public readonly ReactiveProperty<int> Mode = new(0); // 0 = Freehand, 1 = PolyCubicBezier
+    public BindableReactiveProperty<FillMode> Mode { get; } = new(FillMode.Freehand);
 
     [DataMember]
-    public readonly ReactiveProperty<Geometry2D.PolyBooleanOperation?> BooleanOperation = new(null);
+    public BindableReactiveProperty<FillOperation> Operation { get; } = new(FillOperation.New);
 
     [Substate]
-    internal PaintFillHover Hover;
+    internal FillHover Hover = null!;
 
     [Substate]
-    internal PaintFillInteractor Freehand;
+    internal PaintFillInteractor Freehand = null!;
+    [Substate] internal PaintFillPolyCubicBezierInteractor PolyCubicBezier = null!;
 
-    [Substate]
-    internal PaintFillPolyCubicBezierInteractor PolyCubicBezier;
-
-    public override void ConfigureStateMachine(StateMachine sm)
-    {
-        sm.Configure(this)
-            .InitialTransition(Hover);
-        sm.Configure(Hover)
-            .PermitDynamic(Trigger.Press(MouseButton.Left), () => Mode.Value == 1 ? PolyCubicBezier : Freehand)
-            .PermitReentry(Trigger.Refresh);
-        sm.Configure(Freehand)
-            .Permit(Trigger.Release(MouseButton.Left), Hover)
-            .PermitStandardExits(Hover);
-        sm.Configure(PolyCubicBezier)
-            .Permit(PolyCubicBezierInteractor.Closed, Hover)
-            .PermitStandardExits(Hover);
-    }
+    internal override PaintOutput BeginPaint(ToolCursor cursor, CompositeDisposable lifetime) =>
+        new PolygonPaint(Document, PrimaryLayer, Operation.Value, Scene, lifetime);
+    public override Avalonia.Input.StandardCursorType PointerShape => Avalonia.Input.StandardCursorType.Cross;
+    internal override bool IsValid => Enum.IsDefined(Mode.Value) && Enum.IsDefined(Operation.Value);
 
     public static bool CanHandleLayers(ImmutableArray<Entity> layers) =>
         layers[0].Has<ShapeLayerSetting>();
+
+    public override void ConfigureStateMachine(InteractionMachine sm)
+    {
+        sm.Configure(this).InitialTransition(Hover);
+        sm.Configure(Hover)
+            .PermitDynamic(Trigger.Press(MouseButton.Left), () => Mode.Value == FillMode.Freehand ? Freehand : PolyCubicBezier);
+        sm.Configure(Freehand).PermitEnd(Trigger.Release(MouseButton.Left), Hover).PermitStandardExits(Hover);
+        sm.Configure(PolyCubicBezier)
+            .PermitEnd(Trigger.Release(MouseButton.Left), Hover, () => PolyCubicBezier.Closing)
+            .PermitStandardExits(Hover);
+    }
 }

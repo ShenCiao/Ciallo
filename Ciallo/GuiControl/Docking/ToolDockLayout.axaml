@@ -1,0 +1,72 @@
+<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:dock="using:Dock.Model.Avalonia" xmlns:model="using:Dock.Model.Controls" xmlns:loc="using:Ciallo.Localization" x:DataType="model:IToolDock">
+  <Design.PreviewWith>
+    <Border Design.Width="900" Design.Height="560" Background="{DynamicResource UI.SurfaceBrush}">
+      <DockControl InitializeLayout="True" InitializeFactory="True">
+        <DockControl.Factory><dock:Factory/></DockControl.Factory>
+        <RootDock ActiveDockable="{Binding #PreviewGroup}">
+          <ToolDock x:Name="PreviewGroup" ActiveDockable="{Binding #PreviewColor}">
+            <Tool x:Name="PreviewColor" Title="{loc:Tr Color}"/>
+            <Tool Title="{loc:Tr Tool properties}"/>
+          </ToolDock>
+        </RootDock>
+      </DockControl>
+    </Border>
+  </Design.PreviewWith>
+
+  <!-- Keep Dock's selection, tab drag and panel commands on a single shared header. -->
+  <Style Selector="ToolDockControl">
+    <Setter Property="Template">
+      <ControlTemplate>
+        <DockableControl x:Name="PART_DockableControl" TrackingMode="Visible" Background="{TemplateBinding Background}"
+                         DockProperties.IsDropArea="True" DockProperties.IsDockTarget="True">
+          <ToolControl Classes="workspaceTools" IsVisible="{Binding !!VisibleDockables.Count}"/>
+        </DockableControl>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="ToolControl.workspaceTools">
+    <Setter Property="Template">
+      <ControlTemplate>
+        <DockPanel x:Name="ToolArea" Background="Transparent"
+                   DockProperties.IsDropArea="True" DockProperties.IsDockTarget="True">
+          <DockPanel DockPanel.Dock="Top" ClipToBounds="True">
+            <ToolTabStrip DockPanel.Dock="Left" x:Name="PART_TabStrip" Classes="workspaceTabs" VerticalAlignment="Center"
+                          ItemsSource="{Binding VisibleDockables}" SelectedItem="{Binding ActiveDockable, Mode=TwoWay}"
+                          IconTemplate="{TemplateBinding IconTemplate}" HeaderTemplate="{TemplateBinding HeaderTemplate}"
+                          ModifiedTemplate="{TemplateBinding ModifiedTemplate}" DockProperties.IsDropArea="True"
+                          DockProperties.DockAdornerHost="{Binding #ToolArea}"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" ClipToBounds="True">
+              <ToolChromeControl Classes="tabActions" MinWidth="0" MinHeight="0" IsActive="{Binding IsActive}"/>
+            </StackPanel>
+          </DockPanel>
+          <DockableControl TrackingMode="Visible" DataContext="{Binding ActiveDockable}">
+            <DeferredContentControl x:Name="PART_ContentPresenter" Content="{Binding}">
+              <DeferredContentControl.ContentTemplate>
+                <ControlRecyclingDataTemplate Parent="{Binding #PART_ContentPresenter}"/>
+              </DeferredContentControl.ContentTemplate>
+            </DeferredContentControl>
+          </DockableControl>
+        </DockPanel>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <!-- The empty-strip drop overlay must never intercept a click on a scrolled tab.
+       The strip and its tabs are already drop targets. -->
+  <Style Selector="ToolTabStrip.workspaceTabs /template/ Border#PART_BorderFill">
+    <Setter Property="IsHitTestVisible" Value="False"/>
+  </Style>
+  <!-- Dock Fluent hides the presenter, not the strip, when only one tool remains. -->
+  <Style Selector="ToolTabStrip.workspaceTabs:singleitem /template/ ItemsPresenter#PART_ItemsPresenter">
+    <Setter Property="IsVisible" Value="True"/>
+  </Style>
+  <!-- The tab is the title; whole-window commands belong to the native caption. -->
+  <Style Selector="ToolChromeControl.tabActions /template/ TextBlock#PART_Title,
+                   ToolChromeControl.tabActions /template/ Grid#PART_Grid,
+                   ToolChromeControl.tabActions /template/ Button#PART_MaximizeRestoreButton">
+    <Setter Property="IsVisible" Value="False"/>
+  </Style>
+  <Style Selector="ToolChromeControl.tabActions /template/ Grid#PART_Grip">
+    <Setter Property="(DockProperties.IsDragArea)" Value="False"/>
+  </Style>
+</Styles>

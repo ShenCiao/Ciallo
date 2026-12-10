@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<package>
+  <metadata>
+    <id>Ciallo.Avalonia.Win32Composition</id>
+    <version>12.1.5-ciallo.1</version>
+    <authors>AvaloniaUI; Ciallo contributors</authors>
+    <description>Avalonia 12.1.5: service sent Win32 messages while retiring a composition target.</description>
+    <license type="file">licence.md</license>
+    <repository type="git" url="https://github.com/AvaloniaUI/Avalonia" commit="5825bf8c66fba0c11e67c980d8ece6444576bffa" />
+    <dependencies><group targetFramework="net10.0"><dependency id="Avalonia" version="[12.1.5]" /></group></dependencies>
+  </metadata>
+  <files>
+    <file src="$upstream$/src/Avalonia.Base/bin/Release/net10.0/Avalonia.Base.dll" target="runtimes/win/lib/net10.0" />
+    <file src="$upstream$/licence.md" target="/" />
+    <file src="window-disposal.patch" target="/" />
+    <file src="Win32CompositionWait.cs" target="/" />
+  </files>
+</package>

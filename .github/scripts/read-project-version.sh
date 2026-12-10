@@ -1,17 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
-
-project_path="${1:-Ciallo}"
-project_file="$project_path/project.godot"
-
-version_line="$(grep -E '^config/version=' "$project_file" | head -n 1)"
-project_version="${version_line#*=}"
-project_version="${project_version%\"}"
-project_version="${project_version#\"}"
-
-if ! [[ "$project_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-  echo "project.godot config/version must be plain semver X.Y.Z. Actual: $project_version" >&2
-  exit 1
-fi
-
-printf '%s\n' "$project_version"
+python3 - "${1:-Ciallo}/Ciallo.csproj" <<'PY'
+import sys, re, xml.etree.ElementTree as ET
+version = ET.parse(sys.argv[1]).findtext('PropertyGroup/Version', '')
+if not re.fullmatch(r'\d+\.\d+\.\d+', version): raise SystemExit('Invalid Ciallo.csproj Version')
+print(version)
+PY

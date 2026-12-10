@@ -1,9 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
-using System.Diagnostics.CodeAnalysis;
 using System.Linq;
-using Godot;
+using System.Numerics;
 
 namespace Ciallo.Geometry;
 
@@ -12,7 +11,7 @@ namespace Ciallo.Geometry;
 /// </summary>
 public static partial class PolylineExtension
 {
-    public static Rect2 GetBoundingBox([NotNull] this IReadOnlyList<Vector2> polyline, IReadOnlyList<float> radii = null)
+    public static Bounds2D GetBoundingBox(this IReadOnlyList<Vector2> polyline, IReadOnlyList<float>? radii = null)
     {
         int count = polyline.Count;
         if (count == 0) throw new ArgumentException("Polyline cannot be empty.", nameof(polyline));
@@ -37,10 +36,10 @@ public static partial class PolylineExtension
             if (yMax > maxY) maxY = yMax;
         }
 
-        return new Rect2(new Vector2(minX, minY), new Vector2(maxX - minX, maxY - minY));
+        return new(new(minX, minY), new(maxX, maxY));
     }
 
-    public static Vector2 Sample([NotNull] this IReadOnlyList<Vector2> polyline, float polyT)
+    public static Vector2 Sample(this IReadOnlyList<Vector2> polyline, float polyT)
     {
         int count = polyline.Count;
         if (count == 0) throw new ArgumentException("Polyline cannot be empty.", nameof(polyline));
@@ -58,10 +57,10 @@ public static partial class PolylineExtension
             return polyline[i];
         if (localT >= 1f)
             return polyline[i + 1];
-        return polyline[i].Lerp(polyline[i + 1], localT);
+        return Vector2.Lerp(polyline[i], polyline[i + 1], localT);
     }
 
-    public static float Sample([NotNull] this IReadOnlyList<float> values, float polyT)
+    public static float Sample(this IReadOnlyList<float> values, float polyT)
     {
         int count = values.Count;
         if (count == 0) throw new ArgumentException("Value list cannot be empty.", nameof(values));
@@ -79,14 +78,14 @@ public static partial class PolylineExtension
             return values[i];
         if (localT >= 1f)
             return values[i + 1];
-        return Mathf.Lerp(values[i], values[i + 1], localT);
+        return float.Lerp(values[i], values[i + 1], localT);
     }
 
     public static ImmutableArray<Vector2> Slice(this ImmutableArray<Vector2> polyline, float fromT, float toT)
-        => SliceByPolylineT(polyline, fromT, toT, static (a, b, t) => a.Lerp(b, t));
+        => SliceByPolylineT(polyline, fromT, toT, static (a, b, t) => Vector2.Lerp(a, b, t));
 
     public static ImmutableArray<float> Slice(this ImmutableArray<float> values, float fromT, float toT)
-        => SliceByPolylineT(values, fromT, toT, static (a, b, t) => Mathf.Lerp(a, b, t));
+        => SliceByPolylineT(values, fromT, toT, static (a, b, t) => float.Lerp(a, b, t));
 
     private static ImmutableArray<T> SliceByPolylineT<T>(
         ImmutableArray<T> values,
@@ -125,15 +124,15 @@ public static partial class PolylineExtension
         return builder.ToImmutable();
     }
 
-    public static float GetLength([NotNull] this IReadOnlyList<Vector2> polyline)
+    public static float GetLength(this IReadOnlyList<Vector2> polyline)
     {
         float length = 0f;
         for (int i = 1; i < polyline.Count; i++)
-            length += polyline[i - 1].DistanceTo(polyline[i]);
+            length += Vector2.Distance(polyline[i - 1], polyline[i]);
         return length;
     }
 
-    public static float GetLength([NotNull] this IReadOnlyList<Vector2> polyline, float fromT, float toT)
+    public static float GetLength(this IReadOnlyList<Vector2> polyline, float fromT, float toT)
     {
         int count = polyline.Count;
         if (count < 2) return 0f;
@@ -149,7 +148,7 @@ public static partial class PolylineExtension
         {
             int seg = Math.Min((int)MathF.Floor(t), count - 2);
             float nextT = Math.Min(seg + 1f, toT);
-            float segLen = polyline[seg].DistanceTo(polyline[seg + 1]);
+            float segLen = Vector2.Distance(polyline[seg], polyline[seg + 1]);
             length += (nextT - t) * segLen;
             t = nextT;
         }
@@ -157,7 +156,7 @@ public static partial class PolylineExtension
     }
 
     public static float MoveTByDistance(
-        [NotNull] this IReadOnlyList<Vector2> polyline,
+        this IReadOnlyList<Vector2> polyline,
         float t,
         float distance,
         bool forward)
@@ -178,7 +177,7 @@ public static partial class PolylineExtension
             if (seg < 0 || seg >= count - 1)
                 return forward ? maxT : 0f;
 
-            float segLen = polyline[seg].DistanceTo(polyline[seg + 1]);
+            float segLen = Vector2.Distance(polyline[seg], polyline[seg + 1]);
             if (segLen <= 1e-6f)
             {
                 t = forward ? seg + 1f : seg;
@@ -201,7 +200,7 @@ public static partial class PolylineExtension
     /// Find the closest point on the polyline to the given point.
     /// </summary>
     /// <returns>The closest point position and output its fractional t.</returns>
-    public static Vector2 GetClosestPoint([NotNull] this IReadOnlyList<Vector2> polyline, Vector2 point, out float t)
+    public static Vector2 GetClosestPoint(this IReadOnlyList<Vector2> polyline, Vector2 point, out float t)
     {
         t = 0f;
         int count = polyline.Count;
@@ -209,7 +208,7 @@ public static partial class PolylineExtension
         if (count == 1) return polyline[0];
 
         Vector2 closestPoint = polyline[0];
-        float minDistanceSq = point.DistanceSquaredTo(closestPoint);
+        float minDistanceSq = Vector2.DistanceSquared(point, closestPoint);
 
         for (int i = 1; i < count; i++)
         {
@@ -227,7 +226,7 @@ public static partial class PolylineExtension
             }
             else
             {
-                var s = (point - p1).Dot(segment) / segmentLengthSq;
+                var s = Vector2.Dot(point - p1, segment) / segmentLengthSq;
                 if (s < 0f)
                 {
                     currentClosest = p1;
@@ -245,7 +244,7 @@ public static partial class PolylineExtension
                 }
             }
 
-            var distSq = point.DistanceSquaredTo(currentClosest);
+            var distSq = Vector2.DistanceSquared(point, currentClosest);
             if (!(distSq < minDistanceSq)) continue;
             minDistanceSq = distSq;
             closestPoint = currentClosest;
@@ -269,7 +268,7 @@ public static partial class PolylineExtension
     /// Applied symmetrically to both forward and backward directions.
     /// </param>
     public static (Vector2[] closestPoints, float[] polyTs) GetClosestPoint(
-        [NotNull] this IReadOnlyList<Vector2> polyline,
+        this IReadOnlyList<Vector2> polyline,
         IReadOnlyList<Vector2> points,
         int missLimit = 4)
     {
@@ -293,11 +292,11 @@ public static partial class PolylineExtension
             if (lenSq < 1e-10f)
             {
                 localT = 0f;
-                return point.DistanceSquaredTo(p1);
+                return Vector2.DistanceSquared(point, p1);
             }
-            float s = (point - p1).Dot(seg) / lenSq;
+            float s = Vector2.Dot(point - p1, seg) / lenSq;
             localT = Math.Clamp(s, 0f, 1f);
-            return point.DistanceSquaredTo(p1 + localT * seg);
+            return Vector2.DistanceSquared(point, p1 + localT * seg);
         }
 
         // Full scan for the first query point to initialise the cursor.
@@ -366,13 +365,13 @@ public static partial class PolylineExtension
     /// Check if the curve is a monotone in X.
     /// So that each element of the function's domain X maps to a single, well-defined element of its range Y.
     /// </summary>
-    public static bool IsXMonotone([NotNull] this IReadOnlyList<Vector2> polyline)
+    public static bool IsXMonotone(this IReadOnlyList<Vector2> polyline)
     {
         if (polyline.Count < 2) return true;
         var sign = MathF.Sign(polyline[1].X - polyline[0].X);
         if (sign == 0) return false;
         if (polyline.Count == 2) return true;
-        return Enumerable.Range(1, polyline.Count - 1).All(i => MathF.Sign(polyline[i - 1].X - polyline[i].X) == sign);
+        return Enumerable.Range(1, polyline.Count - 1).All(i => MathF.Sign(polyline[i].X - polyline[i - 1].X) == sign);
     }
 
     /// <summary>
@@ -382,7 +381,7 @@ public static partial class PolylineExtension
     /// <param name="polyline"></param>
     /// <param name="x"></param>
     /// <returns>Y value at the given x</returns>
-    public static float SampleX([NotNull] this IReadOnlyList<Vector2> polyline, float x)
+    public static float SampleX(this IReadOnlyList<Vector2> polyline, float x)
     {
         if (polyline.Count == 0) throw new ArgumentException("Polyline cannot be empty.", nameof(polyline));
         if (polyline.Count == 1) return polyline[0].Y;
@@ -417,7 +416,7 @@ public static partial class PolylineExtension
     /// <summary>
     /// Sample the polyline by the given x ordered list from small to large.
     /// </summary>
-    public static float[] SampleXList([NotNull] this IReadOnlyList<Vector2> polyline, IReadOnlyList<float> xs)
+    public static float[] SampleXList(this IReadOnlyList<Vector2> polyline, IReadOnlyList<float> xs)
     {
         int count = polyline.Count;
         if (count == 0) throw new ArgumentException("Polyline cannot be empty.", nameof(polyline));

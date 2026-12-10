@@ -1,0 +1,32 @@
+<DataTemplate xmlns="https://github.com/avaloniaui" xmlns:loc="using:Ciallo.Localization"
+              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+              xmlns:t="using:Ciallo.Tool" xmlns:local="using:Ciallo.GuiControl" xmlns:w="using:Ciallo.Widget"
+              DataType="t:PaintFillTool">
+  <Design.PreviewWith>
+    <ContentControl HorizontalContentAlignment="Stretch" Design.Width="310">
+      <ContentControl.Content><t:PaintFillTool/></ContentControl.Content>
+    </ContentControl>
+  </Design.PreviewWith>
+  <StackPanel Spacing="{DynamicResource PropertyGroupSpacing}">
+    <StackPanel Classes="properties">
+      <w:PropertyRow Header="{loc:Tr Mode}">
+        <ComboBox SelectedValue="{Binding Mode.Value, Mode=TwoWay}"
+                  SelectedValueBinding="{Binding Tag, DataType={x:Type ComboBoxItem}}">
+          <ComboBoxItem Tag="{x:Static t:FillMode.Freehand}" Content="{loc:Tr Freehand}"/>
+          <ComboBoxItem Tag="{x:Static t:FillMode.PolyCubicBezier}" Content="{loc:Tr Poly cubic Bézier}" ToolTip.Tip="{loc:Tr Poly Bezier Fill Tooltip}"/>
+        </ComboBox>
+      </w:PropertyRow>
+      <w:PropertyRow Header="{loc:Tr Operation}" Description="{loc:Tr Paint Fill Operation Tooltip}">
+        <ComboBox SelectedValue="{Binding Operation.Value, Mode=TwoWay}"
+                  SelectedValueBinding="{Binding Tag, DataType={x:Type ComboBoxItem}}">
+          <ComboBoxItem Tag="{x:Static t:FillOperation.New}" Content="{loc:Tr New}"/>
+          <ComboBoxItem Tag="{x:Static t:FillOperation.Union}" Content="{loc:Tr PolygonUnion}"/>
+          <ComboBoxItem Tag="{x:Static t:FillOperation.Difference}" Content="{loc:Tr PolygonSubtract}"/>
+          <ComboBoxItem Tag="{x:Static t:FillOperation.Intersection}" Content="{loc:Tr PolygonIntersect}"/>
+          <ComboBoxItem Tag="{x:Static t:FillOperation.Xor}" Content="{loc:Tr PolygonExclude}"/>
+        </ComboBox>
+      </w:PropertyRow>
+    </StackPanel>
+    <local:DocumentBrushEditor/>
+  </StackPanel>
+</DataTemplate>

@@ -1,0 +1,31 @@
+<local:EditorDialog xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:local="using:Ciallo.GuiControl" xmlns:w="using:Ciallo.Widget" xmlns:loc="using:Ciallo.Localization"
+                    x:Class="Ciallo.GuiControl.NewDocumentDialog" Title="{loc:Tr NewDocument}"
+                    Width="360" SizeToContent="Height" CanResize="False">
+  <local:EditorDialog.Styles>
+    <Style Selector="NumericUpDown.dimension">
+      <Setter Property="(w:NumberEdit.MinWidthSample)" Value="16384"/>
+      <Setter Property="Minimum" Value="1"/>
+      <Setter Property="InnerRightContent" Value="px"/>
+      <Setter Property="Increment" Value="1"/><Setter Property="FormatString" Value="0"/>
+    </Style>
+  </local:EditorDialog.Styles>
+  <StackPanel Classes="dialogBody">
+    <StackPanel Classes="properties">
+      <w:PropertyRow Header="{loc:Tr Document name}"><TextBox x:Name="DocumentName" Text="{loc:Tr Untitled}"/></w:PropertyRow>
+      <w:PropertyRow Header="{loc:Tr Preset}" Description="{loc:Tr New Document Preset Hint}">
+        <ComboBox x:Name="Preset" SelectedIndex="0">
+          <ComboBoxItem Content="{loc:Tr Animation}"/><ComboBoxItem Content="{loc:Tr Illustration}"/>
+        </ComboBox>
+      </w:PropertyRow>
+      <w:PropertyRow Header="{loc:Tr Width}" Description="{loc:Tr Canvas Reference Size Hint}">
+        <NumericUpDown x:Name="CanvasWidth" Classes="dimension" Value="1920"/>
+      </w:PropertyRow>
+      <w:PropertyRow Header="{loc:Tr Height}" Description="{loc:Tr Canvas Reference Size Hint}">
+        <NumericUpDown x:Name="CanvasHeight" Classes="dimension" Value="1080"/>
+      </w:PropertyRow>
+      <w:OptionalColorRow x:Name="BackgroundColor" Label="{loc:Tr Background}"/>
+    </StackPanel>
+    <WrapPanel x:Name="Actions" Classes="actions" HorizontalAlignment="Right"/>
+  </StackPanel>
+</local:EditorDialog>

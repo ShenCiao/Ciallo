@@ -1,0 +1,54 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:w="using:Ciallo.Widget" xmlns:local="using:Ciallo.GuiControl" xmlns:loc="using:Ciallo.Localization"
+             x:Class="Ciallo.GuiControl.BrushLibraryView">
+  <Design.Width>800</Design.Width><Design.Height>500</Design.Height>
+  <UserControl.Styles>
+    <Style Selector="w|AdaptivePair:not(.documentSelected) Button.needsDocument, w|AdaptivePair:not(.librarySelected) Button.needsLibrary">
+      <Setter Property="IsEnabled" Value="False" />
+    </Style>
+  </UserControl.Styles>
+  <w:AdaptivePair ColumnSpacing="{DynamicResource PropertyGroupSpacing}" RowSpacing="{DynamicResource PropertyGroupSpacing}" Margin="{DynamicResource DialogContentPadding}"
+               Classes.documentSelected="{Binding #DocumentList.SelectedItem, Converter={x:Static ObjectConverters.IsNotNull}}"
+               Classes.librarySelected="{Binding #LibraryList.SelectedItem, Converter={x:Static ObjectConverters.IsNotNull}}">
+    <Grid x:Name="DocumentPane" ColumnDefinitions="Auto,*" RowDefinitions="Auto,*,Auto" Classes="brushActions"
+          ColumnSpacing="{DynamicResource UI.ItemSpacing}" RowSpacing="{DynamicResource UI.ItemSpacing}">
+      <TextBlock Grid.ColumnSpan="2" Text="{loc:Tr Document brushes}" ToolTip.Tip="{loc:Tr Document Brushes Scope}" FontWeight="Bold" TextWrapping="Wrap"/>
+      <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <StackPanel Spacing="{DynamicResource UI.ItemSpacing}">
+          <Button Classes="iconOnly" Content="{loc:Tr New}" ContentTemplate="{StaticResource BrushAddIcon}" Click="NewDocumentBrush"/>
+          <Button Classes="iconOnly needsDocument" Content="{loc:Tr Duplicate}" ContentTemplate="{StaticResource BrushDuplicateIcon}" Click="DuplicateDocumentBrush"/>
+          <Button Classes="iconOnly needsDocument" Content="{loc:Tr Delete}" ContentTemplate="{StaticResource BrushDeleteIcon}" Click="DeleteDocumentBrush"/>
+          <Button Classes="iconOnly needsDocument" Content="{loc:Tr Document brush settings}" ContentTemplate="{StaticResource BrushSettingsIcon}" Click="EditDocumentBrush"/>
+          <Button Classes="iconOnly needsDocument" Content="{loc:Tr Move brush earlier}" ContentTemplate="{StaticResource BrushMoveEarlierIcon}" Click="MoveDocumentUp"/>
+          <Button Classes="iconOnly needsDocument" Content="{loc:Tr Move brush later}" ContentTemplate="{StaticResource BrushMoveLaterIcon}" Click="MoveDocumentDown"/>
+        </StackPanel>
+      </ScrollViewer>
+      <local:BrushGridList x:Name="DocumentList" Grid.Row="1" Grid.Column="1"/>
+      <WrapPanel Grid.Row="2" Grid.Column="1" Classes="actions">
+        <Button Classes="iconOnly needsDocument" Content="{loc:Tr Copy to library →}" ContentTemplate="{StaticResource BrushCopyToLibraryIcon}" Click="CopyToLibrary"/>
+        <Button Classes="iconOnly needsDocument needsLibrary" Content="{loc:Tr Replace library selection →}" ContentTemplate="{StaticResource BrushReplaceInLibraryIcon}" Click="ReplaceLibrarySelection"/>
+      </WrapPanel>
+    </Grid>
+    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,*,Auto" Classes="brushActions"
+          ColumnSpacing="{DynamicResource UI.ItemSpacing}" RowSpacing="{DynamicResource UI.ItemSpacing}">
+      <TextBlock Grid.ColumnSpan="2" Text="{loc:Tr Application library}" ToolTip.Tip="{loc:Tr Library Brushes Scope}" FontWeight="Bold" TextWrapping="Wrap"/>
+      <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <StackPanel Spacing="{DynamicResource UI.ItemSpacing}">
+          <Button Classes="iconOnly" Content="{loc:Tr New}" ContentTemplate="{StaticResource BrushAddIcon}" Click="NewLibraryBrush"/>
+          <Button Classes="iconOnly needsLibrary" Content="{loc:Tr Duplicate}" ContentTemplate="{StaticResource BrushDuplicateIcon}" Click="DuplicateLibraryBrush"/>
+          <Button Classes="iconOnly needsLibrary" Content="{loc:Tr Delete}" ContentTemplate="{StaticResource BrushDeleteIcon}" Click="DeleteLibraryBrush"/>
+          <Button Classes="iconOnly needsLibrary" Content="{loc:Tr Library brush settings}" ContentTemplate="{StaticResource BrushSettingsIcon}" Click="EditLibraryBrush"/>
+          <Button Classes="iconOnly needsLibrary" Content="{loc:Tr Move brush earlier}" ContentTemplate="{StaticResource BrushMoveEarlierIcon}" Click="MoveLibraryUp"/>
+          <Button Classes="iconOnly needsLibrary" Content="{loc:Tr Move brush later}" ContentTemplate="{StaticResource BrushMoveLaterIcon}" Click="MoveLibraryDown"/>
+          <Button Classes="iconOnly" Content="{loc:Tr Restore built-ins}" ContentTemplate="{StaticResource BrushRestoreIcon}" Click="RestoreBuiltIns"/>
+        </StackPanel>
+      </ScrollViewer>
+      <local:BrushGridList x:Name="LibraryList" Grid.Row="1" Grid.Column="1"/>
+      <WrapPanel Grid.Row="2" Grid.Column="1" Classes="actions" IsVisible="{Binding #DocumentPane.IsVisible}">
+        <Button Classes="iconOnly needsLibrary" Content="{loc:Tr ← Copy to document}" ContentTemplate="{StaticResource BrushCopyToDocumentIcon}" Click="CopyToDocument"/>
+        <Button Classes="iconOnly needsLibrary needsDocument" Content="{loc:Tr ← Replace document selection}" ContentTemplate="{StaticResource BrushReplaceInDocumentIcon}" Click="ReplaceDocumentSelection"/>
+      </WrapPanel>
+    </Grid>
+  </w:AdaptivePair>
+</UserControl>

@@ -1,0 +1,89 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui" xmlns:local="using:Ciallo.GuiControl" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Design.PreviewWith>
+    <local:MainWindow/>
+  </Design.PreviewWith>
+  <!-- Typography. Inline glyphs follow the local font size. -->
+  <x:Double x:Key="ControlContentThemeFontSize">12</x:Double>
+  <x:Double x:Key="DockFontSizeNormal">12</x:Double>
+  <x:Double x:Key="UI.CaptionSize">12</x:Double>
+  <x:Double x:Key="UI.TitleSize">20</x:Double>
+  <x:Double x:Key="ChartAxisTitleSize">13</x:Double>
+
+  <!-- Artwork size, minimum hit target and spacing are independent. -->
+  <Thickness x:Key="ButtonPadding">8,5,8,6</Thickness>
+  <x:Double x:Key="IconSize">20</x:Double>
+  <x:Double x:Key="IconOnlyButtonMinSize">30</x:Double>
+
+  <!-- Disclosure headers measure like buttons; the content has no inset of its own. -->
+  <x:Double x:Key="ExpanderMinHeight">0</x:Double>
+  <StaticResource x:Key="ExpanderHeaderPadding" ResourceKey="ButtonPadding"/>
+  <Thickness x:Key="ExpanderHeaderBorderThickness">0</Thickness>
+  <StaticResource x:Key="ExpanderChevronButtonSize" ResourceKey="IconSize"/>
+  <Thickness x:Key="ExpanderContentPadding">0</Thickness>
+
+  <Thickness x:Key="ImageChoiceBorderThickness">1</Thickness>
+
+  <!-- Fields, lists, and menus use the resource keys read by Fluent. -->
+  <Thickness x:Key="NumberUnitSpacing">2,0,0,0</Thickness>
+  <Thickness x:Key="TextControlThemePadding">8,2</Thickness>
+  <x:Double x:Key="TextControlThemeMinHeight">32</x:Double>
+  <Thickness x:Key="ComboBoxPadding">12,5,0,7</Thickness>
+  <x:Double x:Key="ComboBoxMinHeight">32</x:Double>
+  <Thickness x:Key="ComboBoxItemThemePadding">11,5,11,7</Thickness>
+  <Thickness x:Key="ListBoxItemPadding">12,9,12,12</Thickness>
+  <Thickness x:Key="MenuBarItemPadding">12,0</Thickness>
+  <Thickness x:Key="MenuFlyoutItemThemePaddingNarrow">11,4,11,7</Thickness>
+
+  <!-- Control shape and grips. -->
+  <CornerRadius x:Key="ControlCornerRadius">0</CornerRadius>
+  <StaticResource x:Key="SliderThumbCornerRadius" ResourceKey="ControlCornerRadius"/>
+  <x:Double x:Key="ScrollBarSize">6</x:Double>
+  <x:Double x:Key="TimelineScrollHitHeight">16</x:Double>
+  <x:Double x:Key="DockSplitterThickness">4</x:Double>
+
+  <!-- Win32 LowLatencyDxgiSwapChain ignores per-pixel alpha. Keep native popups square
+       and paint their outline over an opaque surface (UI.PopupOutlineBrush). -->
+  <CornerRadius x:Key="OverlayCornerRadius">0</CornerRadius>
+  <Thickness x:Key="PopupOutlineThickness">2</Thickness>
+  <StaticResource x:Key="MenuFlyoutPresenterBorderThemeThickness" ResourceKey="PopupOutlineThickness"/>
+  <StaticResource x:Key="ToolTipBorderThemeThickness" ResourceKey="PopupOutlineThickness"/>
+  <StaticResource x:Key="ComboBoxDropdownBorderThickness" ResourceKey="PopupOutlineThickness"/>
+  <StaticResource x:Key="FlyoutBorderThemeThickness" ResourceKey="PopupOutlineThickness"/>
+
+  <!-- Dock has separate metrics for floating surfaces and their contents. -->
+  <StaticResource x:Key="DockSelectorOverlayCornerRadius" ResourceKey="OverlayCornerRadius"/>
+  <StaticResource x:Key="DockSelectorOverlayItemCornerRadius" ResourceKey="ControlCornerRadius"/>
+  <StaticResource x:Key="DockSelectorOverlayBadgeCornerRadius" ResourceKey="ControlCornerRadius"/>
+  <StaticResource x:Key="DockDragPreviewCornerRadius" ResourceKey="OverlayCornerRadius"/>
+  <StaticResource x:Key="DockOverlayCardCornerRadius" ResourceKey="OverlayCornerRadius"/>
+  <StaticResource x:Key="DockDialogCornerRadius" ResourceKey="OverlayCornerRadius"/>
+
+  <!-- Dock tabs. Tool tabs have separate padding when selected. -->
+  <Thickness x:Key="DockToolTabItemPadding">4,1,4,0</Thickness>
+  <Thickness x:Key="DockToolTabItemSelectedPadding">4,2,4,0</Thickness>
+  <Thickness x:Key="DockDocumentTabItemPadding">4,0</Thickness>
+  <x:Double x:Key="DockDocumentTabItemMinHeight">24</x:Double>
+  <Thickness x:Key="DockChromeButtonPadding">3</Thickness>
+
+  <!-- Content layout. Containers own the spacing between siblings. -->
+  <Thickness x:Key="MainWindowWorkspacePadding">4,0,4,8</Thickness>
+  <x:Double x:Key="UI.ItemSpacing">2</x:Double>
+  <Thickness x:Key="UI.Inset">4</Thickness>
+  <Thickness x:Key="UI.CompactPadding">2,2</Thickness>
+  <x:Double x:Key="LayerIndentWidth">12</x:Double>
+  <x:Double x:Key="LayerIndentLineWidth">1</x:Double>
+  <x:Double x:Key="LayerFoldIconSize">9</x:Double>
+  <x:Double x:Key="LayerRowSpacing">2</x:Double>
+  <x:Double x:Key="PropertyRowSpacing">6</x:Double>
+  <x:Double x:Key="PropertyGroupSpacing">9</x:Double>
+  <!-- Insets around panel content, not the Dock title or individual controls. -->
+  <Thickness x:Key="ToolPanelPadding">2,4</Thickness>
+  <Thickness x:Key="ToolPropertyPanelPadding">8,4,4,4</Thickness>
+  <Thickness x:Key="ColorPanelPadding">4,4,4,4</Thickness>
+  <Thickness x:Key="LayerPanelPadding">4,0</Thickness>
+  <Thickness x:Key="NavigatorPanelPadding">4,0</Thickness>
+  <Thickness x:Key="TimelinePanelPadding">4,0</Thickness>
+  <Thickness x:Key="WelcomePanelPadding">16</Thickness>
+  <Thickness x:Key="PenPressurePanelPadding">16</Thickness>
+  <Thickness x:Key="DialogContentPadding">4,0,4,8</Thickness>
+</ResourceDictionary>

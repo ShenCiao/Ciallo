@@ -1,0 +1,79 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:w="using:Ciallo.Widget" xmlns:data="using:Ciallo.Data" xmlns:loc="using:Ciallo.Localization"
+             mc:Ignorable="d" d:DesignWidth="300" d:DesignHeight="540" x:Class="Ciallo.Widget.ColorPicker" x:Name="Picker" Padding="{DynamicResource UI.Inset}" Focusable="True" IsTabStop="False">
+  <UserControl.Resources>
+    <DataTemplate x:Key="DisplaySettingsMenu" x:DataType="w:ColorPicker">
+      <ContextMenu>
+        <MenuItem Header="{loc:Tr HSV rectangle}" ToggleType="Radio" Tag="{x:Static data:PickerShape.Rectangle}" Click="ChooseShape"/>
+        <MenuItem Header="{loc:Tr HSV wheel}" ToggleType="Radio" Tag="{x:Static data:PickerShape.Wheel}" Click="ChooseShape"/>
+        <MenuItem Header="{loc:Tr VHS circle}" ToggleType="Radio" Tag="{x:Static data:PickerShape.VhsCircle}" Click="ChooseShape"/>
+        <MenuItem Header="{loc:Tr OKHSL circle}" ToggleType="Radio" Tag="{x:Static data:PickerShape.OkhslCircle}" Click="ChooseShape"/>
+        <MenuItem Header="{loc:Tr OK HS rectangle}" ToggleType="Radio" Tag="{x:Static data:PickerShape.OkHsRectangle}" Click="ChooseShape"/>
+        <MenuItem Header="{loc:Tr OK HL rectangle}" ToggleType="Radio" Tag="{x:Static data:PickerShape.OkHlRectangle}" Click="ChooseShape"/>
+        <Separator/>
+        <MenuItem Header="{loc:Tr Show picker area}" ToggleType="CheckBox" Click="TogglePickerArea"
+                  IsChecked="{Binding ColorPicker.ShowPickerArea.Value, Source={x:Static data:Global.AppPreference}, Mode=OneWay}"/>
+        <MenuItem Header="{loc:Tr Show color channels}" ToggleType="CheckBox" Click="ToggleChannels"
+                  IsChecked="{Binding ColorPicker.ShowChannels.Value, Source={x:Static data:Global.AppPreference}, Mode=OneWay}"/>
+        <MenuItem Header="{loc:Tr Show swatches and recent colors}" ToggleType="CheckBox" Click="ToggleSwatches"
+                  IsChecked="{Binding ColorPicker.ShowSwatchesAndRecents.Value, Source={x:Static data:Global.AppPreference}, Mode=OneWay}"/>
+        <Separator IsVisible="{Binding CanRestoreOriginal}"/>
+        <MenuItem Header="{loc:Tr Restore the original color}" IsVisible="{Binding CanRestoreOriginal}" Click="RestoreOpeningColor"/>
+      </ContextMenu>
+    </DataTemplate>
+  </UserControl.Resources>
+  <UserControl.Styles>
+    <Style Selector="Grid.tools > Button">
+      <Setter Property="VerticalAlignment" Value="Stretch"/><Setter Property="HorizontalAlignment" Value="Stretch"/>
+    </Style>
+    <Style Selector="TabStripItem">
+      <Setter Property="FontSize" Value="{Binding #Picker.FontSize}"/>
+      <Setter Property="MinHeight" Value="0"/><Setter Property="Padding" Value="{DynamicResource UI.CompactPadding}"/>
+    </Style>
+  </UserControl.Styles>
+  <StackPanel Spacing="{DynamicResource UI.ItemSpacing}">
+    <CheckBox x:Name="ColorEnabled" Content="{loc:Tr Enabled}" IsVisible="False" IsChecked="True"/>
+    <Grid x:Name="PickerArea" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource UI.ItemSpacing}"
+          IsVisible="{Binding ColorPicker.ShowPickerArea.Value, Source={x:Static data:Global.AppPreference}}">
+      <w:PickerSurface x:Name="ColorPlane" Focusable="True"/>
+      <w:PickerSurface x:Name="ColorStrip" Grid.Column="1" Focusable="True" IsStrip="True"/>
+    </Grid>
+    <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+      <Grid Classes="tools" ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="4">
+        <Button Classes="iconOnly" x:Name="DropperButton" ClickMode="Release" ToolTip.Tip="{loc:Tr Pick a color from the screen}" Click="SampleScreen">
+          <w:AppIcon Glyph="eyedropper"/>
+        </Button>
+        <w:ColorSample x:Name="CurrentSample" MinWidth="{Binding #Picker.FontSize, Converter={w:ScaleBy 2}}" Grid.Column="1"/>
+        <w:HexColorTextBox x:Name="ColorText" EditAlpha="{Binding #Picker.EditAlpha}" Grid.Column="2" MinWidth="0">
+          <TextBox.InnerLeftContent><TextBlock x:Name="FormatLabel" VerticalAlignment="Center"/></TextBox.InnerLeftContent>
+        </w:HexColorTextBox>
+        <Button Classes="iconOnly" ToolTip.Tip="{loc:Tr Copy}" Click="CopyText" Grid.Column="3"><w:AppIcon Glyph="content-copy"/></Button>
+        <Button Classes="iconOnly" x:Name="SettingsButton" ToolTip.Tip="{loc:Tr Color picker layout}" Click="OpenDisplaySettings" Grid.Column="4"><w:AppIcon Glyph="cog"/></Button>
+      </Grid>
+    </ScrollViewer>
+    <TextBlock x:Name="SampleError" TextWrapping="Wrap" IsVisible="False"/>
+    <StackPanel x:Name="Channels" Spacing="{DynamicResource UI.ItemSpacing}"
+                IsVisible="{Binding ColorPicker.ShowChannels.Value, Source={x:Static data:Global.AppPreference}}">
+      <WrapPanel ItemSpacing="{DynamicResource UI.ItemSpacing}" LineSpacing="{DynamicResource UI.ItemSpacing}">
+        <TabStrip x:Name="Modes" VerticalAlignment="Center" SelectedIndex="0" ToolTip.Tip="{loc:Tr Picker mode}">
+          <TabStrip.Resources><x:Double x:Key="TabStripItemPipeThickness">0</x:Double></TabStrip.Resources>
+          <TabStrip.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></TabStrip.ItemsPanel>
+          <TabStripItem x:Name="RgbMode" Tag="{x:Static data:ChannelMode.RGB}"/>
+          <TabStripItem Content="HSV" Tag="{x:Static data:ChannelMode.HSV}"/>
+          <TabStripItem Content="{loc:Tr Linear}" Tag="{x:Static data:ChannelMode.Linear}"/>
+          <TabStripItem Content="OKHSL" Tag="{x:Static data:ChannelMode.OKHSL}"/>
+        </TabStrip>
+        <CheckBox VerticalAlignment="Center" Content="{loc:Tr Colorized Sliders}"
+                  IsChecked="{Binding ColorPicker.ColorizedSliders.Value, Source={x:Static data:Global.AppPreference}, Mode=TwoWay}"/>
+      </WrapPanel>
+      <StackPanel Grid.IsSharedSizeScope="True" Spacing="{DynamicResource UI.ItemSpacing}">
+        <w:PickerChannel x:Name="Channel0"/>
+        <w:PickerChannel x:Name="Channel1"/>
+        <w:PickerChannel x:Name="Channel2"/>
+        <w:PickerChannel x:Name="AlphaChannel" IsVisible="{Binding EditAlpha, ElementName=Picker}"/>
+      </StackPanel>
+    </StackPanel>
+    <w:PickerSwatches x:Name="Swatches" IsVisible="{Binding ColorPicker.ShowSwatchesAndRecents.Value, Source={x:Static data:Global.AppPreference}}"/>
+  </StackPanel>
+</UserControl>

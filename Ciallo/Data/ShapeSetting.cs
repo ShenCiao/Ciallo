@@ -1,13 +1,12 @@
+using System.Numerics;
 using System.Runtime.Serialization;
-using Godot;
 using R3;
 
 namespace Ciallo.Data;
 
 [DataContract, ToSerialize]
-public class ShapeSetting
+public sealed partial class ShapeSetting
 {
-    [DataMember, ProjectField] public ReactiveProperty<Color> Color = new(Colors.Black);
-
-    public ShapeSetting Clone() => new() { Color = { Value = Color.Value } };
+    [DataMember] public BindableReactiveProperty<Vector4> Color { get; } = new(new(0, 0, 0, 1));
 }
+

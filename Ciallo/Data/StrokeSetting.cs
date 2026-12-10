@@ -5,16 +5,8 @@ using R3;
 namespace Ciallo.Data;
 
 [DataContract, ToSerialize]
-public class StrokeSetting
+public sealed partial class StrokeSetting
 {
-    [DataMember, ProjectField(StorageKind.Entity, EntityNullability.Nullable)]
-    public ReactiveProperty<Entity> Brush = new(default);
-
-    public StrokeSetting Clone()
-    {
-        return new StrokeSetting
-        {
-            Brush = { Value = Brush.Value },
-        };
-    }
+    [DataMember] public BindableReactiveProperty<Entity> Brush { get; } = new(Entity.Null);
 }
+

@@ -1,0 +1,52 @@
+<DockControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:Ciallo.GuiControl"
+             x:Class="Ciallo.GuiControl.DefaultDockLayout" InitializeLayout="True" InitializeFactory="True">
+  <Design.Width>1140</Design.Width><Design.Height>720</Design.Height>
+  <DockControl.Styles>
+    <Style Selector="DocumentControl /template/ ContentControl#PART_EmptyContentHost[IsVisible=True]">
+      <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+      <Setter Property="VerticalContentAlignment" Value="Stretch"/>
+    </Style>
+  </DockControl.Styles>
+  <DockControl.Factory>
+    <local:ScaledDockFactory HideToolsOnClose="True" />
+  </DockControl.Factory>
+  <RootDock Id="Root" IsCollapsable="False" DefaultDockable="{Binding #MainLayout}" ActiveDockable="{Binding #MainLayout}">
+    <ProportionalDock x:Name="MainLayout" Id="MainLayout" Orientation="Horizontal">
+      <ProportionalDock Id="Sidebar" Orientation="Vertical" Proportion="0.211">
+        <ProportionalDock Orientation="Horizontal" Proportion="0.5">
+          <ToolDock Id="ToolStrip" Alignment="Left" Proportion="0.127" ActiveDockable="{Binding #ToolsDock}">
+            <Tool x:Name="ToolsDock" Id="Tools" />
+          </ToolDock>
+          <ProportionalDockSplitter />
+          <ToolDock Id="PropertyPane" Alignment="Left" Proportion="0.873" ActiveDockable="{Binding #PropertiesTool}">
+            <Tool x:Name="PropertiesTool" Id="ToolProperties" />
+          </ToolDock>
+        </ProportionalDock>
+        <ProportionalDockSplitter />
+        <ToolDock Id="ColorPane" Proportion="0.5" Alignment="Left" ActiveDockable="{Binding #ColorTool}">
+          <Tool x:Name="ColorTool" Id="Color" />
+        </ToolDock>
+      </ProportionalDock>
+      <ProportionalDockSplitter />
+      <ProportionalDock Id="CenterPane" Orientation="Vertical" Proportion="0.571">
+        <DocumentDock x:Name="PageDock" Id="Workspace" Proportion="0.70" IsCollapsable="False" CanDrop="False" CanDrag="False" CanFloat="False" CanCreateDocument="False" />
+        <ProportionalDockSplitter />
+        <ToolDock Id="BottomPane" Proportion="0.30" Alignment="Bottom" ActiveDockable="{Binding #TimelineTool}">
+          <Tool x:Name="TimelineTool" Id="Timeline" />
+        </ToolDock>
+      </ProportionalDock>
+      <ProportionalDockSplitter />
+      <ProportionalDock Id="RightSidebar" Orientation="Vertical" Proportion="0.218">
+        <ToolDock Id="NavigatorPane" Alignment="Right" Proportion="0.42" ActiveDockable="{Binding #NavigatorTool}">
+          <Tool x:Name="NavigatorTool" Id="Navigator" />
+        </ToolDock>
+        <ProportionalDockSplitter />
+        <ToolDock Id="LayerPane" Alignment="Right" Proportion="0.58" ActiveDockable="{Binding #LayersTool}">
+          <Tool x:Name="LayersTool" Id="Layers" />
+        </ToolDock>
+      </ProportionalDock>
+    </ProportionalDock>
+  </RootDock>
+</DockControl>

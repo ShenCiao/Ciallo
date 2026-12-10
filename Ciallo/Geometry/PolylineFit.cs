@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using Godot;
+using System.Numerics;
 
 namespace Ciallo.Geometry;
 
@@ -26,7 +26,7 @@ public static class PolylineFit
         // Arc-length parameterization → ts[i] ∈ [0, 1]
         var arcLen = new float[m];
         for (int i = 1; i < m; i++)
-            arcLen[i] = arcLen[i - 1] + pts[i].DistanceTo(pts[i - 1]);
+            arcLen[i] = arcLen[i - 1] + Vector2.Distance(pts[i], pts[i - 1]);
         float totalLen = arcLen[m - 1];
         var ts = new float[m];
         for (int i = 0; i < m; i++)

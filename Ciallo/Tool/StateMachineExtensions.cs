@@ -1,89 +1,38 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using Godot;
-using Stateless;
-using Stateless.Reflection;
+using System.Runtime.CompilerServices;
+using R3;
 
 namespace Ciallo.Tool;
 
-using StateMachine = StateMachine<InteractionState, Trigger>;
-
-public static class StateMachineExtensions
+internal static class StateMachineExtensions
 {
-    /// <summary>
-    /// Derives input routes from a completed configuration. The caller owns the
-    /// returned index; physical InputMap bindings and guards stay live at dispatch.
-    /// </summary>
-    public static Dictionary<TState, Trigger[]> BuildInputRoutes<TState>(
-        this Stateless.StateMachine<TState, Trigger> machine) where TState : notnull =>
-        machine.GetInfo().States.ToDictionary(
-            state => (TState)state.UnderlyingState,
-            state => CollectInputs(state).ToArray());
+    public static InteractionMachine.StateConfiguration PermitReentry<T>(this InteractionMachine.StateConfiguration config,
+        Func<ReadOnlyReactiveProperty<T>?> property, [CallerArgumentExpression(nameof(property))] string name = "") =>
+        BindReentry(config, () => property()?.Skip(1), name);
 
-    public static bool TryHandleInput<TState>(
-        this Stateless.StateMachine<TState, Trigger> machine,
-        InputEvent input,
-        IReadOnlyDictionary<TState, Trigger[]> routes) where TState : notnull
+    // Change signals have no initial value; unlike a property their first emission is an edit.
+    public static InteractionMachine.StateConfiguration PermitReentry(this InteractionMachine.StateConfiguration config,
+        Func<Observable<Unit>> changes, [CallerArgumentExpression(nameof(changes))] string name = "") =>
+        BindReentry(config, changes, name);
+
+    private static InteractionMachine.StateConfiguration BindReentry<T>(InteractionMachine.StateConfiguration config,
+        Func<Observable<T>?> changes, string name)
     {
-        foreach (var trigger in routes[machine.State])
-        {
-            // Unrelated parameterized business triggers must not have their guards
-            // evaluated with missing arguments. Query only matching input triggers.
-            if (!trigger.Matches(input) || !machine.CanFire(trigger)) continue;
-
-            if (input is not InputEventKey { Echo: true })
-                machine.Fire(trigger);
-            return true;
-        }
-        return false;
+        var trigger = new Trigger(name);
+        ((Interaction)config.State).BindReentry += lifetime => changes()?
+            .Subscribe(_ => InteractionManager.RequestReentry(trigger)).AddTo(lifetime);
+        return config.PermitReentry(trigger);
     }
 
-    private static IEnumerable<Trigger> CollectInputs(StateInfo state)
+    public static InteractionMachine.StateConfiguration PermitEnd(this InteractionMachine.StateConfiguration config,
+        Trigger trigger, InteractionState destination, Func<bool>? guard = null)
     {
-        var seen = new HashSet<Trigger>();
-        for (var current = state; current != null; current = current.Superstate)
-        {
-            // InternalTransition appears in Transitions; Ignore has its own
-            // collection. Neither enumeration is used as a priority rule.
-            var inputs = current.Transitions.Concat(current.IgnoredTriggers)
-                .Select(transition => (Trigger)transition.Trigger.UnderlyingTrigger)
-                .Where(trigger => trigger.IsInput)
-                .Distinct()
-                .OrderByDescending(trigger => trigger.IsActionInput)
-                .ThenBy(trigger => trigger.Name, StringComparer.Ordinal);
-
-            foreach (var trigger in inputs)
-                if (seen.Add(trigger))
-                    yield return trigger;
-        }
+        ((CapturingInteraction)config.State).EndTransitions.Add((trigger, destination));
+        return guard == null ? config.Permit(trigger, destination) : config.PermitIf(trigger, destination, guard);
     }
 
-    /// <summary>
-    /// Permits Ciallo's standard exit triggers to transition to a target state, usually hover state.
-    /// These are the common ways an interaction ends: user cancels, user confirms, or input capture is lost.
-    /// </summary>
-    public static StateMachine.StateConfiguration PermitStandardExits<TState>(
-        this StateMachine.StateConfiguration config,
-        TState fallback)
-        where TState : InteractionState
-    {
-        return config
-            .Permit(InteractionManager.CancelRequested, fallback)
-            .Permit(InteractionManager.ConfirmRequested, fallback)
-            .Permit(InteractionManager.InputCaptureLost, fallback);
-    }
-
-    /// <summary>
-    /// Permits standard exit triggers to transition to a dynamically determined state.
-    /// </summary>
-    public static StateMachine.StateConfiguration PermitStandardExitsDynamic(
-        this StateMachine.StateConfiguration config,
-        Func<InteractionState> fallbackSelector)
-    {
-        return config
-            .PermitDynamic(InteractionManager.CancelRequested, fallbackSelector)
-            .PermitDynamic(InteractionManager.ConfirmRequested, fallbackSelector)
-            .PermitDynamic(InteractionManager.InputCaptureLost, fallbackSelector);
-    }
+    public static InteractionMachine.StateConfiguration PermitStandardExits(this InteractionMachine.StateConfiguration config,
+        InteractionState fallback) => config
+        .PermitEnd(Trigger.Press(AppHotkeys.Interaction.Confirm), fallback)
+        .Permit(Trigger.Press(AppHotkeys.Interaction.Cancel), fallback)
+        .Permit(Trigger.InputCaptureLost, fallback);
 }

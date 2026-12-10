@@ -1,0 +1,30 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:loc="using:Ciallo.Localization"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:t="using:Ciallo.Tool" xmlns:local="using:Ciallo.GuiControl" xmlns:w="using:Ciallo.Widget"
+             x:Class="Ciallo.GuiControl.ToolSelectionEditor" x:DataType="local:ToolSelection">
+  <Design.DataContext><x:Static Member="local:PreviewSamples.RepairTool"/></Design.DataContext>
+  <UserControl.IsVisible>
+    <MultiBinding Converter="{x:Static BoolConverters.And}">
+      <Binding Path="Temporary.Value" Converter="{x:Static ObjectConverters.IsNull}"/>
+      <MultiBinding Converter="{x:Static BoolConverters.Or}">
+        <Binding Path="IsVisible" ElementName="RepairRow"/><Binding Path="IsVisible" ElementName="BucketRow"/>
+      </MultiBinding>
+    </MultiBinding>
+  </UserControl.IsVisible>
+  <StackPanel>
+    <w:PropertyRow x:Name="RepairRow" IsVisible="{Binding Selected.Value, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static local:ToolButtonId.TopologyRepair}}" Header="{loc:Tr RepairMethod}">
+      <ComboBox SelectedValue="{Binding Repair.Value, Mode=TwoWay}"
+                SelectedValueBinding="{Binding Tag, DataType={x:Type ComboBoxItem}}">
+        <ComboBoxItem Tag="{x:Static local:RepairChoice.GapRepair}" Content="{loc:Tr GapRepair}"/>
+        <ComboBoxItem Tag="{x:Static local:RepairChoice.Trim}" Content="{loc:Tr Trim}"/>
+      </ComboBox>
+    </w:PropertyRow>
+    <w:PropertyRow x:Name="BucketRow" IsVisible="{Binding Selected.Value, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static local:ToolButtonId.BucketFill}}" Header="{loc:Tr Output}">
+      <ComboBox SelectedValue="{Binding Bucket.Value, Mode=TwoWay}"
+                SelectedValueBinding="{Binding Tag, DataType={x:Type ComboBoxItem}}">
+        <ComboBoxItem Tag="{x:Static local:BucketOutput.Polygon}" Content="{loc:Tr Polygon}"/>
+        <ComboBoxItem Tag="{x:Static local:BucketOutput.Marker}" Content="{loc:Tr Marker}"/>
+      </ComboBox>
+    </w:PropertyRow>
+  </StackPanel>
+</UserControl>

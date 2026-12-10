@@ -154,7 +154,7 @@ internal sealed class DuckDbBatchAppenderRow
         _columnIndex = 0;
     }
 
-    public DuckDbBatchAppenderRow AppendValue(object value)
+    public DuckDbBatchAppenderRow AppendValue(object? value)
     {
         var vector = NextVector();
         if (value == null)
@@ -164,7 +164,7 @@ internal sealed class DuckDbBatchAppenderRow
         return this;
     }
 
-    public DuckDbBatchAppenderRow AppendValue(byte[] value)
+    public DuckDbBatchAppenderRow AppendValue(byte[]? value)
     {
         var vector = NextVector();
         if (value == null)
@@ -174,7 +174,7 @@ internal sealed class DuckDbBatchAppenderRow
         return this;
     }
 
-    public DuckDbBatchAppenderRow AppendStruct(float[] leaves)
+    public DuckDbBatchAppenderRow AppendStruct(float[]? leaves)
     {
         var column = _columnIndex++;
         var vector = _owner.GetVector(column);
@@ -193,7 +193,7 @@ internal sealed class DuckDbBatchAppenderRow
         return this;
     }
 
-    public unsafe DuckDbBatchAppenderRow AppendValue(IList values)
+    public unsafe DuckDbBatchAppenderRow AppendValue(IList? values)
     {
         var vector = NextVector();
         if (values == null)
@@ -226,56 +226,14 @@ internal sealed class DuckDbBatchAppenderRow
         return this;
     }
 
-    public unsafe DuckDbBatchAppenderRow AppendStructList(List<float>[] leafColumns)
-    {
-        var column = _columnIndex++;
-        var vector = _owner.GetVector(column);
-        if (leafColumns == null)
-        {
-            WriteEmptyList(vector);
-            return this;
-        }
-
-        var count = leafColumns[0].Count;
-        var offset = (ulong)NativeMethods.Vectors.DuckDBListVectorGetSize(vector);
-        var required = offset + (ulong)count;
-        _owner.CheckListState(
-            NativeMethods.Vectors.DuckDBListVectorReserve(vector, required),
-            "Reserving DuckDB struct-list vector");
-
-        var structVector = NativeMethods.Vectors.DuckDBListVectorGetChild(vector);
-        var leafPaths = _owner.GetStructLeafPaths(column);
-        for (int leaf = 0; leaf < leafColumns.Length; leaf++)
-        {
-            var child = DuckDbVectorWriter.GetStructLeafVector(structVector, leafPaths[leaf]);
-            for (int i = 0; i < count; i++)
-                DuckDbVectorWriter.WriteScalar(child, offset + (ulong)i, leafColumns[leaf][i]);
-        }
-
-        var entries = (DuckDBListEntry*)NativeMethods.Vectors.DuckDBVectorGetData(vector);
-        entries[_rowIndex] = new DuckDBListEntry(offset, (ulong)count);
-        _owner.CheckListState(
-            NativeMethods.Vectors.DuckDBListVectorSetSize(vector, required),
-            "Sizing DuckDB struct-list vector");
-        return this;
-    }
-
     /// <summary>
-    /// Write a STRUCT[] column straight from the raw field value via its codec, with no
-    /// intermediate <c>List&lt;float&gt;[]</c> and no per-element boxing. The hot path for
-    /// stroke geometry (Positions/Tilts).
+    /// Writes geometry into a STRUCT[] column through typed field access, without per-element boxing.
     /// </summary>
-    public unsafe DuckDbBatchAppenderRow AppendStructList(StructCodec codec, object arrayValue)
+    public unsafe DuckDbBatchAppenderRow AppendStructList<T>(ReadOnlySpan<T> values, DecomposeValue<T> decompose)
     {
         var column = _columnIndex++;
         var vector = _owner.GetVector(column);
-        if (arrayValue == null)
-        {
-            WriteEmptyList(vector);
-            return this;
-        }
-
-        var count = codec.GetArrayLength(arrayValue);
+        var count = values.Length;
         var offset = (ulong)NativeMethods.Vectors.DuckDBListVectorGetSize(vector);
         var required = offset + (ulong)count;
         _owner.CheckListState(
@@ -292,7 +250,16 @@ internal sealed class DuckDbBatchAppenderRow
             for (int leaf = 0; leaf < leafPaths.Length; leaf++)
                 leafData[leaf] = (nint)NativeMethods.Vectors.DuckDBVectorGetData(
                     DuckDbVectorWriter.GetStructLeafVector(structVector, leafPaths[leaf]));
-            codec.DecomposeArrayInto(arrayValue, leafData, offset);
+            Span<float> leaves = stackalloc float[leafPaths.Length];
+            for (int i = 0; i < count; i++)
+            {
+                decompose(values[i], leaves);
+                for (int leaf = 0; leaf < leaves.Length; leaf++)
+                {
+                    if (!float.IsFinite(leaves[leaf])) throw new InvalidDataException("Non-finite project value.");
+                    ((float*)leafData[leaf])[offset + (ulong)i] = leaves[leaf];
+                }
+            }
         }
 
         var entries = (DuckDBListEntry*)NativeMethods.Vectors.DuckDBVectorGetData(vector);
@@ -345,7 +312,7 @@ internal sealed class DuckDbBatchAppenderRow
         DuckDbVectorWriter.WriteNull(vector, _rowIndex);
     }
 
-    public unsafe DuckDbBatchAppenderRow AppendMap(IList keys, IList values)
+    public unsafe DuckDbBatchAppenderRow AppendMap(IList? keys, IList? values)
     {
         var vector = NextVector();
         if (keys == null)
@@ -365,8 +332,8 @@ internal sealed class DuckDbBatchAppenderRow
         var valueVector = NativeMethods.Vectors.DuckDBStructVectorGetChild(entryVector, 1);
         for (int i = 0; i < keys.Count; i++)
         {
-            DuckDbVectorWriter.WriteScalar(keyVector, offset + (ulong)i, keys[i]);
-            DuckDbVectorWriter.WriteScalar(valueVector, offset + (ulong)i, values[i]);
+            DuckDbVectorWriter.WriteScalar(keyVector, offset + (ulong)i, keys[i]!);
+            DuckDbVectorWriter.WriteScalar(valueVector, offset + (ulong)i, values![i]!);
         }
 
         var entries = (DuckDBListEntry*)NativeMethods.Vectors.DuckDBVectorGetData(vector);

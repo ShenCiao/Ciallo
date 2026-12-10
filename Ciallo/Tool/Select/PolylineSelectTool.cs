@@ -1,449 +1,129 @@
-using System;
-using System.Collections.Generic;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Input.Platform;
+using Ciallo.GuiControl;
 using System.Collections.Immutable;
-using System.Linq;
 using System.Runtime.Serialization;
-using Ciallo.Command;
 using Ciallo.Data;
 using Ciallo.Geometry;
-using Ciallo.GuiControl;
-using Ciallo.Rendering;
-using Ciallo.Widget;
 using Frent;
-using Godot;
-using ObservableCollections;
 using R3;
-using Stateless;
 
 namespace Ciallo.Tool;
 
-using StateMachine = StateMachine<InteractionState, Trigger>;
+public enum SelectMode
+{
+    RectTransform,
+    BezierDeform,
+}
 
 [DataContract, RegisterState]
-[RequestedByToolButton(ToolButton.Type.Select)]
-public class PolylineSelectTool : InteractionScope, IPropertyProvider, ILayerDependent
+internal sealed partial class PolylineSelectTool(Func<SelectionManager> getSelection) : InteractionScope, ILayerDependent
 {
-    public enum EditMode { RectTransform, BezierDeform, }
+    public PolylineSelectTool() : this(static () => Document.Get<SelectionManager>()) { }
 
     [DataMember]
-    public readonly ReactiveProperty<EditMode> Mode = new(EditMode.RectTransform);
+    public BindableReactiveProperty<SelectMode> Mode { get; } = new(SelectMode.RectTransform);
+
+    [DataMember(Name = "Centerline")]
+    public BindableReactiveProperty<bool> PickByPath { get; } = new(false);
+
     [DataMember]
-    public readonly ReactiveProperty<float> SimplificationTolerance = new(0.5f);
+    public BindableReactiveProperty<float> PathRadiusPixels { get; } = new(6);
+
     [DataMember]
-    public readonly ReactiveProperty<float> StrokeRadiusMultiplier = new(1f);
+    public BindableReactiveProperty<float> SimplificationTolerance { get; } = new(.5f);
 
-    [Substate]
-    internal PolylineNoSelectionHover HoverWithoutSelection;
-
-    [Substate]
-    internal PolylineTransformHover TransformHover;
-
-    [Substate]
-    internal PolylineBezierDeformHover BezierDeformHover;
-
-    [Substate]
-    internal PolylineRectSelectInteractor Select;
-
-    [Substate]
-    internal PolylineTransformInteractor RectTransform;
-
-    [Substate]
-    internal PolylineBezierDeformInteractor BezierDeform;
-
-    public Trigger EditModeChanged = new("EditModeChanged");
-
-    private IDisposable _modeChangedSubscription;
-
-    public override void ConfigureStateMachine(StateMachine sm)
-    {
-        sm.Configure(this)
-            .InitialTransitionDynamic(TransToHover)
-            .PermitReentry(Trigger.Refresh);
-
-        sm.Configure(HoverWithoutSelection)
-            .PermitDynamic(Trigger.Press(MouseButton.Left), () =>
-            {
-                if (HoverWithoutSelection.CanTranslate && !Input.IsKeyPressed(Key.Shift))
-                    return RectTransform;
-                return Select;
-            })
-            .Ignore(EditModeChanged);
-
-        sm.Configure(TransformHover)
-            .PermitDynamic(Trigger.Press(MouseButton.Left), () =>
-            {
-                if (TransformHover.CanTransform && !Input.IsKeyPressed(Key.Shift))
-                    return RectTransform;
-                return Select;
-            })
-            .PermitDynamic(EditModeChanged, TransToHover);
-
-        sm.Configure(BezierDeformHover)
-            .PermitDynamic(Trigger.Press(MouseButton.Left), () =>
-            {
-                if (BezierDeformHover.CanDeform && !Input.IsKeyPressed(Key.Shift))
-                    return BezierDeform;
-                return Select;
-            })
-            .PermitDynamic(EditModeChanged, TransToHover);
-
-        sm.Configure(BezierDeform)
-            .PermitDynamic(Trigger.Release(MouseButton.Left), TransToHover)
-            .PermitStandardExitsDynamic(TransToHover);
-
-        sm.Configure(RectTransform)
-            .PermitDynamic(Trigger.Release(MouseButton.Left), TransToHover)
-            .PermitStandardExitsDynamic(TransToHover);
-
-        sm.Configure(Select)
-            .PermitDynamic(Trigger.Release(MouseButton.Left), TransToHover)
-            .PermitStandardExitsDynamic(TransToHover);
-
-        InteractionState TransToHover()
-        {
-            var shapes = Document.Get<SelectionManager>().SelectedShapes;
-            if (shapes.Count <= 0)
-                return HoverWithoutSelection;
-
-            // A single-point selection has no meaningful Bezier deformation.
-            // Route it through the existing transform workflow so it remains movable
-            // without creating degenerate curve or transform-box controls.
-            bool canBezierDeform = shapes.Sum(e => e.Get<SampledPolyline>().Count) > 1;
-            if (Mode.Value == EditMode.RectTransform || !canBezierDeform)
-                return TransformHover;
-            if (Mode.Value == EditMode.BezierDeform)
-                return BezierDeformHover;
-            throw new NotImplementedException();
-        }
-    }
+    [DataMember]
+    public BindableReactiveProperty<float> StrokeRadiusMultiplier { get; } = new(1);
+    internal override bool IsValid =>
+        Enum.IsDefined(Mode.Value)
+        && float.IsFinite(PathRadiusPixels.Value) && PathRadiusPixels.Value >= 0
+        && float.IsFinite(SimplificationTolerance.Value)
+        && SimplificationTolerance.Value > 0
+        && float.IsFinite(StrokeRadiusMultiplier.Value)
+        && StrokeRadiusMultiplier.Value > 0;
 
     public static bool CanHandleLayers(ImmutableArray<Entity> layers) =>
-        layers.All(layer => layer.Has<ShapeLayerSetting>() || layer.Has<VectorFillLayerSetting>());
+        layers.All(l => l.Has<ShapeLayerSetting>() || l.Has<VectorFillLayerSetting>());
+
+    [Substate]
+    internal SelectionHover Hover = null!;
+
+    [Substate]
+    internal SelectionDrag Drag = null!;
+    internal ShapePicker Picker { get; private set; } = null!;
+    internal SelectionManager Selection => getSelection();
+    internal ImmutableArray<Entity> Shapes
+    {
+        get => Selection.SelectedShapes.Value;
+        set
+        {
+            if (Shapes.AsSpan().SequenceEqual(value.AsSpan()))
+                return;
+            Selection.SelectedShapes.Value = value;
+        }
+    }
+    // User-edited handles survive the handoff between hover and drag, but not leaving the tool.
+    internal DeformHandles? Handles { get; set; }
+    private CompositeDisposable _lifetime = null!;
+    public override StandardCursorType PointerShape => Hover.PointerShape;
+
+    public override void ConfigureStateMachine(InteractionMachine sm)
+    {
+        sm.Configure(this).InitialTransition(Hover);
+        sm.Configure(Hover)
+            .PermitReentry(Trigger.VersionChanged)
+            .PermitReentry(() => Selection.SelectedShapes)
+            .PermitReentry(() => Selection.CurrentFrame)
+            .PermitReentry(() => Mode)
+            .PermitReentry(() => Selection.WorkingStrokeBrush)
+            .PermitReentry(() => Selection.WorkingFillBrush)
+            .PermitIf(Trigger.Press(MouseButton.Left), Drag, () => Hover.CanBegin(LatestCursor))
+            .InternalTransitionIf(Trigger.Press(AppHotkeys.Edit.Copy), _ => HasSelection, _ => WithClipboard(c => Hover.CopyAsync(c, cut: false)))
+            .InternalTransitionIf(Trigger.Press(AppHotkeys.Edit.Cut), _ => HasSelection, _ => WithClipboard(c => Hover.CopyAsync(c, cut: true)))
+            .InternalTransition(Trigger.Press(AppHotkeys.Edit.Paste), _ => WithClipboard(Hover.PasteAsync))
+            .InternalTransition(Trigger.Press(AppHotkeys.Edit.Delete), _ => DeleteSelected())
+            .InternalTransition(Trigger.Press(AppHotkeys.Edit.SelectAll), _ => SelectAll())
+            .InternalTransition(Trigger.Press(AppHotkeys.Interaction.Cancel), _ => Deselect());
+        sm.Configure(Drag)
+            .PermitEnd(Trigger.Release(MouseButton.Left), Hover)
+            .PermitStandardExits(Hover);
+    }
+
+    private static async void WithClipboard(Func<IClipboard, Task> operation)
+    {
+        var owner = (Window)TopLevel.GetTopLevel(ToolRouting.CurrentCanvas!)!;
+        try { await operation(owner.Clipboard!); }
+        catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or TimeoutException or IOException)
+        {
+            if (owner.IsVisible) await ShortcutDialogs.Message(owner, ex.Message);
+        }
+    }
 
     protected override void OnActivated()
     {
-        _modeChangedSubscription = Mode.Skip(1).Subscribe(_ => Fire(EditModeChanged));
-        foreach (var layer in SelectedLayers)
-        {
-            if (layer.Has<VectorFillLayerSetting>())
-                layer.Get<OverlayHolder>().Visible = true;
-            layer.Get<BodyHolder>().ProcessMode = Node.ProcessModeEnum.Inherit;
-        }
+        _lifetime = new();
+        Picker = new ShapePicker(Document, SelectedLayers, zoom =>
+            PickByPath.Value ? ShapePickMode.Path(PathRadiusPixels.Value, zoom) : ShapePickMode.Coverage).AddTo(_lifetime);
+        RegisterHitSource(ShapePicker.Content, HitChannel.Document, Picker.Submit).AddTo(_lifetime);
     }
+
+    internal IEnumerable<Entity> VisibleMarkers => Picker.InPaintOrder().Where(e => e.Has<VectorFillMarkerSetting>());
+
+    public void SelectAll() => Shapes = [.. Picker.InPaintOrder()];
+
+    public void Deselect() => Shapes = [];
 
     protected override void OnDeactivated()
     {
-        _modeChangedSubscription.Dispose();
-        foreach (var layer in SelectedLayers)
+        _lifetime.Dispose();
+        Picker = null!;
+        if (!Selection.IsPlayingOrScrubbing.Value)
         {
-            if (layer.Has<VectorFillLayerSetting>())
-                layer.Get<OverlayHolder>().Visible = false;
-            layer.Get<BodyHolder>().ProcessMode = Node.ProcessModeEnum.Disabled;
+            Handles = null;
+            StrokeBrushes = FillBrushes = [];
+            UsedStrokeBrushes = UsedFillBrushes = [];
         }
     }
-
-    public void DrawPropertyBeforeSubstates(PropertyContainer container)
-    {
-        // --- Select/Deselect all buttons
-        var selectionManager = Document.Get<SelectionManager>();
-        var selectionButtonGroup = container.CreateHContainer().AddToChildOf(container);
-        var selectAllButton = container.CreateButton("Select all").AddToChildOf(selectionButtonGroup);
-        selectAllButton.Pressed += () =>
-        {
-            selectionManager.SelectedShapes.Clear();
-            selectionManager.SelectedShapes.AddRange(SelectedLayers.SelectMany(layer => layer.Get<LayerTreeNode>().Children));
-            Fire(Trigger.Refresh);
-        };
-        var deselectAllButton = container.CreateButton("Deselect").AddToChildOf(selectionButtonGroup);
-        deselectAllButton.Pressed += () =>
-        {
-            selectionManager.SelectedShapes.Clear();
-            Fire(Trigger.Refresh);
-        };
-
-        // --- Edit mode
-        var editModeButtons = EditModeSwitcher.New().Bind(Mode);
-        container.AddProperty("Edit mode", editModeButtons);
-
-
-        var selectedShapes = Document.Get<SelectionManager>().SelectedShapes;
-        var selectionChanged = selectedShapes.ObserveChanged().Select(_ => Unit.Default).Prepend(Unit.Default);
-        container.AddChild(new SelectionColorPanel(Document));
-
-        var stackingButtons = container.CreateHContainer().AddToChildOf(container)
-            .VisibleIf(selectionChanged, _ => selectedShapes.Count > 0);
-        stackingButtons.Name = "ShapeStacking";
-        var sendToBack = container.CreateButton("Send to back").AddToChildOf(stackingButtons);
-        sendToBack.Name = "SendToBack";
-        sendToBack.Pressed += () =>
-        {
-            if (ShapeStackingActions.MoveSelection(Document, toTop: false)) Fire(Trigger.Refresh);
-        };
-        var bringToFront = container.CreateButton("Bring to front").AddToChildOf(stackingButtons);
-        bringToFront.Name = "BringToFront";
-        bringToFront.Pressed += () =>
-        {
-            if (ShapeStackingActions.MoveSelection(Document, toTop: true)) Fire(Trigger.Refresh);
-        };
-
-        foreach (bool toStroke in new[] { false, true })
-        {
-            var convertButton = container.CreateButton(toStroke ? "Convert to strokes" : "Convert to filled polygons")
-                .AddToChildOf(container);
-            convertButton.Name = toStroke ? "ConvertToStrokes" : "ConvertToFilledPolygons";
-            convertButton.TooltipText = toStroke
-                ? "[Convert To Strokes Tooltip]"
-                : "[Convert To Filled Polygons Tooltip]";
-            var workingBrush = toStroke ? selectionManager.WorkingStrokeBrush : selectionManager.WorkingVectorFillBrush;
-            selectionChanged.CombineLatest(workingBrush, (_, brush) => brush).Subscribe(brush =>
-            {
-                convertButton.Visible = ShapeConversionActions.CanConvert(selectedShapes, toStroke);
-                convertButton.Disabled = brush.IsNull;
-            }).AddTo(convertButton);
-            convertButton.Pressed += () =>
-            {
-                if (ShapeConversionActions.Apply(Document, toStroke)) Fire(Trigger.Refresh);
-            };
-        }
-        var booleanBox = container.CreateBox().AddToChildOf(container)
-            .VisibleIf(selectionChanged, _ => selectedShapes.Count(shape => shape.Has<FilledPolygonSetting>()) >= 2);
-        booleanBox.Name = "PolygonBooleanOperations";
-        var booleanButtons = new GridContainer { Columns = 2, Name = "Buttons" }.AddToChildOf(booleanBox);
-        foreach (var operation in Enum.GetValues<Geometry2D.PolyBooleanOperation>())
-        {
-            var button = container.CreateButton(PolygonBooleanActions.Label(operation)).AddToChildOf(booleanButtons);
-            button.Name = operation.ToString();
-            button.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-            button.TooltipText = operation == Geometry2D.PolyBooleanOperation.Difference
-                ? "[Subtract Selected Polygons Tooltip]"
-                : "[Combine Selected Polygons Tooltip]";
-            selectionChanged.Subscribe(_ => button.Disabled =
-                !PolygonBooleanActions.CanApplySelection(selectedShapes)).AddTo(button);
-            button.Pressed += () =>
-            {
-                if (PolygonBooleanActions.ApplySelection(Document, operation)) Fire(Trigger.Refresh);
-            };
-        }
-
-        container.AddChild(new SelectionBrushPanel(Document, ShapeBrushKind.Stroke, () => Fire(Trigger.Refresh)));
-        container.AddChild(new SelectionBrushPanel(Document, ShapeBrushKind.Fill, () => Fire(Trigger.Refresh)));
-
-        var strokeRadiusEditBox = container.CreateBox().AddToChildOf(container);
-        strokeRadiusEditBox.Name = "StrokeRadiusMultiplier";
-        strokeRadiusEditBox.VisibleIf(selectionChanged,
-            _ => selectedShapes.Count > 0 && selectedShapes.All(e => e.Has<StrokeSetting>()));
-
-        var strokeRadiusAdjustment = new VBoxContainer();
-        var strokeRadiusMultiplierEdit = new SpinSlider
-        {
-            Name = "StrokeRadiusMultiplierValue",
-            MinValue = 0.25f,
-            MaxValue = 4f,
-            Step = 0.01f,
-            ExpEdit = true,
-            AllowGreater = true,
-            TooltipText = "[Stroke Radius Multiplier Tooltip]",
-        }.BindNumber(StrokeRadiusMultiplier);
-        strokeRadiusMultiplierEdit.Ready += () =>
-        {
-            strokeRadiusMultiplierEdit.Slider.TickCount = 3;
-            strokeRadiusMultiplierEdit.Slider.TicksOnBorders = true;
-        };
-        strokeRadiusAdjustment.AddChild(strokeRadiusMultiplierEdit);
-
-        var radiusDirections = new HBoxContainer();
-        radiusDirections.AddChild(new Label { Text = "Thin (−)", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
-        radiusDirections.AddChild(new Label { Text = "Thicken (+)" });
-        strokeRadiusAdjustment.AddChild(radiusDirections);
-        strokeRadiusEditBox.AddChild(new Label { Text = "Radius multiplier" });
-        strokeRadiusEditBox.AddChild(strokeRadiusAdjustment);
-
-        var applyStrokeRadiusMultiplier = container.CreateButton("Apply to selected strokes")
-            .AddToChildOf(strokeRadiusAdjustment);
-        applyStrokeRadiusMultiplier.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        applyStrokeRadiusMultiplier.Pressed += () =>
-        {
-            float multiplier = StrokeRadiusMultiplier.Value;
-            if (multiplier == 1f) return;
-
-            var command = new CommandBuilder("Scale Selected Stroke Radii");
-            foreach (var strokeE in selectedShapes)
-            {
-                var radii = strokeE.Get<SampledPolyline>().Radii.Value;
-                command.SetTarget(strokeE).SetSampledPolyline(
-                    radii: radii.Select(radius => radius * multiplier).ToImmutableArray());
-            }
-            command.Commit();
-        };
-
-        var polylineEditBox = container.CreateBox()
-            .AddToChildOf(container)
-            .VisibleIf(selectionManager.SelectedShapes.ObserveCountChanged().Prepend(0),
-            count =>
-            {
-                if (count <= 0) return false;
-                var e = selectionManager.SelectedShapes[0];
-                return e.Get<SampledPolyline>().Count > 1; // naively ignore single point.
-            });
-
-        var simplificationToleranceEdit = new SpinSlider()
-        {
-            MinValue = 0.001,
-            MaxValue = 2,
-            Step = 0.001,
-            AllowGreater = true,
-            ExpEdit = true,
-            TooltipText = "[Simplification Tolerance Tooltip]",
-        };
-        simplificationToleranceEdit.BindNumber(SimplificationTolerance);
-        container.CreatePropertyBox("Simplification tolerance", simplificationToleranceEdit).AddToChildOf(polylineEditBox);
-
-        var simplifyButton = container.CreateButton("Simplify").AddToChildOf(polylineEditBox);
-        simplifyButton.Pressed += () =>
-        {
-            var builder = new CommandBuilder("Simplify Shapes", Entity.Null);
-            foreach (var polylineE in selectionManager.SelectedShapes)
-            {
-                var geom = polylineE.Get<SampledPolyline>();
-                geom.Positions.Value.SimplifyRdp(
-                    SimplificationTolerance.Value, out var indices,
-                    radii: geom.Radii.Value, pressures: geom.Pressures.Value);
-                if (indices.Count == geom.Count) continue;
-
-                var positions = ImmutableArray.CreateBuilder<Vector2>(indices.Count);
-                var radii = ImmutableArray.CreateBuilder<float>(indices.Count);
-                var pressures = ImmutableArray.CreateBuilder<float>(indices.Count);
-                var tilts = ImmutableArray.CreateBuilder<Vector2>(indices.Count);
-
-                foreach (var idx in indices)
-                {
-                    positions.Add(geom.Positions.Value[idx]);
-                    radii.Add(geom.Radii.Value[idx]);
-                    pressures.Add(geom.Pressures.Value[idx]);
-                    tilts.Add(geom.Tilts.Value[idx]);
-                }
-                builder.SetTarget(polylineE).SetSampledPolyline(
-                    positions.MoveToImmutable(),
-                    radii.MoveToImmutable(),
-                    pressures.MoveToImmutable(),
-                    tilts.MoveToImmutable()
-                );
-            }
-            builder.Commit();
-        };
-
-        var smoothSubdivideButton = container.CreateButton("Smooth subdivide").AddToChildOf(polylineEditBox);
-        smoothSubdivideButton.Pressed += () =>
-        {
-            var builder = new CommandBuilder("Smooth Subdivide Shapes");
-            foreach (var polylineE in selectionManager.SelectedShapes)
-            {
-                var geom = polylineE.Get<SampledPolyline>();
-                if (geom.Length < 2) continue;
-
-                var resultLength = geom.Length * 2 - 1;
-                var positions = ImmutableArray.CreateBuilder<Vector2>(resultLength);
-                var radii = ImmutableArray.CreateBuilder<float>(resultLength);
-                var pressures = ImmutableArray.CreateBuilder<float>(resultLength);
-                var tilts = ImmutableArray.CreateBuilder<Vector2>(resultLength);
-
-                var oldPositions = geom.Positions.Value;
-                var oldRadii = geom.Radii.Value;
-                var oldPressures = geom.Pressures.Value;
-                var oldTilts = geom.Tilts.Value;
-
-                for (int i = 0; i < geom.Length; i++)
-                {
-                    positions.Add(oldPositions[i]);
-                    radii.Add(oldRadii[i]);
-                    pressures.Add(oldPressures[i]);
-                    tilts.Add(oldTilts[i]);
-
-                    if (i == geom.Length - 1) continue;
-                    var idx1 = i;
-                    int idx0 = idx1 == 0 ? idx1 : idx1 - 1;
-                    int idx2 = idx1 >= geom.Length - 1 ? idx1 : idx1 + 1;
-                    int idx3 = idx2 >= geom.Length - 1 ? idx2 : idx2 + 1;
-
-                    float t = 0.5f;
-                    var p = oldPositions[idx0].CatmullRomInterpolation(oldPositions[idx1], oldPositions[idx2], oldPositions[idx3], t);
-                    var r = oldRadii[idx0].CatmullRomInterpolation(oldRadii[idx1], oldRadii[idx2], oldRadii[idx3], t);
-                    var pp = oldPressures[idx0].CatmullRomInterpolation(oldPressures[idx1], oldPressures[idx2], oldPressures[idx3], t);
-                    var tilt = oldTilts[idx0].CatmullRomInterpolation(oldTilts[idx1], oldTilts[idx2], oldTilts[idx3], t);
-                    positions.Add(p);
-                    radii.Add(r);
-                    pressures.Add(pp);
-                    tilts.Add(tilt);
-                }
-                builder.SetTarget(polylineE).SetSampledPolyline(
-                    positions.MoveToImmutable(),
-                    radii.MoveToImmutable(),
-                    pressures.MoveToImmutable(),
-                    tilts.MoveToImmutable()
-                );
-            }
-            builder.Commit();
-        };
-
-        var linearSubdivideButton = container.CreateButton("Linear subdivide").AddToChildOf(polylineEditBox);
-        linearSubdivideButton.Pressed += () =>
-        {
-            var cmd1 = new CommandBuilder("Linear Subdivide Shapes");
-            foreach (var polylineE in selectionManager.SelectedShapes)
-            {
-                var geom = polylineE.Get<SampledPolyline>();
-                if (geom.Length < 2) continue;
-                List<float> polyTs = new() { Capacity = geom.Length * 2 - 1 };
-                for (int i = 0; i < geom.Length - 1; i++)
-                {
-                    polyTs.Add(i);
-                    polyTs.Add(i + 0.5f);
-                }
-                polyTs.Add(geom.Length - 1);
-
-                var positions = ImmutableArray.CreateBuilder<Vector2>(polyTs.Count);
-                var radii = ImmutableArray.CreateBuilder<float>(polyTs.Count);
-                var pressures = ImmutableArray.CreateBuilder<float>(polyTs.Count);
-                var tilts = ImmutableArray.CreateBuilder<Vector2>(polyTs.Count);
-
-                foreach (var polyT in polyTs)
-                {
-                    var (idx, t) = polyT.Modf();
-                    int nIdx = int.Min(idx + 1, geom.Count - 1);
-                    positions.Add(geom.Positions.Value[idx].Lerp(geom.Positions.Value[nIdx], t));
-                    radii.Add(float.Lerp(geom.Radii.Value[idx], geom.Radii.Value[nIdx], t));
-                    pressures.Add(float.Lerp(geom.Pressures.Value[idx], geom.Pressures.Value[nIdx], t));
-                    tilts.Add(geom.Tilts.Value[idx].Lerp(geom.Tilts.Value[nIdx], t));
-                }
-
-                cmd1.SetTarget(polylineE).SetSampledPolyline(
-                    positions.MoveToImmutable(),
-                    radii.MoveToImmutable(),
-                    pressures.MoveToImmutable(),
-                    tilts.MoveToImmutable()
-                );
-            }
-            cmd1.Commit();
-        };
-
-        var smoothButton = container.CreateButton("Smooth").AddToChildOf(polylineEditBox);
-        smoothButton.Pressed += () =>
-        {
-            var builder = new CommandBuilder("Smooth Shapes", Entity.Null);
-            foreach (var polylineE in selectionManager.SelectedShapes)
-            {
-                var geom = polylineE.Get<SampledPolyline>();
-                if (geom.Length < 3) continue;
-
-                // Apply Laplacian smoothing only to positions.
-                const int iterations = 8;
-                const float lambda = 0.5f;
-                var smoothedPositions = geom.Positions.Value.SmoothLaplacian(iterations, lambda);
-                builder.SetTarget(polylineE).SetSampledPolyline([.. smoothedPositions]); // copy but fine
-            }
-            builder.Commit();
-        };
-
-    }
-
 }

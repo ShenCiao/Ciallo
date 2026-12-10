@@ -1,0 +1,46 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Ciallo.App"
+             RequestedThemeVariant="Dark">
+  <Application.Resources>
+    <ResourceDictionary>
+      <ScaleTransform x:Key="WindowContentTransform" ScaleX="1" ScaleY="1" />
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="avares://Ciallo/Widget/Skins/UIMetrics.axaml" />
+        <ResourceInclude Source="avares://Ciallo/Widget/Skins/CialloDark.axaml" />
+        <ResourceInclude Source="avares://Ciallo/Widget/NumberSlider.axaml" />
+        <ResourceInclude Source="avares://Ciallo/Widget/Vector2Editor.axaml" />
+        <ResourceInclude Source="avares://Ciallo/Widget/PathPicker.axaml" />
+        <ResourceInclude Source="avares://Ciallo/Widget/ImageEditor.axaml" />
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </Application.Resources>
+  <Application.Styles>
+    <FluentTheme>
+      <FluentTheme.Palettes>
+        <ColorPaletteResources x:Key="Dark" Accent="{DynamicResource UI.AccentColor}"/>
+      </FluentTheme.Palettes>
+    </FluentTheme>
+    <DockFluentTheme />
+    <StyleInclude Source="avares://Ciallo/GuiControl/Docking/ToolDockLayout.axaml"/>
+    <StyleInclude Source="avares://Ciallo/Widget/Skins/UISkin.axaml"/>
+    <StyleInclude Source="avares://Ciallo/Widget/NumberEdit.axaml"/>
+    <StyleInclude Source="avares://Ciallo/GuiControl/Brush/BrushSliderStyles.axaml"/>
+    <StyleInclude Source="avares://Ciallo/GuiControl/Brush/BrushActionStyles.axaml"/>
+    <StyleInclude Source="avares://Ciallo/Widget/Skins/DockSkin.axaml"/>
+    <StyleInclude Source="avares://Ciallo/Widget/AppIconStyles.axaml" />
+    <StyleInclude Source="avares://Ciallo/Widget/PropertyRow.axaml" />
+    <!-- Give native pointer focus a destination even when the user clicks empty space. -->
+    <Style Selector=":is(TopLevel)">
+      <Setter Property="Focusable" Value="True"/>
+      <Setter Property="IsTabStop" Value="False"/>
+    </Style>
+    <Style Selector=":is(Button)">
+      <Setter Property="ClickMode" Value="Press" />
+    </Style>
+    <StyleInclude Source="avares://Ciallo/Widget/ColorPickerButton.axaml" />
+    <Style Selector=":is(Popup)">
+      <Setter Property="InheritsTransform" Value="True" />
+    </Style>
+  </Application.Styles>
+</Application>

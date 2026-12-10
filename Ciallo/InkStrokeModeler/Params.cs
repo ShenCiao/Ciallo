@@ -296,7 +296,7 @@ public sealed record ExperimentalParams;
 /// <summary>
 /// Complete parameter set for StrokeModeler.
 /// Tune from <see cref="CreateCialloDefault"/>. Confirm the input distance and time units first, then change
-/// one group at a time. In Ciallo, distance-related speeds are Godot world units per second.
+/// one group at a time. In Ciallo, distance-related speeds are document units per second.
 /// A practical order is: tune WobbleSmoother for low-speed jitter, tune PositionModeler for
 /// responsiveness versus smoothness, then tune Prediction only if preview behavior still needs work.
 /// </summary>

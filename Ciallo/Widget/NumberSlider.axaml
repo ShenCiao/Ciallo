@@ -1,0 +1,96 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:widget="using:Ciallo.Widget">
+  <LinearGradientBrush x:Key="NeutralOpacityTrack" StartPoint="0%,0%" EndPoint="100%,0%">
+    <GradientStop Offset="0" Color="#00FFFFFF"/><GradientStop Offset="1" Color="White"/>
+  </LinearGradientBrush>
+  <x:Double x:Key="SliderTrackThemeHeight">5</x:Double>
+  <ControlTheme x:Key="{x:Type widget:NumberSlider}" TargetType="widget:NumberSlider">
+    <ControlTheme.Resources>
+      <ControlTheme x:Key="NumberTrack" TargetType="Slider">
+        <Setter Property="Background" Value="{DynamicResource SliderTrackFill}"/>
+        <Setter Property="Foreground" Value="{DynamicResource SliderTrackValueFill}"/>
+        <Setter Property="Template">
+          <ControlTemplate>
+            <!-- Track and thumb receive pen input across the entire row; their ink does not set the row height. -->
+            <Track x:Name="PART_Track" Orientation="Horizontal" Minimum="{TemplateBinding Minimum}" Maximum="{TemplateBinding Maximum}"
+                   Value="{TemplateBinding Value, Mode=TwoWay}" IsDirectionReversed="{TemplateBinding IsDirectionReversed}">
+              <Track.DecreaseButton>
+                <RepeatButton Name="PART_DecreaseButton" Theme="{DynamicResource FluentSliderHorizontalRepeatButton}"
+                              Background="{TemplateBinding Foreground}" Focusable="False"/>
+              </Track.DecreaseButton>
+              <Track.IncreaseButton>
+                <RepeatButton Name="PART_IncreaseButton" Theme="{DynamicResource FluentSliderHorizontalRepeatButton}"
+                              Background="{TemplateBinding Background}" Focusable="False"/>
+              </Track.IncreaseButton>
+              <Track.Thumb>
+                <Thumb Width="{DynamicResource SliderTrackThemeHeight}" Background="{DynamicResource SliderThumbBackground}">
+                  <Thumb.Template>
+                    <ControlTemplate>
+                      <Grid RowDefinitions="*,2*,*" Background="Transparent">
+                        <Border Grid.Row="1" Background="{TemplateBinding Background}" CornerRadius="{DynamicResource ControlCornerRadius}"/>
+                      </Grid>
+                    </ControlTemplate>
+                  </Thumb.Template>
+                </Thumb>
+              </Track.Thumb>
+            </Track>
+          </ControlTemplate>
+        </Setter>
+        <Style Selector="^:pointerover:not(.colorTrack)">
+          <Setter Property="Background" Value="{DynamicResource SliderTrackFillPointerOver}"/>
+          <Setter Property="Foreground" Value="{DynamicResource SliderTrackValueFillPointerOver}"/>
+        </Style>
+        <Style Selector="^:pressed:not(.colorTrack)">
+          <Setter Property="Background" Value="{DynamicResource SliderTrackFillPressed}"/>
+          <Setter Property="Foreground" Value="{DynamicResource SliderTrackValueFillPressed}"/>
+        </Style>
+      </ControlTheme>
+    </ControlTheme.Resources>
+    <Setter Property="Template">
+      <ControlTemplate>
+        <widget:AdaptivePair ColumnDefinitions="*,Auto" MinimumColumnEms="3" ColumnSpacing="{DynamicResource UI.ItemSpacing}"
+                             RowSpacing="{DynamicResource UI.ItemSpacing}" VerticalAlignment="Center">
+          <Grid.Styles>
+            <Style Selector="Slider.colorTrack /template/ RepeatButton /template/ Border#TrackBackground">
+              <Setter Property="Opacity" Value="0"/>
+            </Style>
+            <Style Selector="Slider.colorTrack /template/ Thumb /template/ Border">
+              <Setter Property="Background" Value="White"/><Setter Property="BorderBrush" Value="Black"/>
+              <Setter Property="BorderThickness" Value="1"/>
+            </Style>
+          </Grid.Styles>
+          <Grid>
+            <Grid RowDefinitions="*,*,*" IsHitTestVisible="False"
+                  IsVisible="{Binding TrackBrush, RelativeSource={RelativeSource TemplatedParent}, Converter={x:Static ObjectConverters.IsNotNull}}">
+              <Border Grid.Row="1" Background="{x:Static widget:TransparencyGrid.Swatch}" CornerRadius="{DynamicResource ControlCornerRadius}">
+                <Border Background="{TemplateBinding TrackBrush}" CornerRadius="{DynamicResource ControlCornerRadius}"/>
+              </Border>
+            </Grid>
+            <Slider x:Name="PART_Slider" Theme="{StaticResource NumberTrack}" Minimum="0" Maximum="1"
+                    Classes.colorTrack="{Binding TrackBrush, RelativeSource={RelativeSource TemplatedParent}, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+          </Grid>
+          <NumericUpDown x:Name="PART_Number" Grid.Column="1" HorizontalAlignment="Right" InnerRightContent="{TemplateBinding Unit}"
+                         IsReadOnly="{TemplateBinding IsReadOnly}">
+            <NumericUpDown.Styles>
+              <!-- Set the viewport from the formatted samples; long input scrolls inside it. -->
+              <Style Selector="TextBox#PART_TextBox">
+                <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Hidden"/>
+                <Style Selector="^ /template/ ScrollViewer#PART_ScrollViewer">
+                  <Setter Property="Width" Value="{Binding $parent[widget:NumberSlider].NumberTextWidth}"/>
+                </Style>
+              </Style>
+            </NumericUpDown.Styles>
+          </NumericUpDown>
+        </widget:AdaptivePair>
+      </ControlTemplate>
+    </Setter>
+  </ControlTheme>
+  <Design.PreviewWith>
+    <StackPanel Width="220" Margin="8" Spacing="4">
+      <widget:NumberSlider Minimum="0.01" Maximum="256" Increment="0.01" IsExponential="True" AllowAboveMaximum="True" Value="12.34"
+                           Theme="{StaticResource {x:Type widget:NumberSlider}}"/>
+      <widget:NumberSlider Minimum="0" Maximum="1" Increment="0.01" Value="0.5" TrackBrush="{StaticResource NeutralOpacityTrack}"
+                           Theme="{StaticResource {x:Type widget:NumberSlider}}"/>
+    </StackPanel>
+  </Design.PreviewWith>
+</ResourceDictionary>

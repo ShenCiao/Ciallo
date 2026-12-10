@@ -58,7 +58,7 @@ jobs:
   export:
     name: Export verified release
     needs: prepare
-    uses: ./.github/workflows/godot-export.yml
+    uses: ./.github/workflows/desktop-publish.yml
     permissions:
       contents: read
     with:
@@ -121,6 +121,4 @@ jobs:
       build_kind: release
       prerelease: false
       sdk_version: ${{ needs.export.outputs.sdk_version }}
-      engine_status: ${{ needs.export.outputs.engine_status }}
-      engine_release_tag: ${{ needs.export.outputs.engine_release_tag }}
     secrets: inherit

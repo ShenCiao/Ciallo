@@ -1,0 +1,47 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:w="using:Ciallo.Widget" xmlns:data="using:Ciallo.Data" xmlns:loc="using:Ciallo.Localization" x:Class="Ciallo.Widget.PickerSwatches" x:Name="Root">
+  <UserControl.Resources>
+    <DataTemplate x:Key="SwatchOptions" x:DataType="w:PickerSwatches">
+      <ContextMenu>
+        <MenuItem Header="{loc:Tr Import swatches from project…}" IsEnabled="{Binding !ChoosingFile}" Click="ImportPalette"/>
+        <MenuItem Header="{loc:Tr Clear swatches}" IsEnabled="{Binding !Palette.IsEmpty}" Click="ClearPalette"/>
+      </ContextMenu>
+    </DataTemplate>
+  </UserControl.Resources>
+  <UserControl.Styles>
+    <Style Selector="Expander#RecentSection /template/ ToggleButton#ExpanderHeader">
+      <Setter Property="HorizontalAlignment" Value="Left"/>
+    </Style>
+    <Style Selector="WrapPanel">
+      <Setter Property="ItemSpacing" Value="{DynamicResource UI.ItemSpacing}"/><Setter Property="LineSpacing" Value="{DynamicResource UI.ItemSpacing}"/>
+    </Style>
+  </UserControl.Styles>
+  <StackPanel Spacing="{DynamicResource UI.ItemSpacing}">
+    <Expander x:Name="SavedSection" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" MinWidth="0"
+              IsExpanded="{Binding ColorPicker.SwatchesExpanded.Value, Source={x:Static data:Global.AppPreference}, Mode=TwoWay}">
+      <Expander.Header><TextBlock Text="{loc:Tr Swatches}" TextWrapping="Wrap"/></Expander.Header>
+      <Expander.Template>
+        <ControlTemplate>
+          <DockPanel>
+            <Grid DockPanel.Dock="Top" HorizontalAlignment="Left" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource UI.ItemSpacing}">
+              <ToggleButton x:Name="ExpanderHeader" Content="{TemplateBinding Header}" ContentTemplate="{TemplateBinding HeaderTemplate}"
+                            IsChecked="{TemplateBinding IsExpanded, Mode=TwoWay}"/>
+              <Button Grid.Column="1" Content="⋯" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Click="OpenOptions"/>
+            </Grid>
+            <ContentPresenter x:Name="PART_ContentPresenter" IsVisible="{TemplateBinding IsExpanded}" Padding="{TemplateBinding Padding}"
+                              Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                              HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"/>
+          </DockPanel>
+        </ControlTemplate>
+      </Expander.Template>
+      <WrapPanel x:Name="Saved">
+        <Button Classes="iconOnly" ToolTip.Tip="{loc:Tr Add current color}" Click="AddCurrentColor"><w:AppIcon Glyph="plus"/></Button>
+      </WrapPanel>
+    </Expander>
+    <Expander x:Name="RecentSection" Header="{loc:Tr Recent Colors}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" MinWidth="0"
+              IsExpanded="{Binding ColorPicker.RecentsExpanded.Value, Source={x:Static data:Global.AppPreference}, Mode=TwoWay}">
+      <WrapPanel x:Name="Recent"/>
+    </Expander>
+    <TextBlock x:Name="StatusMessage" TextWrapping="Wrap" IsVisible="False"/>
+  </StackPanel>
+</UserControl>

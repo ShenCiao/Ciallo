@@ -1,0 +1,47 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:loc="using:Ciallo.Localization"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:local="using:Ciallo.GuiControl"
+             xmlns:w="using:Ciallo.Widget"
+             xmlns:data="using:Ciallo.Data"
+             x:Class="Ciallo.GuiControl.LayerPanel" Padding="{DynamicResource LayerPanelPadding}" d:DesignWidth="320" d:DesignHeight="520">
+  <Grid Background="Transparent" RowDefinitions="Auto,*" RowSpacing="{DynamicResource UI.ItemSpacing}">
+    <ScrollViewer MaxHeight="{Binding $parent[UserControl].Bounds.Height, Converter={w:ScaleBy 0.65}}" HorizontalScrollBarVisibility="Disabled">
+      <StackPanel Spacing="0">
+        <WrapPanel Classes="actions" ItemSpacing="0" LineSpacing="4">
+          <ToggleButton Classes="iconOnly" x:Name="ClippingMask" ToolTip.Tip="{loc:Tr Layer clipping mask}" AutomationProperties.Name="{loc:Tr Layer clipping mask}">
+            <w:AppIcon Glyph="clipping-mask" />
+          </ToggleButton>
+          <Button Classes="iconOnly" x:Name="NewShape" ToolTip.Tip="{loc:Tr New Paint Layer}" AutomationProperties.Name="{loc:Tr New Paint Layer}">
+            <w:AppIcon Glyph="layers-plus" />
+          </Button>
+          <Button Classes="iconOnly" x:Name="DeleteLayers" ToolTip.Tip="{loc:Tr Delete selected layers}" AutomationProperties.Name="{loc:Tr Delete selected layers}">
+            <w:AppIcon Glyph="layers-minus" />
+          </Button>
+          <Button Classes="iconOnly" x:Name="NewFolder" ToolTip.Tip="{loc:Tr New Folder Layer}" AutomationProperties.Name="{loc:Tr New Folder Layer}">
+            <w:AppIcon Glyph="folder-plus" />
+          </Button>
+          <Button Classes="iconOnly" x:Name="Import" ToolTip.Tip="{loc:Tr Import image layer}" AutomationProperties.Name="{loc:Tr Import image layer}">
+            <w:AppIcon Glyph="file-image-plus-outline" />
+          </Button>
+        </WrapPanel>
+        <w:AdaptivePair x:Name="Properties" ColumnDefinitions="Auto,*" MinimumColumnEms="7"
+                        ColumnSpacing="{DynamicResource UI.ItemSpacing}" RowSpacing="{DynamicResource UI.ItemSpacing}">
+          <WrapPanel ItemSpacing="4" LineSpacing="4">
+            <w:NullableColorPickerButton x:Name="Mark" VerticalAlignment="Stretch" ToolTip.Tip="{loc:Tr Layer mark color}" AutomationProperties.Name="{loc:Tr Layer mark color}"/>
+            <ComboBox x:Name="Blend" ToolTip.Tip="{loc:Tr Layer blend mode}" AutomationProperties.Name="{loc:Tr Layer blend mode}"
+                      PlaceholderText="—" SelectedValueBinding="{Binding Tag, DataType={x:Type ComboBoxItem}}">
+              <ComboBoxItem Content="{loc:Tr Normal}" Tag="{x:Static data:LayerBlendMode.Normal}"/>
+              <ComboBoxItem Content="{loc:Tr Additive}" Tag="{x:Static data:LayerBlendMode.Add}"/>
+              <ComboBoxItem Content="{loc:Tr Multiply}" Tag="{x:Static data:LayerBlendMode.Multiply}"/>
+            </ComboBox>
+          </WrapPanel>
+          <w:NumberSlider Grid.Column="1" x:Name="OpacitySlider" Minimum="0" Maximum="1" Increment="0.01" TrackBrush="{StaticResource NeutralOpacityTrack}"
+                          ToolTip.Tip="{loc:Tr Layer opacity}" AutomationProperties.Name="{loc:Tr Layer opacity}"/>
+        </w:AdaptivePair>
+      </StackPanel>
+    </ScrollViewer>
+    <local:LayerTree Grid.Row="1" x:Name="Layers" Padding="0,0,0,48"/>
+  </Grid>
+</UserControl>

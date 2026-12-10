@@ -1,6 +1,6 @@
 using System;
 using System.Diagnostics.Contracts;
-using Godot;
+using System.Numerics;
 
 namespace Ciallo.Geometry;
 
@@ -17,8 +17,8 @@ public static class RationalCubicBezier
         float b2 = 3f * u * t * t * w2;
         float b3 = t * t * t * w3;
         float sum = b0 + b1 + b2 + b3;
-        if (Mathf.IsZeroApprox(sum))
-            return p0.Lerp(p3, t);
+        if (sum.IsZeroApprox())
+            return Vector2.Lerp(p0, p3, t);
         return (b0 * p0 + b1 * p1 + b2 * p2 + b3 * p3) / sum;
     }
 

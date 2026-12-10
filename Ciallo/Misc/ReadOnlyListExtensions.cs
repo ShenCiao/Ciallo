@@ -6,7 +6,7 @@ namespace Ciallo;
 
 public static class ReadOnlyListExtensions
 {
-    public static int IndexOf<T>(this IReadOnlyList<T> self, T target, IEqualityComparer<T> comparer = null)
+    public static int IndexOf<T>(this IReadOnlyList<T> self, T target, IEqualityComparer<T>? comparer = null)
     {
         comparer ??= EqualityComparer<T>.Default;
         foreach (var (i, element) in self.Index())

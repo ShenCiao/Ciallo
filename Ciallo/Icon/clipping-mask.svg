@@ -1,14 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Generator: Adobe Illustrator 23.0.6, SVG Export Plug-In . SVG Version: 6.00 Build 0)  -->
 <svg version="1.1" id="图层_1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px"
-	 viewBox="0 0 24 24" style="enable-background:new 0 0 24 24;" xml:space="preserve">
+	 width="24" height="24" viewBox="1 1 22 22" xml:space="preserve">
 <style type="text/css">
-	.st0{fill:#FFFFFF;}
-	.st1{fill:none;stroke:#FFFFFF;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:10;}
+	.st0{fill:currentColor;}
+	.st1{fill:none;stroke:currentColor;stroke-width:1.72;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:10;}
 </style>
-<path class="st0" d="M3,18.5v-2h2v2H3z M3,15v-2h2v2H3z M3,11.5v-2h2v2H3z M6.5,22v-2h2v2H6.5z M10,22v-2h2v2H10z M5,22
-	c-0.5,0-1-0.2-1.4-0.6S3,20.5,3,20h2V22z M13.5,22v-2h2c0,0.6-0.2,1-0.6,1.4S14.1,22,13.5,22z M3,8c0-0.5,0.2-1,0.6-1.4
-	C4,6.2,4.5,6,5,6v2H3z"/>
-<rect x="8.2" y="7" class="st0" width="6.5" height="10"/>
-<rect x="8.1" y="2.8" class="st1" width="11.3" height="14.2"/>
+<path class="st0" d="M4.26 17.59 L4.26 15.87 L5.98 15.87 L5.98 17.59 L4.26 17.59 Z M4.26 14.58 L4.26 12.86 L5.98 12.86 L5.98 14.58 L4.26 14.58 Z M4.26 11.57 L4.26 9.85 L5.98 9.85 L5.98 11.57 L4.26 11.57 Z M7.27 20.6 L7.27 18.88 L8.99 18.88 L8.99 20.6 L7.27 20.6 Z M10.28 20.6 L10.28 18.88 L12 18.88 L12 20.6 L10.28 20.6 Z M5.98 20.6 C5.55 20.6 5.12 20.428 4.776 20.084 C4.432 19.74 4.26 19.31 4.26 18.88 L5.98 18.88 L5.98 20.6 Z M13.29 20.6 L13.29 18.88 L15.01 18.88 C15.01 19.396 14.838 19.74 14.494 20.084 C14.15 20.428 13.806 20.6 13.29 20.6 Z M4.26 8.56 C4.26 8.13 4.432 7.7 4.776 7.356 C5.12 7.012 5.55 6.84 5.98 6.84 L5.98 8.56 L4.26 8.56 Z"/>
+<rect x="8.732" y="7.7" class="st0" width="5.59" height="8.6"/>
+<rect x="8.646" y="4.088" class="st1" width="9.718" height="12.212"/>
 </svg>

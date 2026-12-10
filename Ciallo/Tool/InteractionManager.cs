@@ -1,276 +1,220 @@
-using System;
-using System.Collections.Generic;
 using System.Collections.Immutable;
-using System.Linq;
-using Ciallo.Data;
+using System.Numerics;
+using Avalonia.Input;
 using Frent;
-using Godot;
-using R3;
-using Stateless;
 
 namespace Ciallo.Tool;
 
-using StateMachine = StateMachine<InteractionState, Trigger>;
-
-public static partial class InteractionManager
+internal static class InteractionManager
 {
-    private static readonly Trigger DocumentOpenedTrigger = new("DocumentOpened");
-    private static readonly Trigger SelectedLayersChangedTrigger = new("SelectedLayersChanged");
-    private static readonly Trigger TimelineRollingChangedTrigger = new("TimelineRollingChanged");
-    private static readonly Trigger ToolButtonSwitchTrigger = new("ToolButtonSwitch");
-
-    private static readonly Dictionary<InteractionState, Trigger[]> InputRoutes;
-
-    private static Entity _document = Entity.Null;
-    private static ImmutableArray<Entity> _selectedLayers = ImmutableArray<Entity>.Empty;
-    private static bool _timelineRolling;
-    private static CursorButtonData _latestCursor;
-    private static CursorButtonData _lastDeliveredCursor;
-    private static TimeSpan _accumulatedMotionInterval;
-
-    public static readonly GlobalInteractiveScope Global;
-    public static ToolPreferences Tools { get; } = new();
-    public static readonly StateMachine StateMachine;
-    public static readonly StateMachine.TriggerWithParameters<Entity, ImmutableArray<Entity>>
-        DocumentOpened;
-    public static readonly Trigger DocumentClosed = new("DocumentClosed");
-    public static readonly StateMachine.TriggerWithParameters<ImmutableArray<Entity>>
-        SelectedLayersChanged;
-    public static readonly StateMachine.TriggerWithParameters<bool> TimelineRollingChanged;
-    public static readonly StateMachine.TriggerWithParameters<ToolButton.Type?> ToolButtonSwitch;
-
-    public static event Action StateChanged;
-
-    internal static Entity Document => _document;
-    internal static ImmutableArray<Entity> SelectedLayers => _selectedLayers;
-    internal static CursorButtonData LatestCursor => _latestCursor;
-
-    // This is the machine-level context boundary. Tool predicates only decide whether their own
-    // scope fits; they must not also reimplement document/layer liveness checks.
-    internal static bool HasUsableLayers(ImmutableArray<Entity> layers)
+    private sealed class Idle : InteractionState;
+    private static readonly Idle _idle = new();
+    private static InteractionScope? _target;
+    private static readonly Queue<Action> _pending = new();
+    private static Action? _afterExit;
+    private static bool _updating, _deferEntry, _notifyPending;
+    private static Trigger? _pendingRefresh;
+    private static readonly InteractionMachine _machine;
+    private static readonly Dictionary<InteractionState, Trigger[]> _keyRoutes;
+    // Stateless chooses the destination; this is the deepest state whose entry has actually run.
+    private static InteractionState? _entered;
+    internal static InteractionGraph States { get; }
+    internal static ImmutableArray<Entity> SelectedLayers { get; private set; } = [];
+    public static ToolCursor LatestCursor { get; private set; }
+    public static InteractionScope? CurrentTool => RootOf(_entered) as InteractionScope;
+    public static Interaction? CurrentInteraction => _entered as Interaction;
+    internal static bool NeedsIntermediatePoints => CurrentInteraction is IMotionHistory;
+    public static bool IsCapturing => CurrentInteraction is CapturingInteraction;
+    internal static bool HasCursor { get; private set; }
+    internal static void PointerLeft() { HasCursor = false; if (!IsCapturing) CurrentInteraction?.PointerLeft(); }
+    internal static void ResetCursor() { HasCursor = false; LatestCursor = default; }
+    internal static void RefreshViewport(Vector2 pixel, Vector2 position)
     {
-        if (layers.IsEmpty) return false;
-
-        foreach (var layer in layers)
-        {
-            if (layer.IsDyingOrDead || layer.IsDocument) return false;
-        }
-
-        return true;
+        if (HasCursor || IsCapturing) LatestCursor = LatestCursor with { Pixel = pixel, Position = position };
+        CurrentInteraction?.RefreshCursor(CursorRefresh.ViewportChanged);
     }
-
-    // Canonical trigger instances for reference equality comparison in CancelsOn.
-    internal static readonly Trigger CancelRequested =
-        Trigger.Press(AppHotkeys.Global.InteractionCancel);
-    internal static readonly Trigger ConfirmRequested =
-        Trigger.Press(AppHotkeys.Global.InteractionConfirm);
-    internal static readonly Trigger InputCaptureLost = new("InputCaptureLost");
+    public static event Action? StateChanged;
 
     static InteractionManager()
     {
-        // Generated construction creates one singleton per [RegisterState]. States remain rooted
-        // by StateMachine. A normal Roslyn generator cannot splice statements into this method
-        // body, so it emits InteractionStateGraph that this constructor calls.
-        InteractionStateGraph.Create(out var global, out var noDocument);
-
-        // Queued is Stateless's default; explicit for clarity.
-        StateMachine = new(noDocument, FiringMode.Queued);
-        Global = global;
-        DocumentOpened =
-            StateMachine.SetTriggerParameters<Entity, ImmutableArray<Entity>>(
-                DocumentOpenedTrigger);
-        SelectedLayersChanged =
-            StateMachine.SetTriggerParameters<ImmutableArray<Entity>>(
-                SelectedLayersChangedTrigger);
-        TimelineRollingChanged =
-            StateMachine.SetTriggerParameters<bool>(
-                TimelineRollingChangedTrigger);
-        ToolButtonSwitch =
-            StateMachine.SetTriggerParameters<ToolButton.Type?>(
-                ToolButtonSwitchTrigger);
-
-        // OnTransitioned runs after source exits, before destination enters. Exits observe old
-        // snapshots; entries observe new ones. Initial transitions may report same trigger again.
-        StateMachine.OnTransitioned(transition =>
+        States = new(AppPreference.Tools);
+        _machine = new(_idle);
+        _machine.Configure(_idle).PermitDynamic(Trigger.EnterTool, () => _target!);
+        foreach (var state in States.All)
         {
-            if (transition.Trigger == DocumentOpened.Trigger)
+            var cfg = _machine.Configure(state).OnExit(t =>
             {
-                _document = (Entity)transition.Parameters[0];
-                _selectedLayers = (ImmutableArray<Entity>)transition.Parameters[1];
-                _timelineRolling = false;
-                _latestCursor = default;
-            }
-            else if (transition.Trigger == DocumentClosed)
-            {
-                _document = Entity.Null;
-                _selectedLayers = ImmutableArray<Entity>.Empty;
-                _timelineRolling = false;
-                _latestCursor = default;
-            }
-            else if (transition.Trigger == SelectedLayersChanged.Trigger)
-            {
-                var nextLayers = (ImmutableArray<Entity>)transition.Parameters[0];
-                bool changed = !_selectedLayers.SequenceEqual(nextLayers);
-                _selectedLayers = nextLayers;
-                // Cancel may restore the old selection. Reconcile after exit so added layers
-                // and a new primary layer keep selected objects in the remaining scope.
-                if (changed) _document.Get<SelectionManager>().RetainShapesInLayers(nextLayers);
-            }
-            else if (transition.Trigger == TimelineRollingChanged.Trigger)
-            {
-                _timelineRolling = (bool)transition.Parameters[0];
-            }
-
-            _accumulatedMotionInterval = TimeSpan.Zero;
-            _lastDeliveredCursor = _latestCursor;
-        });
-
-        // After destination entry, including InitialTransition into the tool's hover interaction.
-        // OnTransitioned is too early: destination is still the tool scope, so hover property
-        // branches stay hidden until the next user interaction.
-        StateMachine.OnTransitionCompleted(_ => StateChanged?.Invoke());
-
-        InteractionStateGraph.Configure(StateMachine);
-        InputRoutes = StateMachine.BuildInputRoutes();
-
-        // One process-lifetime subscription. Property panels only bind the shared selection.
-        Tools.BucketFill.Mode.Skip(1).Subscribe(_ =>
+                // A layer/tool change during the edit may discard a destination before its entry.
+                if (_entered != state) return;
+                _pendingRefresh = null; // Invalidations belong to this activation, not its successor.
+                if (state is InteractionScope or CapturingInteraction)
+                    Diagnostics.AppLog.Interaction("Exit", state.GetType().Name);
+                _entered = state.Parent;
+                _afterExit += state.Exit(t);
+            });
+            if (state is Interaction and not CapturingInteraction) cfg.PermitReentry(Trigger.InputCanvasChanged);
+            if (state.Parent is { } parent) cfg.SubstateOf(parent);
+            else cfg.Permit(Trigger.LeaveTool, _idle);
+        }
+        foreach (var state in States.All) state.ConfigureStateMachine(_machine);
+        _keyRoutes = _machine.GetInfo().States.ToDictionary(state => (InteractionState)state.UnderlyingState, state =>
         {
-            if (ToolButton.ActiveToolButton.Value == ToolButton.Type.BucketFill)
-            {
-                // Re-resolve the selected button after a mode change. The same user-facing button
-                // can map Marker output to either VectorFillTool or VectorFillLayerCreationTool.
-                StateMachine.Fire(ToolButtonSwitch, ToolButton.Type.BucketFill);
-            }
+            var triggers = new List<Trigger>();
+            for (var level = state; level != null; level = level.Superstate)
+                triggers.AddRange(level.Transitions.Concat(level.IgnoredTriggers).Select(t => (Trigger)t.Trigger.UnderlyingTrigger)
+                    .Where(t => t.Action != null).OrderBy(t => t.Action!.Id, StringComparer.Ordinal));
+            return triggers.Distinct().ToArray();
         });
     }
 
-    // AutoloadTool calls this in _Ready to force static bootstrap. The empty body is intentional.
-    public static void Initialize() { }
-
-    // Internal state-to-machine publication. Invalid events throw Stateless's unhandled exception.
-    internal static void Fire(Trigger trigger) => StateMachine.Fire(trigger);
-
-    // One application-wide machine. Opening supplies first context; closing returns to NoDocument.
-    // Tool modes and settings persist across this boundary (singleton scopes, not per-document).
-    public static void OpenDocument(Entity document, ImmutableArray<Entity> selectedLayers)
+    private static InteractionState? RootOf(InteractionState? state)
     {
-        StateMachine.Fire(DocumentOpened, document, selectedLayers);
+        while (state?.Parent is { } parent) state = parent;
+        return state;
+    }
+    internal static InteractionState? ActiveChildOf(InteractionState parent)
+    {
+        for (var state = _entered; state?.Parent != null; state = state.Parent)
+            if (state.Parent == parent) return state;
+        return null;
+    }
+    internal static void LeaveTool() => Update(() =>
+    {
+        if (_machine.State != _idle) _machine.Fire(Trigger.LeaveTool);
+    }, notify: false);
+
+    internal static void RequestTool(InteractionScope? requested, ImmutableArray<Entity> layers) => Update(() =>
+    {
+        _target = requested;
+        if (_machine.State != _idle && RootOf(_machine.State) != _target) _machine.Fire(Trigger.LeaveTool);
+        SelectedLayers = layers;
+        if (_machine.State == _idle && _target != null) _machine.Fire(Trigger.EnterTool);
+    });
+
+    public static bool DispatchMotion(ReadOnlySpan<ToolCursor> samples)
+    {
+        HasCursor = true;
+        LatestCursor = samples[^1];
+        var interaction = CurrentInteraction;
+        DeliverMotion(interaction, samples);
+        return interaction is CapturingInteraction;
     }
 
-    // Called from AppDocumentManager.Remove while document is still WorkingDocument and World alive.
-    // Scope/interaction OnExit can release document resources safely.
-    public static void CloseDocument()
+    private static void DeliverMotion(Interaction? interaction, ReadOnlySpan<ToolCursor> samples)
     {
-        if (_document.IsNull) return;
-        StateMachine.Fire(DocumentClosed);
+        if (interaction is IMotionHistory history) history.Moving(samples);
+        else interaction?.Moving(samples[^1]);
     }
 
-    // Only operation that requests SelectedLayers change. AutoloadTool forwards SelectionManager
-    // stream; panels don't call independently. Empty, document-root and dead snapshots resolve to
-    // unavailable at global scope; arity is each tool's own decision via ILayerDependent.
-    public static void SetSelectedLayers(ImmutableArray<Entity> nextLayers)
+    public static bool DispatchWheel(float delta, KeyModifiers modifiers) => CurrentInteraction?.OnWheel(delta, modifiers) == true;
+
+    public static bool DispatchMouseButton(MouseButton button, bool pressed, ToolCursor cursor)
     {
-        StateMachine.Fire(SelectedLayersChanged, nextLayers);
-    }
-
-    // AutoloadTool forwards TimelineSetting.IsRollingFrame through DistinctUntilChanged.
-    // Local mirror suppresses initial false emission. Snapshot updates in OnTransitioned.
-    public static void SetTimelineRolling(bool rolling)
-    {
-        if (_timelineRolling == rolling) return;
-
-        StateMachine.Fire(TimelineRollingChanged, rolling);
-    }
-
-    // CommandManager.HistoryNavigated subscription. Only states that explicitly permit reentry react.
-    public static void NotifyRefresh()
-    {
-        TryFire(Trigger.Refresh);
-    }
-
-    // Selected button is app preference; StateMachine.State is concrete interaction for
-    // document/layers. Updating preference first lets NoDocument/TimelineRolling ignore the
-    // transition without a pending-tool field. Repeated request is consumed without reentry.
-    public static bool RequestTool(ToolButton.Type? toolButton)
-    {
-        if (ToolButton.ActiveToolButton.Value == toolButton) return true;
-
-        ToolButton.ActiveToolButton.Value = toolButton;
-        AppPreference.PressedToolButton.Value = toolButton;
-        StateMachine.Fire(ToolButtonSwitch, toolButton);
-        return true;
-    }
-
-    // WorldEventDispatcher keeps touch on existing path. For keys/buttons it calls these, sets
-    // viewport handled when true, and lets zoom/pan run only when !IsInputHandled().
-    public static bool DispatchMouseButton(InputEventMouseButton button, CursorButtonData data)
-    {
-        _latestCursor = data;
-        _lastDeliveredCursor = data;
-        _accumulatedMotionInterval = TimeSpan.Zero;
-
-        if (StateMachine.TryHandleInput(button, InputRoutes)) return true;
-
-        return StateMachine.State is Interaction session && session.OnMouseButton(button, data);
-    }
-
-    public static bool DispatchKey(InputEventKey key)
-    {
-        if (StateMachine.TryHandleInput(key, InputRoutes)) return true;
-
-        return StateMachine.State is Interaction session && session.OnKey(key, _latestCursor);
-        // Tool button shortcut handled by Godot gui system has lowest priority
-    }
-
-    public static void DispatchMotion(CursorMotionData data)
-    {
-        _latestCursor = data;
-        if (StateMachine.State is not Interaction session)
+        HasCursor = true;
+        LatestCursor = cursor;
+        var interaction = CurrentInteraction;
+        if (interaction is CapturingInteraction)
         {
-            _lastDeliveredCursor = data;
-            _accumulatedMotionInterval = TimeSpan.Zero;
-            return;
+            DeliverMotion(interaction, [cursor]);
+            // Sampling can itself end the gesture. Do not deliver its button to the next interaction.
+            if (interaction != CurrentInteraction) return true;
         }
-
-        _accumulatedMotionInterval += data.TimeDelta;
-        if (_accumulatedMotionInterval <= session.MovingMinInterval) return;
-
-        CursorMotionData motion = data;
-        motion.ScreenDelta = data.ScreenPosition - _lastDeliveredCursor.ScreenPosition;
-        motion.WorldDelta = data.WorldPosition - _lastDeliveredCursor.WorldPosition;
-        motion.PressureDelta = data.Pressure - _lastDeliveredCursor.Pressure;
-        motion.TiltDelta = data.Tilt - _lastDeliveredCursor.Tilt;
-        motion.TimeDelta = _accumulatedMotionInterval;
-
-        session.Moving(motion);
-        _lastDeliveredCursor = data;
-        _accumulatedMotionInterval = TimeSpan.Zero;
+        var trigger = pressed ? Trigger.Press(button) : Trigger.Release(button);
+        return TryFire(trigger) || interaction?.OnMouseButton(button, pressed, cursor) == true || interaction is CapturingInteraction;
     }
 
-    // Window focus loss and pointer capture loss use the same explicit cancellation trigger. Every
-    // CapturingInteraction must make this trigger fireable; missing configuration is a graph error.
-    public static void CancelForInputCaptureLoss()
+    internal static IEnumerable<Trigger> ActiveKeyRoutes => _keyRoutes[_machine.State].Where(CanFire);
+
+    public static bool DispatchKey(KeyEventArgs key)
     {
-        if (StateMachine.State is CapturingInteraction && !TryFire(InputCaptureLost))
+        UpdateModifiers(key.KeyModifiers);
+        var input = ShortcutKeyboard.Current.Read(key);
+        foreach (var trigger in _keyRoutes[_machine.State])
         {
-            throw new InvalidOperationException(
-                "Every CapturingInteraction must handle InputCaptureLost as Cancel.");
+            if (trigger.IsPress != input.Down || !input.Actions.Contains(trigger.Action!) || !CanFire(trigger)) continue;
+            if (!input.Echo) Fire(trigger);
+            return true;
         }
+        return IsCapturing;
     }
 
-    // One canonical trigger per event. Source interaction decides Cancel vs End via CancelsOn.
+    private static void UpdateModifiers(KeyModifiers modifiers)
+    {
+        if (LatestCursor.Modifiers == modifiers) return;
+        LatestCursor = LatestCursor with { Modifiers = modifiers };
+        if (HasCursor || IsCapturing) CurrentInteraction?.RefreshCursor(CursorRefresh.ModifiersChanged);
+    }
+    public static bool CanFire(Trigger trigger) => _entered == _machine.State && _machine.CanFire(trigger);
     private static bool TryFire(Trigger trigger)
     {
-        if (!StateMachine.CanFire(trigger)) return false;
-        StateMachine.Fire(trigger);
+        if (!CanFire(trigger)) return false;
+        Fire(trigger);
         return true;
     }
+    internal static void Fire(Trigger trigger) => Update(() => _machine.Fire(trigger));
 
+    internal static void RequestReentry(Trigger trigger)
+    {
+        if (CurrentInteraction is null or CapturingInteraction || !CanFire(trigger)) return;
+        _pendingRefresh = trigger; // A full reentry includes a fresh parameter preview.
+        Update();
+    }
+
+    internal static void ParametersChanged()
+    {
+        if (!CanFire(Trigger.ToolParametersChanged)) return;
+        _pendingRefresh ??= Trigger.ToolParametersChanged;
+        Update();
+    }
+
+    // Exits still run against the outgoing layer. Starts only read settled document data.
+    internal static void DeferEntry(bool defer)
+    {
+        _deferEntry = defer;
+        if (!defer) Update(notify: false);
+    }
+
+    // A command can synchronously publish new layers/topology. Never rebind state or let the UI observe
+    // an intermediate child while its previous branch is still exiting.
+    private static void Update(Action? operation = null, bool notify = true)
+    {
+        _notifyPending |= notify;
+        if (_updating)
+        {
+            if (operation != null) _pending.Enqueue(operation);
+            return;
+        }
+        _updating = true;
+        try
+        {
+            operation?.Invoke();
+            while (true)
+            {
+                if (_afterExit is { } edit) { _afterExit = null; edit(); continue; }
+                if (_pending.TryDequeue(out var next)) { next(); continue; }
+                if (_deferEntry) return;
+                if (_pendingRefresh is { } refresh)
+                {
+                    _pendingRefresh = null;
+                    if (CanFire(refresh)) _machine.Fire(refresh);
+                    continue;
+                }
+                // Exit actions and their synchronous routing changes settle before the next Start.
+                var state = _machine.State;
+                if (state == _idle || state == _entered) break;
+                while (state.Parent != _entered) state = state.Parent!;
+                _entered = state;
+                state.Enter();
+                if (state is InteractionScope or CapturingInteraction)
+                    Diagnostics.AppLog.Interaction("Enter", state.GetType().Name);
+            }
+        }
+        finally { _updating = false; }
+        if (_notifyPending) { _notifyPending = false; StateChanged?.Invoke(); }
+    }
+    public static void Cancel()
+    {
+        if (CurrentInteraction is CapturingInteraction capture)
+            Update(() => { if (CurrentInteraction == capture) _machine.Fire(Trigger.InputCaptureLost); });
+    }
 }
-
-[RegisterState]
-public sealed class NoDocument : InteractionState { }
-
-[RegisterState]
-public sealed class TimelineRolling : InteractionState { }

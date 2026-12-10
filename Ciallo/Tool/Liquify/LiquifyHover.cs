@@ -1,92 +1,67 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
+using System.Collections.Immutable;
+using System.Numerics;
 using Ciallo.Data;
 using Ciallo.Rendering;
-using Godot;
-using ObservableCollections;
+using Frent;
 using R3;
 
 namespace Ciallo.Tool;
 
 [RegisterState]
-public class LiquifyHover : Interaction
+internal sealed class LiquifyHover : Interaction
 {
-    [StateAccess]
-    public LiquifyTool Tool { get; set; }
-
-    private StrokeView _brushCircle;
-    private readonly List<StrokeView> _selectionWireframes = [];
-    private IDisposable _selectionWireframeSubscription;
-
-    public override void Start(CursorButtonData data)
+    [StateAccess] internal LiquifyTool Tool = null!;
+    private readonly CompositeDisposable _views = new();
+    private static readonly Vector2[] UnitCircle = [.. Enumerable.Range(0, 64).Select(i =>
     {
-        Document.Get<WorldBody>().DefaultCursorShape = Control.CursorShape.Cross;
-        _brushCircle = new StrokeView { Material = AutoloadRendering.DashWireframeMaterial };
-        Document.Get<WorldOverlay>().AddChild(_brushCircle);
-        UpdateBrushCircle(data.WorldPosition);
+        var (sin, cos) = MathF.SinCos(MathF.Tau * i / 64);
+        return new Vector2(cos, sin);
+    })];
+    private readonly Vector2[] _ring = new Vector2[UnitCircle.Length + 1];
+    private StrokeView _circle = null!;
 
-        var selectedShapes = Document.Get<SelectionManager>().SelectedShapes;
-        _selectionWireframeSubscription = Tool.ShowSelectionWireframe
-            .CombineLatest(selectedShapes.ObserveChanged().Select(_ => Unit.Default).Prepend(Unit.Default),
-                (visible, _) => visible)
-            .Subscribe(RebuildSelectionWireframes);
+    public override void Start(ToolCursor cursor)
+    {
+        _circle = Guide(StrokeMaterial.DashedWireframe);
+        var targets = Tool.Targets();
+        foreach (var target in targets) Tool.ShowMarkerOverlay(target, _views);
+        if (Tool.ShowSelectionWireframe.Value && !Tool.Selection.SelectedShapes.Value.IsEmpty)
+            Guide(StrokeMaterial.Wireframe).SetPaths(targets.Where(e => !e.Has<VectorFillMarkerSetting>()).Select(Outline),
+                AppPreference.StrokeWireframeRadius);
+        if (InteractionManager.HasCursor) DrawCircle(cursor);
     }
 
-    public override void Moving(CursorMotionData data)
+    private static ImmutableArray<Vector2> Outline(Entity shape)
     {
-        UpdateBrushCircle(data.WorldPosition);
+        var p = shape.Get<SampledPolyline>().Positions.Value;
+        return shape.Has<FilledPolygonSetting>() && p[^1] != p[0] ? p.Add(p[0]) : p;
     }
 
-    public override void End(CursorButtonData data) => Cancel();
-
-    public override void Cancel()
+    private StrokeView Guide(StrokeMaterial material)
     {
-        _brushCircle.QueueFree();
-        _selectionWireframeSubscription.Dispose();
-        ClearSelectionWireframes();
-        Document.Get<WorldBody>().DefaultCursorShape = default;
+        var view = new StrokeView(material);
+        Scene.Add(view).AddTo(_views);
+        return view.AddTo(_views);
     }
 
-    public override bool OnKey(InputEventKey key, CursorButtonData data) => false;
-
-    private void UpdateBrushCircle(Vector2 center)
+    private void DrawCircle(ToolCursor cursor)
     {
-        var liquifyTool = Tool;
-        _brushCircle.SetGeometry(CreateCircle(center, liquifyTool.Radius.Value, 64), AppPreference.StrokeWireframeRadius);
+        for (int i = 0; i < _ring.Length - 1; ++i)
+            _ring[i] = cursor.Position + Tool.Radius.Value * UnitCircle[i];
+        _ring[^1] = _ring[0];
+        _circle.SetGeometry(_ring, AppPreference.StrokeWireframeRadius);
     }
 
-    // Only an explicit shape selection narrows the liquify target, so only it gets an outline.
-    private void RebuildSelectionWireframes(bool visible)
+    public override void Moving(ToolCursor cursor) => DrawCircle(cursor);
+    public override void RefreshCursor(CursorRefresh reason)
     {
-        ClearSelectionWireframes();
-        if (!visible) return;
-
-        var worldOverlay = Document.Get<WorldOverlay>();
-        foreach (var shape in Document.Get<SelectionManager>().SelectedShapes.Where(LiquifyTargetScope.CanLiquify))
-        {
-            var wireframe = new StrokeView { Material = AutoloadRendering.WireframeMaterial };
-            wireframe.SetInstanceShaderParameter("overridingColor", AppPreference.StrokeWireframeColor);
-            wireframe.SetGeometry(shape.Get<SampledPolyline>().Positions.Value, AppPreference.StrokeWireframeRadius);
-            worldOverlay.AddChild(wireframe);
-            _selectionWireframes.Add(wireframe);
-        }
+        if (reason == CursorRefresh.ViewportChanged && InteractionManager.HasCursor) DrawCircle(LatestCursor);
     }
-
-    private void ClearSelectionWireframes()
+    public override void PointerLeft() => _circle.Clear();
+    public override Action? End(ToolCursor cursor)
     {
-        _selectionWireframes.ForEach(wireframe => wireframe.QueueFree());
-        _selectionWireframes.Clear();
-    }
-
-    private static Vector2[] CreateCircle(Vector2 center, float radius, int segmentCount)
-    {
-        var points = new Vector2[segmentCount + 1];
-        for (int i = 0; i <= segmentCount; i++)
-        {
-            float angle = Mathf.Tau * i / segmentCount;
-            points[i] = center + Vector2.Right.Rotated(angle) * radius;
-        }
-        return points;
+        _views.Clear();
+        _circle = null!;
+        return null;
     }
 }

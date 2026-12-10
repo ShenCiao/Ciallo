@@ -1,5 +1,3 @@
-// Shen is not capable to maintain this, just pray Mr. sonnet 4.6 is all-knowing
-
 #nullable enable
 using System.Collections;
 using System.Collections.Generic;

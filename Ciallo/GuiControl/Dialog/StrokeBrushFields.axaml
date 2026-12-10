@@ -1,0 +1,124 @@
+<StackPanel xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+            xmlns:loc="using:Ciallo.Localization" xmlns:w="using:Ciallo.Widget"
+            xmlns:d="using:Ciallo.Data" xmlns:local="using:Ciallo.GuiControl"
+            xmlns:cmd="using:Ciallo.Command"
+            x:Class="Ciallo.GuiControl.StrokeBrushFields" x:DataType="d:StrokeBrushSetting" Classes="properties">
+  <Design.Width>500</Design.Width>
+  <Design.DataContext><d:StrokeBrushSetting/></Design.DataContext>
+  <w:PropertyRow Header="{loc:Tr Name}">
+    <TextBox Text="{Undoable {Binding Name}, Label='Name'}"/>
+  </w:PropertyRow>
+  <w:PropertyRow Header="{loc:Tr Rendering}">
+    <ComboBox SelectedValue="{Undoable {Binding RenderingType}, Label='Rendering', Policy={x:Static cmd:CommitPolicy.Separate}}"
+              SelectedValueBinding="{Binding Tag, DataType={x:Type ComboBoxItem}}">
+      <ComboBoxItem Tag="{x:Static d:BrushRenderingType.Vanilla}" Content="{loc:Tr Vanilla}"/>
+      <ComboBoxItem Tag="{x:Static d:BrushRenderingType.Stamp}" Content="{loc:Tr Stamp}"/>
+      <ComboBoxItem Tag="{x:Static d:BrushRenderingType.Airbrush}" Content="{loc:Tr Airbrush}"/>
+    </ComboBox>
+  </w:PropertyRow>
+  <w:PropertyRow Header="{loc:Tr Blend}">
+    <ComboBox SelectedValue="{Undoable {Binding BlendMode}, Label='Blend', Policy={x:Static cmd:CommitPolicy.Separate}}"
+              SelectedValueBinding="{Binding Tag, DataType={x:Type ComboBoxItem}}">
+      <ComboBoxItem Tag="{x:Static d:BlendMode.Normal}" Content="{loc:Tr Normal}"/>
+      <ComboBoxItem Tag="{x:Static d:BlendMode.Erase}" Content="{loc:Tr Erase}"/>
+    </ComboBox>
+  </w:PropertyRow>
+  <w:PropertyRow HorizontalContentAlignment="Left">
+    <w:PropertyRow.Header>
+      <CheckBox x:Name="UseRgb" Content="{loc:Tr Independent color}"
+                IsChecked="{Undoable {Binding ActiveBrushFlags}, Part={local:BrushFlag {x:Static d:BrushFlags.UseShapeRgb}, Inverted=True},
+                                     Policy={x:Static cmd:CommitPolicy.Separate}, Label='Independent color'}"/>
+    </w:PropertyRow.Header>
+    <w:ColorPickerButton x:Name="Rgb" Deferred="True" EditAlpha="False"
+                         Color="{Undoable {Binding Color}, Part={x:Static local:BrushParts.Rgb}, Label='RGB'}"/>
+  </w:PropertyRow>
+  <w:PropertyRow>
+    <w:PropertyRow.Header>
+      <CheckBox x:Name="UseAlpha" Content="{loc:Tr Independent flow}"
+                IsChecked="{Undoable {Binding ActiveBrushFlags}, Part={local:BrushFlag {x:Static d:BrushFlags.UseShapeAlpha}, Inverted=True},
+                                     Policy={x:Static cmd:CommitPolicy.Separate}, Label='Independent flow'}"/>
+    </w:PropertyRow.Header>
+    <w:NumberSlider Classes="brushAlpha"
+                    Value="{Undoable {Binding Color}, Part={x:Static local:BrushParts.Alpha}, Label='Alpha'}"/>
+  </w:PropertyRow>
+  <w:PropertyRow Description="{loc:Tr Independent Radius Tooltip}">
+    <w:PropertyRow.Header>
+      <CheckBox x:Name="OwnRadius" Content="{loc:Tr Independent radius}"/>
+    </w:PropertyRow.Header>
+    <w:NumberSlider x:Name="IndependentRadiusInput" Classes="brushRadius" ToolTip.Tip="{loc:Tr Independent Radius Tooltip}"
+                    Value="{Undoable {Binding IndependentRadius}, Part={x:Static local:BrushParts.EnabledRadius}, Label='Independent radius'}"/>
+  </w:PropertyRow>
+  <StackPanel>
+    <CheckBox x:Name="Pressure2Flow" Content="{loc:Tr Pressure2Flow}" ToolTip.Tip="{loc:Tr Pressure → flow}"
+              IsChecked="{Undoable {Binding ActiveBrushFlags}, Part={local:BrushFlag {x:Static d:BrushFlags.Pressure2Flow}},
+                                   Policy={x:Static cmd:CommitPolicy.Separate}, Label='Pressure2Flow'}"/>
+    <w:MappingCurveEditor IsVisible="{Binding #Pressure2Flow.IsChecked}" MinHeight="{Binding (TextElement.FontSize), RelativeSource={RelativeSource Self}, Converter={w:ScaleBy 9}}"
+                          Curve="{Undoable {Binding Pressure2FlowCurve}, Label='Pressure → flow'}"/>
+  </StackPanel>
+  <StackPanel>
+    <CheckBox x:Name="Dash" Content="{loc:Tr Dash}"
+              IsChecked="{Undoable {Binding ActiveBrushFlags}, Part={local:BrushFlag {x:Static d:BrushFlags.Dash}},
+                                   Policy={x:Static cmd:CommitPolicy.Separate}, Label='Dash'}"/>
+    <local:BrushDashFields IsVisible="{Binding #Dash.IsChecked}"/>
+  </StackPanel>
+  <StackPanel>
+    <CheckBox x:Name="Pressure2Radius" Content="{loc:Tr Pressure2Radius}" ToolTip.Tip="{loc:Tr Pressure → radius}"
+              IsChecked="{Undoable {Binding ActiveBrushFlags}, Part={local:BrushFlag {x:Static d:BrushFlags.Pressure2Radius}},
+                                   Policy={x:Static cmd:CommitPolicy.Separate}, Label='Pressure2Radius'}"/>
+    <w:MappingCurveEditor x:Name="RadiusCurve" MinimumValue="0.01" IsVisible="{Binding #Pressure2Radius.IsChecked}" MinHeight="{Binding (TextElement.FontSize), RelativeSource={RelativeSource Self}, Converter={w:ScaleBy 9}}"
+                          Curve="{Undoable {Binding Pressure2RadiusCurve}, Label='Pressure → radius'}"/>
+  </StackPanel>
+  <StackPanel Classes="properties" IsVisible="{Binding RenderingType.Value, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static d:BrushRenderingType.Airbrush}}">
+    <w:PropertyRow Header="{loc:Tr Opacity density}">
+      <w:NumberSlider Classes="brushStep" Minimum="0.1" Maximum="6" Increment="0.01" IsExponential="True" AllowAboveMaximum="True"
+                      Value="{Undoable {Binding AlphaDensity}, Label='Opacity density'}"/>
+    </w:PropertyRow>
+    <StackPanel Classes="properties">
+      <TextBlock Text="{loc:Tr Falloff}"/>
+      <w:MappingCurveEditor MinHeight="{Binding (TextElement.FontSize), RelativeSource={RelativeSource Self}, Converter={w:ScaleBy 9}}" Curve="{Undoable {Binding FalloffCurve}, Label='Falloff'}"/>
+    </StackPanel>
+  </StackPanel>
+  <StackPanel Classes="properties" IsVisible="{Binding RenderingType.Value, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static d:BrushRenderingType.Stamp}}">
+    <StackPanel>
+      <CheckBox x:Name="StampTexture" Content="{loc:Tr StampTexture}"
+                IsChecked="{Undoable {Binding ActiveStampFlags}, Part={local:BrushFlag {x:Static d:StampFlags.StampTexture}},
+                                     Policy={x:Static cmd:CommitPolicy.Separate}, Label='StampTexture'}"/>
+      <w:ImageEditor IsVisible="{Binding #StampTexture.IsChecked}" LoadAsBrushMask="True"
+                     Value="{Undoable {Binding StampTexture}, Label='Stamp'}"/>
+    </StackPanel>
+    <StackPanel>
+      <CheckBox x:Name="MaskTexture" Content="{loc:Tr MaskTexture}"
+                IsChecked="{Undoable {Binding ActiveStampFlags}, Part={local:BrushFlag {x:Static d:StampFlags.MaskTexture}},
+                                     Policy={x:Static cmd:CommitPolicy.Separate}, Label='MaskTexture'}"/>
+      <w:ImageEditor IsVisible="{Binding #MaskTexture.IsChecked}" LoadAsBrushMask="True"
+                     Value="{Undoable {Binding MaskTexture}, Label='Mask'}"/>
+    </StackPanel>
+    <StackPanel>
+      <CheckBox x:Name="MaskDisk" Content="{loc:Tr MaskDisk}"
+                IsChecked="{Undoable {Binding ActiveStampFlags}, Part={local:BrushFlag {x:Static d:StampFlags.MaskDisk}},
+                                     Policy={x:Static cmd:CommitPolicy.Separate}, Label='MaskDisk'}"/>
+      <StackPanel IsVisible="{Binding #MaskDisk.IsChecked}">
+        <TextBlock Text="{loc:Tr Disk opacity}"/>
+        <w:MappingCurveEditor MinHeight="{Binding (TextElement.FontSize), RelativeSource={RelativeSource Self}, Converter={w:ScaleBy 9}}" Curve="{Undoable {Binding DiskOpacityCurve}, Label='Disk opacity'}"/>
+      </StackPanel>
+    </StackPanel>
+    <w:PropertyRow Header="{loc:Tr Stamp interval}">
+      <w:NumberSlider Classes="brushStep" Minimum="0.015625" Maximum="6" Increment="0.001" IsExponential="True"
+                      AllowBelowMinimum="True" AllowAboveMaximum="True"
+                      Value="{Undoable {Binding StampInterval}, Label='Stamp interval'}"/>
+    </w:PropertyRow>
+    <w:PropertyRow Header="{loc:Tr Stamp rotation (°)}">
+      <w:NumberSlider Classes="brushStep" Minimum="-180" Maximum="180" Increment="0.1"
+                      Value="{Undoable {Binding StampRotation}, Part={x:Static local:BrushParts.Degrees}, Label='Stamp rotation (°)'}"/>
+    </w:PropertyRow>
+    <w:PropertyRow>
+      <w:PropertyRow.Header>
+        <CheckBox x:Name="RotationNoise" Content="{loc:Tr RotationNoise}"
+                  IsChecked="{Undoable {Binding ActiveStampFlags}, Part={local:BrushFlag {x:Static d:StampFlags.RotationNoise}},
+                                       Policy={x:Static cmd:CommitPolicy.Separate}, Label='RotationNoise'}"/>
+      </w:PropertyRow.Header>
+      <w:NumberSlider Classes="brushStep" Minimum="0" Maximum="{x:Static local:BrushParts.MaxRotationNoise}" Increment="0.01"
+                      Value="{Undoable {Binding RotationNoiseAmplitude}, Label='Rotation noise'}"/>
+    </w:PropertyRow>
+  </StackPanel>
+</StackPanel>

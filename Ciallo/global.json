@@ -1,5 +1,7 @@
 {
-  "msbuild-sdks": {
-    "Godot.NET.Sdk": "4.7.2-ciallo.ge73532230"
+  "sdk": {
+    "version": "11.0.100",
+    "rollForward": "latestFeature",
+    "allowPrerelease": false
   }
 }

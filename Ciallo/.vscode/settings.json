@@ -1,0 +1,23 @@
+{
+  "dotnet.defaultSolution": "Ciallo.sln",
+  "avalonia.solutionPath": "Ciallo.sln",
+  "[csharp]": {
+    "editor.defaultFormatter": "ms-dotnettools.csharp"
+  },
+  "[axaml]": {
+    "editor.defaultFormatter": "AvaloniaTeam.vscode-avalonia"
+  },
+  "explorer.fileNesting.enabled": true,
+  "explorer.fileNesting.patterns": {
+    "*.axaml": "${capture}.axaml.cs"
+  },
+  "files.exclude": {
+    "**/bin": true,
+    "**/obj": true
+  },
+  "search.exclude": {
+    "**/artifacts": true,
+    "**/TestResults": true
+  },
+  "cmake.sourceDirectory": "C:/dev/Ciallo-no-godot/Geometry/Native"
+}

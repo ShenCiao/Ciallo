@@ -11,7 +11,7 @@ namespace ObservableCollections;
 /// Compared with <see cref="ObservableSortedDictionary{TKey,TValue}"/> (which uses a red-black
 /// tree), this type provides O(log n) floor/ceiling queries via binary search on the internal
 /// key array, at the cost of O(n) insertion and removal.
-/// Suited for small collections (fewer than ~200 entries) where floor/ceiling lookups dominate.
+/// Suited for small collections where floor/ceiling lookups dominate.
 /// </summary>
 public class ObservableSortedList<TKey, TValue> :
     IDictionary<TKey, TValue>,

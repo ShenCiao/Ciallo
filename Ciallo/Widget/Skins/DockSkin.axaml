@@ -1,0 +1,115 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:svg="using:Avalonia.Svg" xmlns:local="using:Ciallo.GuiControl" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Design.PreviewWith>
+    <Border Design.Width="1080" Design.Height="700" Background="{DynamicResource UI.SurfaceBrush}">
+      <local:DefaultDockLayout/>
+    </Border>
+  </Design.PreviewWith>
+  <Styles.Resources>
+    <!-- These surface keys also back standalone windows, selector cards and drag previews. -->
+    <StaticResource x:Key="DockSurfaceWorkbenchBrush" ResourceKey="UI.SurfaceBrush"/>
+    <StaticResource x:Key="DockSurfaceEditorBrush" ResourceKey="UI.SurfaceBrush"/>
+    <StaticResource x:Key="DockSurfacePanelBrush" ResourceKey="UI.SurfaceBrush"/>
+    <StaticResource x:Key="DockWindowChromeBackgroundBrush" ResourceKey="UI.SurfaceBrush"/>
+    <StaticResource x:Key="DockBorderSubtleBrush" ResourceKey="UI.ClearBrush"/>
+    <StaticResource x:Key="DockSeparatorBrush" ResourceKey="UI.ClearBrush"/>
+    <StaticResource x:Key="DockDocumentContentBorderBrush" ResourceKey="UI.ClearBrush"/>
+    <StaticResource x:Key="DockTabBackgroundBrush" ResourceKey="UI.ClearBrush"/>
+    <StaticResource x:Key="DockDocumentTabStripBackgroundBrush" ResourceKey="UI.ClearBrush"/>
+    <StaticResource x:Key="DockWindowChromeBorderBrush" ResourceKey="UI.ClearBrush"/>
+    <StaticResource x:Key="DockTabForegroundBrush" ResourceKey="UI.TextBrush"/>
+    <StaticResource x:Key="DockTabActiveForegroundBrush" ResourceKey="UI.TextBrush"/>
+    <StaticResource x:Key="DockTabSelectedForegroundBrush" ResourceKey="UI.TextBrush"/>
+    <StaticResource x:Key="DockDocumentTabSelectedForegroundBrush" ResourceKey="UI.TextBrush"/>
+    <StaticResource x:Key="DockDocumentTabPointerOverForegroundBrush" ResourceKey="UI.TextBrush"/>
+    <StaticResource x:Key="DockChromeButtonForegroundBrush" ResourceKey="UI.TextBrush"/>
+    <StaticResource x:Key="DockWindowChromeForegroundBrush" ResourceKey="UI.TextBrush"/>
+    <StaticResource x:Key="DockWindowChromeTitleBarBackgroundBrush" ResourceKey="UI.TitleBarBrush"/>
+    <StaticResource x:Key="DockTabActiveBackgroundBrush" ResourceKey="UI.InteractionBrush"/>
+    <StaticResource x:Key="DockTabHoverBackgroundBrush" ResourceKey="UI.HoverBrush"/>
+    <StaticResource x:Key="DockChromeButtonHoverBackgroundBrush" ResourceKey="UI.HoverBrush"/>
+    <StaticResource x:Key="DockChromeButtonDangerHoverBrush" ResourceKey="UI.HoverBrush"/>
+    <StaticResource x:Key="DockSelectorOverlayBackdropBrush" ResourceKey="UI.InteractionBrush"/>
+    <StaticResource x:Key="DockTabCloseHoverBackgroundBrush" ResourceKey="UI.HoverBrush"/>
+    <StaticResource x:Key="DockChromeButtonPressedBackgroundBrush" ResourceKey="UI.PressedBrush"/>
+    <StaticResource x:Key="DockTabActiveIndicatorBrush" ResourceKey="UI.AccentBrush"/>
+    <SolidColorBrush x:Key="DockSurfaceHeaderBrush" Color="{DynamicResource Dock.HeaderColor}"/>
+    <SolidColorBrush x:Key="DockSurfaceHeaderActiveBrush" Color="{DynamicResource Dock.ActiveHeaderColor}"/>
+    <StaticResource x:Key="DockTargetIndicatorBrush" ResourceKey="UI.HighlightOverlayBrush"/>
+    <!-- Shared vector artwork; the Dock template still sizes and hit-tests each selector. -->
+    <GeometryDrawing x:Key="DockHintPlate" Brush="{DynamicResource UI.TitleBarBrush}">
+      <GeometryDrawing.Geometry><RectangleGeometry Rect="1.5,1.5,29,29"/></GeometryDrawing.Geometry>
+      <GeometryDrawing.Pen><Pen Brush="{DynamicResource UI.EdgeBrush}" Thickness="1"/></GeometryDrawing.Pen>
+    </GeometryDrawing>
+    <GeometryDrawing x:Key="DockHintInk" Brush="{DynamicResource UI.TextBrush}">
+      <GeometryDrawing.Geometry><RectangleGeometry Rect="4,4,24,24"/></GeometryDrawing.Geometry>
+    </GeometryDrawing>
+    <DrawingImage x:Key="DockHintArrow" Viewbox="0,0,32,32">
+      <DrawingGroup>
+        <StaticResource ResourceKey="DockHintPlate"/>
+        <DrawingGroup OpacityMask="{svg:SvgResource /Icon/arrow-right.svg}">
+          <StaticResource ResourceKey="DockHintInk"/>
+        </DrawingGroup>
+      </DrawingGroup>
+    </DrawingImage>
+    <DrawingImage x:Key="DockHintFill" Viewbox="0,0,32,32">
+      <DrawingGroup>
+        <StaticResource ResourceKey="DockHintPlate"/>
+        <DrawingGroup OpacityMask="{svg:SvgResource /Icon/fit-canvas.svg}">
+          <StaticResource ResourceKey="DockHintInk"/>
+        </DrawingGroup>
+      </DrawingGroup>
+    </DrawingImage>
+    <Thickness x:Key="DockDocumentContentBorderThickness">0</Thickness>
+    <!-- Dock Fluent binds the empty strip's IsVisible directly to this key. -->
+    <x:Boolean x:Key="DockDocumentTabStripHideWhenEmpty">False</x:Boolean>
+    <x:Boolean x:Key="DockDocumentTabStripSeparatorVisible">False</x:Boolean>
+  </Styles.Resources>
+  <Style Selector=":is(DockTargetBase) /template/ Image">
+    <Setter Property="Source" Value="{StaticResource DockHintArrow}"/>
+    <Style Selector="^#PART_LeftSelector"><Setter Property="RenderTransform" Value="rotate(180deg)"/></Style>
+    <Style Selector="^#PART_TopSelector"><Setter Property="RenderTransform" Value="rotate(-90deg)"/></Style>
+    <Style Selector="^#PART_BottomSelector"><Setter Property="RenderTransform" Value="rotate(90deg)"/></Style>
+    <Style Selector="^#PART_CenterSelector"><Setter Property="Source" Value="{StaticResource DockHintFill}"/></Style>
+  </Style>
+  <Style Selector="ToolChromeControl:not(:active) /template/ Grid#PART_Grip">
+    <Setter Property="Background" Value="{DynamicResource DockSurfaceHeaderBrush}"/>
+  </Style>
+  <Style Selector="HostWindowTitleBar, HostWindowTitleBar:fullscreen">
+    <Setter Property="Background" Value="{DynamicResource UI.TitleBarBrush}"/>
+  </Style>
+  <Style Selector="ToolChromeControl /template/ TextBlock#PART_Title">
+    <Setter Property="Foreground" Value="{DynamicResource DockTabForegroundBrush}"/>
+  </Style>
+  <!-- Dock owns tab selection, dragging and the active-pane indicator. -->
+  <Style Selector="ToolTabStripItem:not(:selected), DocumentTabStripItem:not(:selected):not(:dragging)">
+    <Setter Property="Background" Value="{DynamicResource UI.InteractionBrush}"/>
+    <Style Selector="^:pointerover:not(:disabled)">
+      <Setter Property="Background" Value="{DynamicResource UI.InteractionHoverBrush}"/>
+    </Style>
+    <Style Selector="^:pressed:not(:disabled)">
+      <Setter Property="Background" Value="{DynamicResource UI.ChoicePressedBrush}"/>
+    </Style>
+  </Style>
+  <Style Selector="ToolTabStripItem:selected, DocumentTabStripItem:selected:not(:dragging)">
+    <Setter Property="Background" Value="{DynamicResource UI.ClearBrush}"/>
+    <Style Selector="^:pointerover:not(:disabled)">
+      <Setter Property="Background" Value="{DynamicResource UI.HoverBrush}"/>
+    </Style>
+    <Style Selector="^:pressed:not(:disabled)">
+      <Setter Property="Background" Value="{DynamicResource UI.PressedBrush}"/>
+    </Style>
+  </Style>
+  <Style Selector="ToolTabStripItem:disabled, DocumentTabStripItem:disabled">
+    <Setter Property="Foreground" Value="{DynamicResource UI.DisabledTextBrush}"/>
+  </Style>
+  <!-- Paint the leading tab up to the pane edge without moving its text or hit area. -->
+  <Style Selector="ToolTabStripItem:nth-child(1):selected /template/ Border">
+    <Setter Property="BackgroundSizing" Value="OuterBorderEdge"/>
+  </Style>
+  <Style Selector="ProportionalStackPanelSplitter">
+    <Setter Property="Thickness" Value="{DynamicResource DockSplitterThickness}"/>
+    <Setter Property="(ProportionalStackPanelSplitter.MinimumProportionSize)" Value="0"/>
+    <Setter Property="PreviewBackground" Value="{DynamicResource UI.PressedBrush}"/>
+  </Style>
+</Styles>

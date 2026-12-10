@@ -1,11 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Generator: Adobe Illustrator 28.1.0, SVG Export Plug-In . SVG Version: 6.00 Build 0)  -->
 <svg version="1.1" id="Layer_1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px"
-	 viewBox="0 0 24 24" style="enable-background:new 0 0 24 24;" xml:space="preserve">
+	 width="24" height="24" viewBox="0.95 0.9 22.8 22.8" xml:space="preserve">
 <style type="text/css">
-	.st0{fill:#FFFFFF;}
+	.st0{fill:currentColor;}
 </style>
-<path class="st0" d="M4,20c-0.5,0-1-0.2-1.4-0.6S2,18.5,2,18V6c0-0.5,0.2-1,0.6-1.4C3,4.2,3.5,4,4,4h6l2,2h8c0.6,0,1,0.2,1.4,0.6
-	C21.8,7,22,7.4,22,8v10c0,0.5-0.2,1-0.6,1.4S20.6,20,20,20H4z M4,18h16V8h-8.8l-2-2H4V18z M4,18V6V18z"/>
-<polygon class="st0" points="9.4,10.7 14.6,12.6 9.4,14.5 "/>
+<path class="st0" d="M5.002 19.076 C4.562 19.076 4.122 18.9 3.77 18.548 C3.418 18.196 3.242 17.756 3.242 17.316 L3.242 6.756 C3.242 6.316 3.418 5.876 3.77 5.524 C4.122 5.172 4.562 4.996 5.002 4.996 L10.282 4.996 L12.042 6.756 L19.082 6.756 C19.61 6.756 19.962 6.932 20.314 7.284 C20.666 7.636 20.842 7.988 20.842 8.516 L20.842 17.316 C20.842 17.756 20.666 18.196 20.314 18.548 C19.962 18.9 19.61 19.076 19.082 19.076 L5.002 19.076 Z M5.002 17.316 L19.082 17.316 L19.082 8.516 L11.338 8.516 L9.578 6.756 L5.002 6.756 L5.002 17.316 Z M5.002 17.316 L5.002 6.756 L5.002 17.316 Z"/>
+<polygon class="st0" points="9.754,10.892 14.33,12.564 9.754,14.236"/>
 </svg>

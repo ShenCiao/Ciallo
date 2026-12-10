@@ -1,0 +1,83 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:w="using:Ciallo.Widget" xmlns:loc="using:Ciallo.Localization" xmlns:local="using:Ciallo.GuiControl"
+             x:Class="Ciallo.GuiControl.NavigatorPanel" ClipToBounds="True" Padding="{DynamicResource NavigatorPanelPadding}">
+  <Design.Width>320</Design.Width><Design.Height>320</Design.Height>
+  <UserControl.Styles>
+    <Style Selector="WrapPanel.toolbar">
+      <Setter Property="ItemSpacing" Value="4"/><Setter Property="LineSpacing" Value="4"/>
+    </Style>
+    <Style Selector="WrapPanel.toolbar > Grid > :is(Button)">
+      <Setter Property="HorizontalAlignment" Value="Stretch"/>
+    </Style>
+  </UserControl.Styles>
+  <Grid RowDefinitions="*,Auto">
+    <local:NavigatorPreview x:Name="Preview">
+      <local:NavigatorPreview.ContextMenu>
+        <ContextMenu>
+          <MenuItem x:Name="ShowGuide" Header="{loc:Tr Show view outline}" ToggleType="CheckBox" IsChecked="True"/>
+        </ContextMenu>
+      </local:NavigatorPreview.ContextMenu>
+      <!-- Design-only paper and viewport outline; no live canvas or GPU texture. -->
+      <Viewbox IsVisible="{x:Static Design.IsDesignMode}" IsHitTestVisible="False">
+        <Border Width="192" Height="108" Background="White">
+          <Border Margin="28,18,42,12" BorderBrush="Red" BorderThickness="1"/>
+        </Border>
+      </Viewbox>
+    </local:NavigatorPreview>
+    <ScrollViewer Grid.Row="1" MaxHeight="{Binding $parent[UserControl].Bounds.Height, Converter={w:ScaleBy 0.8}}" HorizontalScrollBarVisibility="Disabled">
+      <StackPanel Grid.IsSharedSizeScope="True" Spacing="{DynamicResource UI.ItemSpacing}">
+        <!-- Share each action column across rows, but let the toolbar cells wrap in a narrow dock. -->
+        <w:AdaptivePair ColumnDefinitions="*,Auto" MinimumColumnEms="7" ColumnSpacing="{DynamicResource UI.ItemSpacing}">
+          <w:NumberSlider x:Name="Zoom" Minimum="1" InputMinimum="0.09765625" Maximum="1600" AllowAboveMaximum="True" IsExponential="True" Increment="0.1" FormatString="F0" ToolTip.Tip="{loc:Tr Zoom}" Unit="%"/>
+          <WrapPanel Classes="toolbar" VerticalAlignment="Center">
+            <Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="NavigatorAction1"/></Grid.ColumnDefinitions>
+              <Button Classes="iconOnly" x:Name="ZoomOut" ToolTip.Tip="{loc:Tr Zoom out}"><w:AppIcon Glyph="minus"/></Button>
+            </Grid>
+            <Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="NavigatorAction2"/></Grid.ColumnDefinitions>
+              <Button Classes="iconOnly" x:Name="ZoomIn" ToolTip.Tip="{loc:Tr Zoom in}"><w:AppIcon Glyph="plus"/></Button>
+            </Grid>
+            <Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="NavigatorAction3"/></Grid.ColumnDefinitions>
+              <Button Classes="iconOnly" x:Name="Actual" ToolTip.Tip="{loc:Tr Actual pixels}" AutomationProperties.Name="{loc:Tr Actual pixels}"><w:AppIcon Glyph="actual-pixels"/></Button>
+            </Grid>
+            <Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="NavigatorAction4"/></Grid.ColumnDefinitions>
+              <Button Classes="iconOnly" x:Name="Fit" ToolTip.Tip="{loc:Tr Fit canvas}"><w:AppIcon Glyph="fit-canvas"/></Button>
+            </Grid>
+            <Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="NavigatorAction5"/></Grid.ColumnDefinitions>
+              <w:ColorPickerButton Classes="iconOnly" x:Name="Paper" Deferred="True" EditAlpha="True" ToolTip.Tip="{loc:Tr Background}"/>
+            </Grid>
+          </WrapPanel>
+        </w:AdaptivePair>
+        <w:AdaptivePair ColumnDefinitions="*,Auto" MinimumColumnEms="7" ColumnSpacing="{DynamicResource UI.ItemSpacing}">
+          <w:NumberSlider x:Name="Rotation" Minimum="-180" Maximum="180" Increment="0.1" ToolTip.Tip="{loc:Tr Rotation}" Unit="°"/>
+          <WrapPanel Classes="toolbar" VerticalAlignment="Center">
+            <Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="NavigatorAction1"/></Grid.ColumnDefinitions>
+              <Button Classes="iconOnly" x:Name="RotateLeft" ToolTip.Tip="{loc:Tr Rotate left}" AutomationProperties.Name="{loc:Tr Rotate left}"><w:AppIcon Glyph="rotate-right" RenderTransform="scaleX(-1)"/></Button>
+            </Grid>
+            <Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="NavigatorAction2"/></Grid.ColumnDefinitions>
+              <Button Classes="iconOnly" x:Name="RotateRight" ToolTip.Tip="{loc:Tr Rotate right}" AutomationProperties.Name="{loc:Tr Rotate right}"><w:AppIcon Glyph="rotate-right"/></Button>
+            </Grid>
+            <Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="NavigatorAction3"/></Grid.ColumnDefinitions>
+              <Button Classes="iconOnly" x:Name="Upright" ToolTip.Tip="{loc:Tr Reset rotation}" AutomationProperties.Name="{loc:Tr Reset rotation}"><w:AppIcon Glyph="reset-rotation"/></Button>
+            </Grid>
+            <Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="NavigatorAction4"/></Grid.ColumnDefinitions>
+              <ToggleButton Classes="iconOnly" x:Name="FlipX" ToolTip.Tip="{loc:Tr Mirror horizontally}"><w:AppIcon Glyph="flip-horizontal"/></ToggleButton>
+            </Grid>
+            <Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="NavigatorAction5"/></Grid.ColumnDefinitions>
+              <ToggleButton Classes="iconOnly" x:Name="FlipY" ToolTip.Tip="{loc:Tr Mirror vertically}"><w:AppIcon Glyph="flip-vertical"/></ToggleButton>
+            </Grid>
+          </WrapPanel>
+        </w:AdaptivePair>
+      </StackPanel>
+    </ScrollViewer>
+  </Grid>
+</UserControl>

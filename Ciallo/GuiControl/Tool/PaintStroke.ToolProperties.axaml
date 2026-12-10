@@ -1,0 +1,44 @@
+<DataTemplate xmlns="https://github.com/avaloniaui" xmlns:loc="using:Ciallo.Localization"
+              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+              xmlns:t="using:Ciallo.Tool" xmlns:local="using:Ciallo.GuiControl" xmlns:w="using:Ciallo.Widget"
+              DataType="t:PaintStrokeTool">
+  <Design.PreviewWith>
+    <ContentControl HorizontalContentAlignment="Stretch" Design.Width="310">
+      <ContentControl.Content><t:PaintStrokeTool/></ContentControl.Content>
+    </ContentControl>
+  </Design.PreviewWith>
+  <StackPanel Spacing="{DynamicResource PropertyGroupSpacing}">
+    <StackPanel Classes="properties">
+      <w:PropertyRow Header="{loc:Tr Mode}">
+        <ComboBox SelectedValue="{Binding Mode.Value, Mode=TwoWay}"
+                  SelectedValueBinding="{Binding Tag, DataType={x:Type ComboBoxItem}}">
+          <ComboBoxItem Tag="{x:Static t:StrokeMode.Freehand}" Content="{loc:Tr Freehand}"/>
+          <ComboBoxItem Tag="{x:Static t:StrokeMode.Bezier}" Content="{loc:Tr Bézier}"/>
+          <ComboBoxItem Tag="{x:Static t:StrokeMode.PolyCubicBezier}" Content="{loc:Tr Poly cubic Bézier}"/>
+        </ComboBox>
+      </w:PropertyRow>
+      <w:PropertyRow IsVisible="{Binding Mode.Value, Converter={x:Static ObjectConverters.NotEqual}, ConverterParameter={x:Static t:StrokeMode.Freehand}}" Header="{loc:Tr Pressure}" Description="{loc:Tr Curve Pressure Tooltip}">
+        <w:NumberSlider Minimum="0" Maximum="1" Increment="0.01" Value="{Binding CurvePressure.Value, Mode=TwoWay}"/>
+      </w:PropertyRow>
+      <w:PropertyRow Description="{loc:Tr Start Pressure Taper Tooltip}">
+        <w:PropertyRow.Header>
+          <CheckBox x:Name="PressureTaperStartEnabled" Content="{loc:Tr TaperInRow}" IsChecked="{Binding PressureTaperStartEnabled.Value, Mode=TwoWay}"/>
+        </w:PropertyRow.Header>
+        <w:NumberSlider Minimum="0" Maximum="256" IsExponential="True" Increment="1" AllowAboveMaximum="True" ToolTip.Tip="{loc:Tr Pressure Taper Length Tooltip}" Value="{Binding PressureTaperStartLength.Value, Mode=TwoWay}"/>
+      </w:PropertyRow>
+      <w:PropertyRow Description="{loc:Tr End Pressure Taper Tooltip}">
+        <w:PropertyRow.Header>
+          <CheckBox x:Name="PressureTaperEndEnabled" Content="{loc:Tr TaperOutRow}" IsChecked="{Binding PressureTaperEndEnabled.Value, Mode=TwoWay}"/>
+        </w:PropertyRow.Header>
+        <w:NumberSlider Minimum="0" Maximum="256" IsExponential="True" Increment="1" AllowAboveMaximum="True" ToolTip.Tip="{loc:Tr Pressure Taper Length Tooltip}" Value="{Binding PressureTaperEndLength.Value, Mode=TwoWay}"/>
+      </w:PropertyRow>
+      <w:PropertyRow>
+        <w:PropertyRow.Header>
+          <CheckBox Content="{loc:Tr Snap distance}" IsChecked="{Binding SnapEnabled.Value, Mode=TwoWay}"/>
+        </w:PropertyRow.Header>
+        <w:NumberSlider Minimum="1" Maximum="128" IsExponential="True" Increment="1" AllowAboveMaximum="True" Value="{Binding SnapDistance.Value, Mode=TwoWay}"/>
+      </w:PropertyRow>
+    </StackPanel>
+    <local:DocumentBrushEditor Stroke="True"/>
+  </StackPanel>
+</DataTemplate>

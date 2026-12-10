@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using Godot;
+using System.Numerics;
 
 namespace Ciallo.Geometry;
 
@@ -55,7 +55,7 @@ public static class CubicBezierSampler
 
     private readonly record struct Cubic(Vector2 P0, Vector2 P1, Vector2 P2, Vector2 P3)
     {
-        public float ControlPolygonLength => P0.DistanceTo(P1) + P1.DistanceTo(P2) + P2.DistanceTo(P3);
+        public float ControlPolygonLength => Vector2.Distance(P0, P1) + Vector2.Distance(P1, P2) + Vector2.Distance(P2, P3);
 
         public bool WithinBounds(float maxSpacing, float deviationSquared, float tangentSlope)
         {
@@ -85,9 +85,9 @@ public static class CubicBezierSampler
 
         public (Cubic Left, Cubic Right) Split(float t = 0.5f)
         {
-            Vector2 a = P0.Lerp(P1, t), b = P1.Lerp(P2, t), c = P2.Lerp(P3, t);
-            Vector2 d = a.Lerp(b, t), e = b.Lerp(c, t);
-            Vector2 middle = d.Lerp(e, t);
+            Vector2 a = Vector2.Lerp(P0, P1, t), b = Vector2.Lerp(P1, P2, t), c = Vector2.Lerp(P2, P3, t);
+            Vector2 d = Vector2.Lerp(a, b, t), e = Vector2.Lerp(b, c, t);
+            Vector2 middle = Vector2.Lerp(d, e, t);
             return (new(P0, a, d, middle), new(middle, e, c, P3));
         }
     }
@@ -96,14 +96,14 @@ public static class CubicBezierSampler
     {
         // Zero handles do not constrain direction; the remaining derivative
         // controls supply the one-sided tangent at a stationary endpoint.
-        float forward = edge.Dot(chord);
-        return forward >= 0 && MathF.Abs(edge.Cross(chord)) <= forward * tangentSlope;
+        float forward = Vector2.Dot(edge, chord);
+        return forward >= 0 && MathF.Abs(Vector2.Cross(edge, chord)) <= forward * tangentSlope;
     }
 
     private static float DistanceSquaredToSegment(Vector2 point, Vector2 start, Vector2 chord, float chordSquared)
     {
         Vector2 offset = point - start;
-        float t = Math.Clamp(offset.Dot(chord) / chordSquared, 0, 1);
+        float t = Math.Clamp(Vector2.Dot(offset, chord) / chordSquared, 0, 1);
         return (offset - chord * t).LengthSquared();
     }
 }

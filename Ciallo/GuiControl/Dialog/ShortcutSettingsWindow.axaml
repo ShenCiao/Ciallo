@@ -1,0 +1,22 @@
+<local:EditorDialog xmlns:local="using:Ciallo.GuiControl" xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:w="using:Ciallo.Widget" xmlns:loc="using:Ciallo.Localization" x:Class="Ciallo.GuiControl.ShortcutSettingsWindow"
+                    Title="{loc:Tr Keyboard shortcuts}" Width="760" Height="600" MinWidth="320" MinHeight="380">
+  <Grid Margin="{DynamicResource DialogContentPadding}" RowDefinitions="Auto,Auto,Auto,*,Auto" RowSpacing="{DynamicResource PropertyGroupSpacing}">
+    <StackPanel Spacing="{DynamicResource UI.ItemSpacing}">
+      <w:PropertyRow Header="{loc:Tr Profile}">
+        <ComboBox x:Name="Profiles" HorizontalAlignment="Stretch" SelectionChanged="ProfileSelected"/>
+      </w:PropertyRow>
+      <WrapPanel Classes="actions">
+        <Button Content="{loc:Tr Duplicate…}" Click="Duplicate"/><Button Content="{loc:Tr Rename…}" Click="Rename"/>
+        <Button x:Name="DeleteProfile" Content="{loc:Tr Delete}" Click="Delete"/>
+      </WrapPanel>
+    </StackPanel>
+    <TextBox Grid.Row="1" x:Name="Filter" PlaceholderText="{loc:Tr Search actions or keys}" TextChanged="FilterChanged"/>
+    <TextBlock Grid.Row="2" x:Name="Guide" Text="{loc:Tr ShortcutEditingHint}" TextWrapping="Wrap"/>
+    <ScrollViewer Grid.Row="3" HorizontalScrollBarVisibility="Disabled"><StackPanel x:Name="Rows" Classes="properties"/></ScrollViewer>
+    <WrapPanel Classes="actions" Grid.Row="4">
+      <Button Content="{loc:Tr Import…}" Click="Import"/><Button Content="{loc:Tr Export…}" Click="Export"/>
+      <Button Content="{loc:Tr Reset profile…}" Click="Reset"/><Button Content="{loc:Tr Close}" Click="Done"/>
+    </WrapPanel>
+  </Grid>
+</local:EditorDialog>

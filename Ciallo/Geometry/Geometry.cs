@@ -1,4 +1,4 @@
-using Godot;
+using System.Numerics;
 
 namespace Ciallo.Geometry;
 
@@ -7,25 +7,25 @@ public static partial class Geometry
 {
     public static float DistanceToLine(this Vector2 p, Vector2 linePoint, Vector2 lineDir)
     {
-        if (lineDir.IsZeroApprox()) return p.DistanceTo(linePoint);
+        if (lineDir.IsZeroApprox()) return Vector2.Distance(p, linePoint);
 
         // The projection of vector `ap` (from linePoint to p) onto `lineDir` gives the
         // closest point on the line. The parameter 't' is the scale factor for `lineDir`.
         var ap = p - linePoint;
-        var t = ap.Dot(lineDir.Normalized());
+        var t = Vector2.Dot(ap, lineDir) / lineDir.LengthSquared();
         var closestPoint = linePoint + lineDir * t;
 
-        return p.DistanceTo(closestPoint);
+        return Vector2.Distance(p, closestPoint);
     }
 
     public static float DistanceSquaredToSegment(this Vector2 p, Vector2 a, Vector2 b)
     {
         var ab = b - a;
         float lenSq = ab.LengthSquared();
-        if (lenSq <= 1e-10f) return p.DistanceSquaredTo(a);
+        if (lenSq <= 1e-10f) return Vector2.DistanceSquared(p, a);
 
-        float t = Mathf.Clamp((p - a).Dot(ab) / lenSq, 0f, 1f);
-        return p.DistanceSquaredTo(a + ab * t);
+        float t = Math.Clamp(Vector2.Dot(p - a, ab) / lenSq, 0f, 1f);
+        return Vector2.DistanceSquared(p, a + ab * t);
     }
 
     public static float TriangleArea(Vector2 a, Vector2 b, Vector2 c)
@@ -34,7 +34,7 @@ public static partial class Geometry
         var ab = b - a;
         var ac = c - a;
         float cross = ab.X * ac.Y - ab.Y * ac.X;
-        return Mathf.Abs(cross) * 0.5f;
+        return MathF.Abs(cross) * 0.5f;
     }
 
     /// <remarks>

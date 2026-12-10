@@ -1,0 +1,29 @@
+<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:w="using:Ciallo.Widget">
+  <Style Selector="w|AppIcon" x:DataType="w:AppIcon">
+    <Setter Property="Width" Value="{DynamicResource IconSize}"/>
+    <Setter Property="Height" Value="{DynamicResource IconSize}"/>
+    <Setter Property="Stretch" Value="Uniform"/>
+    <Setter Property="IsHitTestVisible" Value="False"/>
+    <Setter Property="CurrentColor" Value="{Binding ((ISolidColorBrush)(TextElement.Foreground)).Color, RelativeSource={RelativeSource Self}}"/>
+  </Style>
+  <Style Selector="w|AppIcon.inline" x:DataType="w:AppIcon">
+    <Setter Property="Width" Value="{Binding (TextElement.FontSize), RelativeSource={RelativeSource Self}}"/>
+    <Setter Property="Height" Value="{Binding Width, RelativeSource={RelativeSource Self}}"/>
+  </Style>
+  <Design.PreviewWith>
+    <StackPanel Margin="{DynamicResource UI.Inset}" Spacing="{DynamicResource UI.ItemSpacing}" HorizontalAlignment="Left">
+      <WrapPanel ItemSpacing="4" LineSpacing="4">
+        <Button Classes="iconOnly" IsEnabled="False"><w:AppIcon Glyph="step-backward"/></Button>
+        <Button Classes="iconOnly"><w:AppIcon Glyph="play"/></Button>
+        <ToggleButton Classes="iconOnly" IsChecked="True"><w:AppIcon Glyph="repeat"/></ToggleButton>
+        <Button Classes="iconOnly"><w:AppIcon Glyph="step-forward"/></Button>
+      </WrapPanel>
+      <Button FontSize="{DynamicResource UI.TitleSize}">
+        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource UI.ItemSpacing}">
+          <w:AppIcon Classes="inline" Glyph="play"/>
+          <TextBlock Text="Play" VerticalAlignment="Center"/>
+        </StackPanel>
+      </Button>
+    </StackPanel>
+  </Design.PreviewWith>
+</Styles>

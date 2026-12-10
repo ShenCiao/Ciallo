@@ -3,52 +3,31 @@ using R3;
 
 namespace Ciallo.Data;
 
-/// <summary>
-/// Event raised when a tree mutation happens. Imitate web browser Dom tree's mutation event.
-/// </summary>
-/// <remarks>
-/// Not implemented reparent in EntityNodeTree, not sure if needed but leave space for it.
-/// </remarks>
-public readonly record struct TreeMutationEvent(
-    TreeMutationKind Kind,
-    Entity Target,
-    Entity OldParent,
-    int OldIndex,
-    Entity NewParent,
-    int NewIndex
-);
+public enum TreeMutationKind { Add, Remove, Move }
 
-public enum TreeMutationKind
-{
-    Add,
-    Remove,
-    Move,
-}
-
+public readonly record struct TreeMutationEvent(TreeMutationKind Kind, Entity Target,
+    Entity OldParent, int OldIndex, Entity NewParent, int NewIndex);
 public readonly record struct NodeInsertedEvent(int Index, Entity Parent);
 public readonly record struct NodeRemovedEvent(int Index, Entity Parent);
 public readonly record struct NodeMovedOrReparentedEvent(int OldIndex, Entity OldParent, int NewIndex, Entity NewParent);
 
-public record MoveOrReparentAsExitEnter
+public sealed class MoveOrReparentAsExitEnter
 {
-    public MoveOrReparentAsExitEnter(
-        Observable<NodeInsertedEvent> treeEntered,
-        Observable<NodeRemovedEvent> treeExited,
-        Observable<NodeMovedOrReparentedEvent> movedOrReparented)
+    private readonly Subject<NodeRemovedEvent> _removed = new();
+    private readonly Subject<NodeInsertedEvent> _added = new();
+    internal MoveOrReparentAsExitEnter() { }
+    public Observable<NodeRemovedEvent> Removed => _removed;
+    public Observable<NodeInsertedEvent> Added => _added;
+
+    internal void Publish(TreeMutationEvent change)
     {
-        // Use dedicated subjects so that Removed always fires before Added
-        // regardless of subscriber registration order.
-        var movedRemoved = new Subject<NodeRemovedEvent>();
-        var movedAdded = new Subject<NodeInsertedEvent>();
-        movedOrReparented.Subscribe(et =>
-        {
-            movedRemoved.OnNext(new NodeRemovedEvent(et.OldIndex, et.OldParent));
-            movedAdded.OnNext(new NodeInsertedEvent(et.NewIndex, et.NewParent));
-        });
-        Removed = treeExited.Merge(movedRemoved).Share();
-        Added = treeEntered.Merge(movedAdded).Share();
+        if (change.Kind != TreeMutationKind.Add) _removed.OnNext(new(change.OldIndex, change.OldParent));
+        if (change.Kind != TreeMutationKind.Remove) _added.OnNext(new(change.NewIndex, change.NewParent));
     }
 
-    public readonly Observable<NodeInsertedEvent> Added;
-    public readonly Observable<NodeRemovedEvent> Removed;
+    internal void Dispose()
+    {
+        _removed.Dispose();
+        _added.Dispose();
+    }
 }

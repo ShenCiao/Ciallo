@@ -198,5 +198,3 @@ sealed class SortedDictCountChanged<TKey, TValue>(ObservableSortedDictionary<TKe
         }
     }
 }
-
-

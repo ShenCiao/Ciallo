@@ -1,70 +1,86 @@
+# Ciallo
+
+The desktop application and its solution live in `Ciallo/`. Project guides are in `docs/`.
+
 ## Trust Principles
 
-- Follow the "Let It Crash" philosophy. Trust internal application state and upstream context. Especially the frent EC data. You must assume everything there is correct with zero defensive.
-- Only null checks and try-catch blocks to unpredictable external boundaries such as user input, disk IO, and network requests.
+- Follow the "Let It Crash" philosophy. Do not write defensive code even if your code is crashing the program. For example, if you implement a feature and find bugs or gaps on achitecture apis. Leave the bugs/gaps and crashable program, then report to user. Do not defensively bypass the bugs/gaps in your own code.
+- Trust internal application state and upstream context. Especially the frent EC data. You must assume everything there is correct with zero defensive coding.
+- Every null check and try-catch must imply predicatable business behaviors. For example, `if(anUnNullableEntityOnBusiness.IsNull) throw;` This is defensive and must be avoided. Only unpredictable external boundaries such as user input, disk IO, and network requests allow business-meaningless null check or try catch.
 - Encourage removing lagacy code aggressively.
+
+## When explain anything to users. Use easy language. Do not assume users have read the code you wrote. 
 
 ## Technical Judgment
 
-- Do not agree merely to be polite. Flag flawed logic, code, security, or architecture directly as user propose. Then reject and stop requested work.
+- Do not agree merely to be polite. Do not agree merely since user said that. Think more, especially about the common sense of paint software and better code architecture quality. Disagree more and be a professional engineer.
+- Flag flawed logic, code, security, or architecture directly as user propose. Then reject and stop the requested work and disccuss with user.
 - When evaluating a proposal, compare it with the current approach and explain which is better and why.
+- Treat a design question as open, even when the user suggests an answer. Identify the product requirement and check how the current code meets it. Evaluate the proposed mechanism on its merits.
+- Give a recommendation and the decisive tradeoff. Name the strongest objection to your choice and the condition that would make another choice better. When a premise is wrong, show where the operation breaks and discuss a correction before implementing it.
+- When challenged, revisit the evidence. If you change your recommendation, identify the new fact, corrected assumption, or overlooked case that changed it. If the original reasoning still holds, explain why and stand by it.
+
+### First revision
+
+
+- Compare the strongest plausible approaches, including the current one, against the same concrete operation. Trace it from the caller to the visible result. For example, follow a stroke from preview through commit and undo. Identify who owns the state, who may change it, and how consumers learn of the change. If two designs differ only in where a private cache lives, say so.
+- When the user names one case, consider what other existing cases share the underlying requirement. Discuss that scope up front. When implementing, address those cases together without waiting for the user to name each one. A difference in behavior or cost can justify different designs; superficial similarity alone does not justify a shared abstraction.
+
 
 ## Responsive UI layout
 
+- Do not write code if it has better architecture to write it into axaml .
+- Let axaml files previewable.
+
 - Let layout containers position controls and measure their content. Do not position ordinary interface elements with screen coordinates, per-label offsets or transforms. Do not assign absolute widths or heights to ordinary controls or rows, directly or through a style constant.
 - Let text, the theme and available space determine size. Use shared columns or rows for alignment, and let the parent own spacing between siblings. Use shared theme metrics for typography, padding, gaps and minimum interaction targets. Keep a graphic's painted size separate from its hit area.
+- Interface text inherits the theme font selected for the UI language. Custom-drawn labels must measure, draw and hit-test with the same typeface. Display language names in their own script; do not impose one language's glyph forms or font size on the others.
 - Design for translated labels, different font metrics, UI scaling and narrow panels. Wrap, reflow or scroll instead of clipping content or adjusting one translation by a few pixels. Collapsing a section must release its space; an action in its header must not narrow its body.
-- Coordinates belong inside intrinsically spatial content (such as a canvas, gradient or icon), relative to its allocated bounds, not in the layout of neighbouring controls. Anchor popups to their owners and constrain them to the available work area.
-- Verify both normal and constrained sizes, including expanded states. Check the relationships users see and interact with (aligned edges, readable input, reachable actions), not a particular pixel count.
+- Use local coordinates when the position itself represents data or geometry (such as a timeline playhead or a gradient stop). Derive them from the value and the surface's allocated bounds. Use layout alignment when the requirement is only an edge or corner. Anchor popups to their owners and constrain them to the available work area.
+- Verify both normal and constrained sizes in the actual dock or dialog. Check the relationships users see and interact with (aligned edges, readable input, reachable actions), not a particular pixel count.
 
-## Documentation
+## Project conventions
+
+- Before adding or migrating a canvas tool, read [Tool refresh and shortcuts](docs/tools.md#refresh-and-shortcuts). Its state graph is the contract for preview invalidation and discoverable actions.
+
+- Do not make project compatibility for Godot. Instead, create compatibility code for Ciallo v0.0.4 project.
+- Do not consider compatibility other than DuckDb database file, for example do not code for the AppPreference compatibility.
+- Keep the `Ciallo` assembly and namespaces and reuse the original relative
+  paths (`GuiControl`, `Rendering`, and `Data`, `Command`,
+  `Tool`, `Geometry`, `Widget`, `GuiBinding`, `Misc`, `Diagnostics`). Ask the
+  user before choosing a materially different organization.
+- Nullable reference types and compiled Avalonia bindings are enabled.
+- During GUI migration, preserve interaction behavior and avoid obvious visual
+  defects. Use the Avalonia theme by default; do not reproduce Godot styling
+  unless explicitly requested.
+- Do not add dedicated screen-reader support or other visual-accessibility
+  adaptations unless explicitly requested. Keep standard framework behavior
+  and UI automation support needed by development tools.
+- Use Zafiro for this application's live UI inspection. It is enabled only
+  in Debug. Include `--no-activate` in `launch_app.appArgs` unless testing
+  foreground activation or the user asks to bring the window forward.
+- Do not consider compatibility for old files in the Godot project unless user explicitly request it.
+- Do not copy Godot dependencies into this project. Frent remains the chosen
+  document model when product behavior is migrated.
+- If you need to test performance where accurate absolute GPU time is important. Close all Ciallo instances before test. Directly close if no project loaded or no changes in project. If not, ask user should save or discard modification.
+
+## Documentation and tests
 
 - Only write current-state guidance covering supported behavior, required configuration, constraints, and operational workflows. Do not cover rejected alternatives or abandoned designs.
 - Keep one authoritative document for each topic. Do not write implementation history, rejected alternatives, and abandoned designs unless explicitly requested.
 - Do not record common sense in paint software unless we are violating it.
 - Do not record things that can be easily infered from code.
 
-## Tests
-
-- Permanent tests are those not ignored by git and will be committed.
-- Reserve permanent tests only for complex, error-prone edge cases. Do not write permanent tests for trivial common cases.
-- Do not add permanent tests for common entry points already covered by downstream calls or other suites.
-- Do not write permanent tests for the correctness Godot APIs or their simple wrappers -- they have been tested.
-- Encourage aggressively remove unnecessary tests.
-
-
-## Project Facts
-
-- Ciallo targets Godot with C# and Forward Plus.
-- The main project uses explicit `Godot.NET.Sdk` imports; `Ciallo/global.json` pins the published version. Run `./engine.sh sync` to prepare the selected engine. `./engine.sh local on [editor]` and `local off` control direct local SDK imports without modifying tracked files. See `docs/engine-setup.md`.
-- Product logic is C#. Repository GDScript belongs to addons; project-owned rendering code includes `.gdshader` files.
-- Fennara support scripts and autoloads are addon infrastructure, not unused product code.
-- For Godot translation resources, automatic UI translation, and explicit translation behavior, follow [docs/godot-localization.md](docs/godot-localization.md).
-
-## Godot And Fennara
-
-- Fennara is managed by `./engine.sh fennara sync` and `./engine.sh fennara update [version]`, using `tools/engine/dependencies.lock`. Do not use official installers, `fennara install/update`, or the editor's setup/update buttons. See [docs/engine-setup.md](docs/engine-setup.md#fennara).
-- Implement product behavior in C#; do not introduce GDScript for application logic.
-- When Fennara needs a live editor and none is connected, the project editor may be launched as needed. Resolve it from an explicit `GODOT_BIN` or from `RunSettings/RunConfiguration/EnvironmentVariables/GODOT_BIN` in `Ciallo/.runsettings.local`.
-- The Ciallo editor plugin generates and refreshes this ignored local file after the project opens. If neither source exists, the project must first be opened once with a supported editor.
-- Edit `.tscn`, `.tres`, and `.res` through Fennara's Godot object-model tools, not as serialized text.
-- Use `project_settings` for saved Godot configuration, and scene-tree/node-property tools for authored nodes, attached scripts, instanced scenes, resources, and C# exports.
-- Attached script paths from scene inspection can connect Godot configuration to the corresponding GitNexus C# symbols and flows.
-- Managed runtime sessions and runtime scripts are useful when a claim depends on live state, user input, or workflow reachability. Scene screenshots and runtime captures provide visual evidence when needed.
-- `validate_scene`, script diagnostics, and asset-import inspection provide focused checks after related changes; choose the check that matches the affected surface.
-
-## Fennara Timeout Recovery
-
-Fennara records calls under `user://.fennara/tool_logs/<session_id>/`:
-
-- `calls.jsonl` records `received`, `started`, `completed`, and `failed`; final events include result and artifact paths.
-- Simple results use `results/tool_<n>_<tool_name>.json`; artifact-producing results use `results/tool_<n>_<tool_name>/result.json` with related artifacts beside it.
-- After a timeout, inspect these records to determine whether the call completed before retrying.
+- Tests may be written freely during development, but not final delivery.
+- Retain permanent tests only when they effectively prevent errors with
+  meaningful impact on the product. Protect important behavior rather than
+  incidental implementation details.
+- Remove unnecessary tests.
 
 ## QMD Documentation Search
 
 - When the local `Ciallo` collection is available, use QMD to discover relevant Markdown and retrieve complete documents. Search snippets are leads, not sufficient context for documentation claims.
-- For user-facing documentation, QMD is suited to prior documentation, GitNexus to C# structure and execution flows, and Fennara to Godot configuration and observed behavior.
+- For user-facing documentation, QMD is suited to prior documentation, GitNexus to C# structure and execution flows.
 
 <!-- gitnexus:start -->
 # GitNexus — Code Intelligence

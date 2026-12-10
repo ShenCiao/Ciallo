@@ -1,0 +1,51 @@
+<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:w="using:Ciallo.Widget">
+  <Styles.Resources>
+    <ControlTheme x:Key="{x:Type w:PropertyRow}" TargetType="w:PropertyRow">
+      <Setter Property="MinHeight" Value="{DynamicResource TextControlThemeMinHeight}"/>
+      <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+      <Setter Property="Template">
+        <ControlTemplate>
+          <w:AdaptivePair ColumnDefinitions="2*,3.5*" MinimumColumnEms="6" ColumnSpacing="{DynamicResource PropertyRowSpacing}" RowSpacing="{DynamicResource UI.ItemSpacing}">
+            <ContentPresenter x:Name="PART_HeaderPresenter" Content="{TemplateBinding Header}" ContentTemplate="{TemplateBinding HeaderTemplate}"
+                              Background="Transparent" ToolTip.Tip="{TemplateBinding Description}" TextWrapping="Wrap"
+                              VerticalContentAlignment="Center"/>
+            <ContentPresenter x:Name="PART_ContentPresenter" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                              HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalContentAlignment="Center"/>
+          </w:AdaptivePair>
+        </ControlTemplate>
+      </Setter>
+      <Style Selector="^ /template/ ContentPresenter#PART_HeaderPresenter">
+        <Setter Property="HorizontalContentAlignment" Value="Right"/>
+        <Setter Property="TextAlignment" Value="Right"/>
+      </Style>
+      <Style Selector="^:off /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="IsVisible" Value="False"/>
+      </Style>
+    </ControlTheme>
+  </Styles.Resources>
+
+  <Style Selector=":is(StackPanel).properties"><Setter Property="Spacing" Value="{DynamicResource PropertyRowSpacing}"/></Style>
+  <Style Selector="w|PropertyRow > CheckBox">
+    <Setter Property="MinWidth" Value="0"/>
+  </Style>
+  <Style Selector="w|PropertyRow > CheckBox /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="TextWrapping" Value="Wrap"/>
+  </Style>
+  <Style Selector="w|PropertyRow > ComboBox"><Setter Property="HorizontalAlignment" Value="Stretch"/></Style>
+
+  <Design.PreviewWith>
+    <StackPanel Width="400" Margin="16" Classes="properties">
+      <w:PropertyRow Header="Opacity" Description="Opacity of this brush."><w:NumberSlider Value="75"/></w:PropertyRow>
+      <StackPanel Classes="properties">
+        <w:PropertyRow Header="Pressure"><w:NumberSlider Value="50"/></w:PropertyRow>
+        <w:PropertyRow Header="Pressure response"><w:NumberSlider Value="40"/></w:PropertyRow>
+        <w:PropertyRow>
+          <w:PropertyRow.Header><CheckBox Content="Taper in" IsChecked="True"/></w:PropertyRow.Header>
+          <w:NumberSlider Value="24"/>
+        </w:PropertyRow>
+        <w:PropertyRow Width="180" HorizontalAlignment="Left" Header="Narrow sidebar"><w:NumberSlider Value="25"/></w:PropertyRow>
+      </StackPanel>
+    </StackPanel>
+  </Design.PreviewWith>
+</Styles>

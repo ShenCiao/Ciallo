@@ -1,0 +1,77 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:Ciallo.GuiControl"
+        xmlns:loc="using:Ciallo.Localization"
+        Icon="avares://Ciallo/Icon/ciallo.ico"
+        x:Class="Ciallo.GuiControl.MainWindow"
+        x:Name="CialloWindow"
+        Width="1280" Height="820" MinWidth="840" MinHeight="560"
+        WindowStartupLocation="CenterScreen">
+  <Window.Resources>
+    <NativeMenuItem x:Key="Global.File.NewDocument"/>
+    <NativeMenuItem x:Key="Global.File.OpenDocument"/>
+    <NativeMenuItem x:Key="Global.File.Save"/>
+    <NativeMenuItem x:Key="Global.File.SaveAs"/>
+    <NativeMenuItem x:Key="Global.Edit.Undo"/>
+    <NativeMenuItem x:Key="Global.Edit.Redo"/>
+    <NativeMenu x:Key="PanelsMenu">
+      <NativeMenuItemSeparator/>
+      <NativeMenuItem Header="{loc:Tr Reset layout}" Click="ResetPanelLayout"/>
+    </NativeMenu>
+  </Window.Resources>
+  <NativeMenu.Menu>
+    <NativeMenu>
+      <NativeMenuItem Header="{loc:Tr File}">
+        <NativeMenu>
+          <StaticResource ResourceKey="Global.File.NewDocument"/>
+          <StaticResource ResourceKey="Global.File.OpenDocument"/>
+          <NativeMenuItem Header="{loc:Tr Close document}" IsEnabled="{Binding #CialloWindow.CanEditDocument.Value}" Click="CloseDocument"/>
+          <NativeMenuItemSeparator/>
+          <StaticResource ResourceKey="Global.File.Save"/>
+          <StaticResource ResourceKey="Global.File.SaveAs"/>
+          <NativeMenuItemSeparator/>
+          <NativeMenuItem Header="{loc:Tr Export as image…}" IsEnabled="{Binding #CialloWindow.CanEditDocument.Value}" Click="ExportImage"/>
+          <NativeMenuItem Header="{loc:Tr Export frame sequence…}" IsEnabled="{Binding #CialloWindow.CanEditDocument.Value}" Click="ExportSequence"/>
+          <NativeMenuItem Header="{loc:Tr Export current frame for web…}" IsEnabled="{Binding #CialloWindow.CanEditDocument.Value}" Click="ExportWeb"/>
+        </NativeMenu>
+      </NativeMenuItem>
+      <NativeMenuItem Header="{loc:Tr Edit}">
+        <NativeMenu>
+          <StaticResource ResourceKey="Global.Edit.Undo"/>
+          <StaticResource ResourceKey="Global.Edit.Redo"/>
+          <NativeMenuItemSeparator/>
+          <NativeMenuItem Header="{loc:Tr Resize document}" IsEnabled="{Binding #CialloWindow.CanEditDocument.Value}"
+                          CommandParameter="{x:Static local:ToolButton.ResizeDocument}" Click="ActivateTool"/>
+        </NativeMenu>
+      </NativeMenuItem>
+      <NativeMenuItem Header="{loc:Tr Window}" Menu="{StaticResource PanelsMenu}"/>
+      <NativeMenuItem Header="{loc:Tr Settings}">
+        <NativeMenu>
+          <NativeMenuItem Header="{loc:Tr Brush library…}" Click="OpenBrushLibrary"/>
+          <NativeMenuItem Header="{loc:Tr Global pen pressure…}" Click="OpenPenPressure"/>
+          <NativeMenuItem Header="{loc:Tr Keyboard shortcuts…}" Click="OpenShortcutSettings"/>
+        </NativeMenu>
+      </NativeMenuItem>
+      <NativeMenuItem Header="{loc:Tr Help}">
+        <NativeMenu>
+          <NativeMenuItem Header="{loc:Tr User manual}" Click="OpenManual"/>
+          <NativeMenuItem Header="{loc:Tr About Ciallo}" Click="ShowAbout"/>
+          <NativeMenuItemSeparator/>
+          <NativeMenuItem Header="{loc:Tr Copy bug report}" Click="CopyBugReport"/>
+          <NativeMenuItem Header="{loc:Tr Open log folder}" Click="OpenLogFolder"/>
+          <NativeMenuItem Header="{loc:Tr Trace rendering for 60 seconds}" Click="TraceRendering"/>
+          <NativeMenuItem Header="{loc:Tr Report bug}" Click="ReportBug"/>
+        </NativeMenu>
+      </NativeMenuItem>
+    </NativeMenu>
+  </NativeMenu.Menu>
+  <LayoutTransformControl x:Name="UIScaleRoot" LayoutTransform="{StaticResource WindowContentTransform}">
+    <DockPanel>
+      <NativeMenuBar x:Name="EditorMenuBar" DockPanel.Dock="Top" Background="{DynamicResource UI.InteractionColor}"/>
+      
+      <Decorator x:Name="DockSlot" Padding="{DynamicResource MainWindowWorkspacePadding}">
+        <local:DefaultDockLayout/>
+      </Decorator>
+    </DockPanel>
+  </LayoutTransformControl>
+</Window>

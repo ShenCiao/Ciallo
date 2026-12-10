@@ -1,208 +1,87 @@
 using System.Collections.Immutable;
-using System.Linq;
 using System.Runtime.Serialization;
+using Avalonia.Input;
+using System.Numerics;
 using Ciallo.Data;
-using Ciallo.Widget;
+using Ciallo.Geometry;
+using Ciallo.Rendering;
 using Frent;
-using Godot;
-using ObservableCollections;
 using R3;
-using Stateless;
 
 namespace Ciallo.Tool;
 
-using StateMachine = StateMachine<InteractionState, Trigger>;
-
 [DataContract, RegisterState]
-[RequestedByToolButton(ToolButton.Type.Liquify)]
-public class LiquifyTool : InteractionScope, IPropertyProvider, ILayerDependent
+internal sealed partial class LiquifyTool : InteractionScope, ILayerDependent
 {
-    [DataMember]
-    public readonly ReactiveProperty<LiquifyMode> Mode = new(LiquifyMode.Push);
-    [DataMember]
-    public readonly ReactiveProperty<float> Radius = new(64f);
-    [DataMember]
-    public readonly ReactiveProperty<float> Strength = new(0.5f);
-    [DataMember]
-    public readonly ReactiveProperty<float> RadialStrength = new(0.5f);
-    [DataMember]
-    public readonly ReactiveProperty<float> ThicknessStrength = new(0.5f);
-    [DataMember]
-    public readonly ReactiveProperty<float> PressureStrength = new(0.5f);
-    [DataMember]
-    public readonly ReactiveProperty<bool> ShowSelectionWireframe = new(true);
+    [DataMember] public BindableReactiveProperty<LiquifyMode> Mode { get; } = new(LiquifyMode.Push);
+    [DataMember] public BindableReactiveProperty<float> Radius { get; } = new(64);
+    // Knots on the smoothstep profile, more closely spaced at its flattened ends.
+    private static readonly ImmutableArray<Vector2> DefaultFalloff = [.. new[] { 0f, .125f, .5f, .875f, 1f }
+        .Select(t => new Vector2(t, 1 - t * t * (3 - 2 * t)))];
+    [DataMember] public BindableReactiveProperty<ImmutableArray<Vector2>> FalloffCurve { get; } = new(DefaultFalloff);
+    private NaturalCubicSpline _falloff = new(DefaultFalloff);
+    internal NaturalCubicSpline Falloff => _falloff.Nodes == FalloffCurve.Value ? _falloff : _falloff = new(FalloffCurve.Value);
+    [DataMember] public BindableReactiveProperty<float> Strength { get; } = new(.5f);
+    [DataMember] public BindableReactiveProperty<float> RadialStrength { get; } = new(.5f);
+    [DataMember] public BindableReactiveProperty<float> ThicknessStrength { get; } = new(.5f);
+    [DataMember] public BindableReactiveProperty<float> PressureStrength { get; } = new(.5f);
+    [DataMember] public BindableReactiveProperty<bool> ShowSelectionWireframe { get; } = new(true);
+    [DataMember] public BindableReactiveProperty<bool> SyncPressureToThickness { get; } = new(true);
 
-    [DataMember]
-    public readonly ReactiveProperty<bool> SyncPressureToThickness = new(true);
+    [Substate] internal LiquifyHover Hover = null!;
+    [Substate] internal LiquifyDrag Drag = null!;
+    internal SelectionManager Selection => Document.Get<SelectionManager>();
+    public override StandardCursorType PointerShape => StandardCursorType.Cross;
 
-    internal ReactiveProperty<float> StrengthFor(LiquifyMode mode) => mode switch
+    public override void ConfigureStateMachine(InteractionMachine sm)
     {
-        LiquifyMode.Radial => RadialStrength,
-        LiquifyMode.Thickness => ThicknessStrength,
-        LiquifyMode.Pressure => PressureStrength,
-        _ => Strength,
-    };
-
-    // Retired one-direction modes become the signed mode in their direction.
-    [OnDeserialized]
-    private void RestoreRetiredModes(StreamingContext context)
-    {
-        switch ((int)Mode.Value)
-        {
-            case 2:
-                Mode.Value = LiquifyMode.Radial;
-                RadialStrength.Value = -Strength.Value;
-                break;
-            case 4:
-                Mode.Value = LiquifyMode.Thickness;
-                ThicknessStrength.Value = -Strength.Value;
-                break;
-        }
-    }
-
-    [Substate]
-    internal LiquifyHover Hover;
-
-    [Substate]
-    internal LiquifyInteractor Left;
-
-    public override void ConfigureStateMachine(StateMachine sm)
-    {
-        sm.Configure(this)
-            .InitialTransition(Hover);
+        sm.Configure(this).InitialTransition(Hover);
         sm.Configure(Hover)
-            .Permit(Trigger.Press(MouseButton.Left), Left)
-            .PermitReentry(Trigger.Refresh);
-        sm.Configure(Left)
-            .Permit(Trigger.Release(MouseButton.Left), Hover)
+            .PermitReentry(Trigger.VersionChanged)
+            .PermitReentry(() => Radius)
+            .PermitReentry(() => Mode)
+            .PermitReentry(() => ShowSelectionWireframe)
+            .PermitReentry(() => Selection.SelectedShapes)
+            .PermitReentry(() => Selection.CurrentFrame)
+            .Permit(Trigger.Press(MouseButton.Left), Drag);
+        sm.Configure(Drag)
+            .PermitEnd(Trigger.Release(MouseButton.Left), Hover)
             .PermitStandardExits(Hover);
     }
 
+    internal float StrengthFor(LiquifyMode mode) => mode switch
+    {
+        LiquifyMode.Push => Strength.Value,
+        LiquifyMode.Radial => RadialStrength.Value,
+        LiquifyMode.Thickness => ThicknessStrength.Value,
+        LiquifyMode.Pressure => PressureStrength.Value,
+        _ => throw new ArgumentOutOfRangeException(nameof(mode)),
+    };
+
+    internal IEnumerable<Entity> Targets()
+    {
+        var selected = Selection.SelectedShapes.Value;
+        var frame = Selection.CurrentFrame.Value;
+        var candidates = selected.IsEmpty
+            ? SelectedLayers.Where(l => l.IsExposedAt(frame)).SelectMany(l => l.Node().Children)
+            : selected.Where(e => e.ParentLayer().IsExposedAt(frame));
+        bool strokesOnly = Mode.Value is LiquifyMode.Thickness or LiquifyMode.Pressure;
+        return candidates.Where(e => (!strokesOnly || e.Has<StrokeSetting>()) && e.Get<SampledPolyline>().Count != 0);
+    }
+
+    internal void ShowMarkerOverlay(Entity target, CompositeDisposable lifetime)
+    {
+        if (target.Has<VectorFillMarkerSetting>()) Scene.Add(target.Get<VectorFillMarkerView>()).AddTo(lifetime);
+    }
+
+    internal override bool IsValid =>
+        Enum.IsDefined(Mode.Value) && NaturalCubicSpline.IsValidMapping(FalloffCurve.Value) &&
+        float.IsFinite(Radius.Value) && Radius.Value is >= 1 &&
+        float.IsFinite(Strength.Value) && Strength.Value is > 0 &&
+        float.IsFinite(RadialStrength.Value) && RadialStrength.Value is >= -1 and <= 1 &&
+        float.IsFinite(ThicknessStrength.Value) && ThicknessStrength.Value is >= -1 and <= 1 &&
+        float.IsFinite(PressureStrength.Value) && PressureStrength.Value is >= -1 and <= 1;
+
     public static bool CanHandleLayers(ImmutableArray<Entity> layers) =>
-        layers.All(layer => layer.Has<ShapeLayerSetting>());
-
-    public void DrawPropertyBeforeSubstates(PropertyContainer container)
-    {
-        container.AddProperty("Mode",
-            new OptionButton()
-            {
-                CustomMinimumSize = new(128, 32),
-                FitToLongestItem = false,
-            }.BindEnum(Mode, mode => mode switch
-            {
-                LiquifyMode.Radial => "Pinch / Expand",
-                LiquifyMode.Thickness => "Thickness adjustment",
-                LiquifyMode.Pressure => "Pressure adjustment",
-                _ => mode.ToString(),
-            }));
-
-        container.AddProperty("Radius",
-            new SpinSlider
-            {
-                MinValue = 1f,
-                MaxValue = 512f,
-                Step = 1f,
-                ExpEdit = true,
-            }.BindNumber(Radius));
-
-        container.AddProperty("Strength",
-            new SpinSlider
-            {
-                MinValue = 0.01f,
-                MaxValue = 1f,
-                Step = 0.01f,
-                AllowGreater = true,
-            }.BindNumber(Strength))
-            .VisibleIf(Mode, LiquifyMode.Push);
-
-        DrawAdjustment(container, LiquifyMode.Radial, "Pinch (−)", "Expand (+)");
-        DrawAdjustment(container, LiquifyMode.Thickness, "Thin (−)", "Thicken (+)");
-        DrawAdjustment(container, LiquifyMode.Pressure, "Decrease pressure (−)", "Increase pressure (+)");
-
-        var pressureBox = container.CreateBox().AddToChildOf(container);
-        pressureBox.VisibleIf(Mode, LiquifyMode.Pressure);
-        new CheckBox
-        {
-            Text = "Adjust thickness too",
-            TooltipText = "[Pressure Thickness Coupling Hint]",
-        }.BindBool(SyncPressureToThickness).AddToChildOf(pressureBox);
-
-        container.AddChild(new Label
-        {
-            Text = "[Pressure Adjustment Hint]",
-            AutowrapMode = TextServer.AutowrapMode.WordSmart,
-        }.VisibleIf(Mode, LiquifyMode.Pressure));
-
-        DrawSelectionTarget(container);
-    }
-
-    // Names what the next stroke affects, because the whole-layer default has no canvas outline.
-    private void DrawSelectionTarget(PropertyContainer container)
-    {
-        var selectedShapes = Document.Get<SelectionManager>().SelectedShapes;
-        var box = container.CreateBox().AddToChildOf(container);
-        box.Name = "LiquifySelectionTarget";
-
-        // Composed with a count, so it is translated here and rebuilt when the language changes.
-        var target = new Label
-        {
-            AutoTranslateMode = Node.AutoTranslateModeEnum.Disabled,
-            AutowrapMode = TextServer.AutowrapMode.WordSmart,
-        }.AddToChildOf(box);
-
-        var deselect = container.CreateButton("Deselect").AddToChildOf(box);
-        deselect.Pressed += selectedShapes.Clear;
-
-        container.CreatePropertyBox("Show selection wireframe",
-            new CheckButton
-            {
-                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-                CustomMinimumSize = new(128, 0),
-            }.BindBool(ShowSelectionWireframe)).AddToChildOf(box);
-
-        void Refresh()
-        {
-            int count = selectedShapes.Count(LiquifyTargetScope.CanLiquify);
-            target.Text = selectedShapes.Count > 0
-                ? string.Format("Target: {0} selected shapes".Tr(), count)
-                : "Target: all shapes in selected layers".Tr();
-            deselect.Disabled = selectedShapes.Count == 0;
-        }
-
-        Refresh();
-        selectedShapes.ObserveChanged().Subscribe(_ => Refresh()).AddTo(target);
-        // Deferred so TranslationServer has switched locale before the text is rebuilt.
-        var deferredRefresh = Callable.From(Refresh);
-        AppPreference.Language.Skip(1).Subscribe(_ => deferredRefresh.CallDeferred()).AddTo(target);
-    }
-
-    private void DrawAdjustment(PropertyContainer container, LiquifyMode mode, string negative, string positive)
-    {
-        var strength = StrengthFor(mode);
-        var box = new VBoxContainer();
-        var slider = new SpinSlider
-        {
-            Name = $"Liquify{mode}Strength",
-            MinValue = -1f,
-            MaxValue = 1f,
-            Step = 0.01f,
-            TooltipText = "[Adjustment Strength Tooltip]",
-        }.BindNumber(strength);
-        slider.Ready += () =>
-        {
-            slider.Slider.TickCount = 3;
-            slider.Slider.TicksOnBorders = true;
-        };
-        box.AddChild(slider);
-
-        var directions = new HBoxContainer();
-        directions.AddChild(new Label { Text = negative, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
-        directions.AddChild(new Label { Text = positive });
-        box.AddChild(directions);
-
-        var reverse = container.CreateButton("Reverse direction");
-        reverse.Pressed += () => strength.Value = -strength.Value;
-        box.AddChild(reverse);
-        container.AddProperty("Adjustment strength", box).VisibleIf(Mode, mode);
-    }
+        layers.All(l => l.Has<ShapeLayerSetting>() || l.Has<VectorFillLayerSetting>());
 }

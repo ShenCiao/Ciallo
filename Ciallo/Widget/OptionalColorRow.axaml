@@ -1,0 +1,8 @@
+<w:PropertyRow xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+               xmlns:w="using:Ciallo.Widget" x:Class="Ciallo.Widget.OptionalColorRow" x:Name="Row" HorizontalContentAlignment="Left">
+  <Design.DesignStyle><Style Selector="w|PropertyRow#Row"><Setter Property="(w:OptionalColorRow.Label)" Value="Mark color"/></Style></Design.DesignStyle>
+  <w:PropertyRow.Header>
+    <CheckBox x:Name="Gate" Content="{Binding Label, ElementName=Row}"/>
+  </w:PropertyRow.Header>
+  <w:ColorPickerButton x:Name="Picker"/>
+</w:PropertyRow>

@@ -1,0 +1,30 @@
+<DataTemplate xmlns="https://github.com/avaloniaui" xmlns:loc="using:Ciallo.Localization"
+              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+              xmlns:t="using:Ciallo.Tool" xmlns:local="using:Ciallo.GuiControl" xmlns:w="using:Ciallo.Widget"
+              DataType="t:VectorFillTool">
+  <Design.PreviewWith>
+    <ContentControl HorizontalContentAlignment="Stretch" Design.Width="310">
+      <ContentControl.Content><t:VectorFillTool/></ContentControl.Content>
+    </ContentControl>
+  </Design.PreviewWith>
+  <StackPanel Spacing="{DynamicResource PropertyGroupSpacing}">
+    <StackPanel Classes="properties">
+      <TextBlock Opacity="0.8" Text="{loc:Tr CanvasEditingNotImplemented}"/>
+      <w:OptionalColorRow Label="{loc:Tr Bounded area color}"
+                          Value="{Binding LayerBoundedAreaColor.Value, Mode=TwoWay, Converter={x:Static w:PreferenceColorBinding.Instance}}"/>
+      <CheckBox Content="{loc:Tr Show reference wireframe}" IsChecked="{Binding ShowReferenceLayerWireframe.Value, Mode=TwoWay}"/>
+      <w:PropertyRow Header="{loc:Tr Marker radius}">
+        <w:NumberSlider Minimum="1" Maximum="32" Increment="1" AllowAboveMaximum="True" Value="{Binding MarkerRadius.Value, Mode=TwoWay}"/>
+      </w:PropertyRow>
+    </StackPanel>
+    <local:DocumentBrushEditor x:Name="BrushEditor"/>
+    <StackPanel Classes="properties" DataContext="{Binding #BrushEditor.Content}" x:DataType="local:DocumentBrushOptions"
+                IsVisible="{Binding FillBrush, Converter={x:Static ObjectConverters.IsNotNull}}" EditScope.History="{Binding History}">
+      <w:PropertyRow HorizontalContentAlignment="Left" Header="{loc:Tr Marker tint}">
+        <w:ColorPickerButton PaletteDocument="{Binding Document}" Color="{Undoable {Binding FillBrush.MarkerColor}, Label='Marker tint'}"/>
+      </w:PropertyRow>
+      <TextBlock Text="{loc:Tr Marker}"/>
+      <w:ImageEditor Value="{Undoable {Binding FillBrush.MarkerTexture}, Label='Marker'}"/>
+    </StackPanel>
+  </StackPanel>
+</DataTemplate>

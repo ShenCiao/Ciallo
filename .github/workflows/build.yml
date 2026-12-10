@@ -17,7 +17,7 @@ concurrency:
 jobs:
   build:
     name: Build
-    uses: ./.github/workflows/godot-export.yml
+    uses: ./.github/workflows/desktop-publish.yml
     permissions:
       contents: read
     with:

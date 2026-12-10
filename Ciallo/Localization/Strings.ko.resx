@@ -1,0 +1,423 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Start" xml:space="preserve"><value>시작</value></data>
+  <data name="NewDocument" xml:space="preserve"><value>새 문서</value></data>
+  <data name="OpenDocument" xml:space="preserve"><value>문서 열기</value></data>
+  <data name="Untitled" xml:space="preserve"><value>제목 없음</value></data>
+  <data name="RecentDocuments" xml:space="preserve"><value>최근 문서</value></data>
+  <data name="NoRecentDocuments" xml:space="preserve"><value>최근 문서가 없습니다.</value></data>
+  <data name="RemoveRecent" xml:space="preserve"><value>최근 파일 목록에서 제거</value></data>
+  <data name="Settings" xml:space="preserve"><value>설정</value></data>
+  <data name="UIScale" xml:space="preserve"><value>UI 스케일</value></data>
+  <data name="ResetScale" xml:space="preserve"><value>100%로 초기화</value></data>
+  <data name="Language" xml:space="preserve"><value>언어</value></data>
+  <data name="PressureLibrary" xml:space="preserve"><value>필압 보정</value></data>
+  <data name="PressureLibraryHint" xml:space="preserve"><value>사용하는 태블릿과 펜을 고르면 내장된 실측 데이터로 필압을 보정할 수 있습니다.</value></data>
+  <data name="Brand" xml:space="preserve"><value>제조사</value></data>
+  <data name="Pen" xml:space="preserve"><value>펜</value></data>
+  <data name="Tablet" xml:space="preserve"><value>태블릿</value></data>
+  <data name="NoMeasurements" xml:space="preserve"><value>아직 선택한 측정 기록이 없습니다.</value></data>
+  <data name="Timeline" xml:space="preserve"><value>타임라인</value></data>
+  <data name="Layers" xml:space="preserve"><value>레이어</value></data>
+  <data name="Folder" xml:space="preserve"><value>폴더</value></data>
+  <data name="CelFolder" xml:space="preserve"><value>셀 폴더</value></data>
+  <data name="DefaultBrush" xml:space="preserve"><value>기본 브러시</value></data>
+  <data name="Image" xml:space="preserve"><value>이미지</value></data>
+  <data name="PaintLayer" xml:space="preserve"><value>페인트 레이어</value></data>
+  <data name="VectorFillLayer" xml:space="preserve"><value>벡터 채우기 레이어</value></data>
+  <data name="Color" xml:space="preserve"><value>색상</value></data>
+  <data name="MeasurementDate" xml:space="preserve"><value>측정 기록</value></data>
+  <data name="SelectedMeasurement" xml:space="preserve"><value>{0} · 측정 지점 {1}개</value></data>
+  <data name="PhysicalForce" xml:space="preserve"><value>펜촉에 가해지는 힘(g)</value></data>
+  <data name="PressureOutput" xml:space="preserve"><value>필압</value></data>
+  <data name="RawPressure" xml:space="preserve"><value>펜의 원래 값</value></data>
+  <data name="MeasuredPressure" xml:space="preserve"><value>실측 필압</value></data>
+  <data name="MappedPressure" xml:space="preserve"><value>조정 후</value></data>
+  <data name="PressureMapping" xml:space="preserve"><value>필압 곡선</value></data>
+  <data name="FullPressureReading" xml:space="preserve"><value>최대 필압으로 보는 펜 값</value></data>
+  <data name="AutoCalibrate" xml:space="preserve"><value>자동 보정</value></data>
+  <data name="AutoCalibrationHint" xml:space="preserve"><value>자동 보정은 측정 데이터로 단순한 곡선을 만들어, 누르는 힘에 따라 필압이 고르게 변하도록 합니다. 가벼운 힘으로 최대 필압에 닿게 하려면 최대 필압 값을 낮춘 뒤 다시 보정하세요.</value></data>
+  <data name="CalibrationUnavailable" xml:space="preserve"><value>이 측정 데이터에는 현재 최대 필압 값 아래에 쓸 수 있는 데이터가 없어 보정할 수 없습니다.</value></data>
+  <data name="LinearCurve" xml:space="preserve"><value>직선으로 되돌리기</value></data>
+  <data name="SoftCurve" xml:space="preserve"><value>부드럽게</value></data>
+  <data name="FirmCurve" xml:space="preserve"><value>단단하게</value></data>
+  <data name="SCurve" xml:space="preserve"><value>S자 곡선</value></data>
+  <data name="MappingCurveHint" xml:space="preserve"><value>곡선을 클릭하면 점이 추가되고 바로 끌 수 있습니다(최대 12개). 점을 지우려면 그래프 밖으로 끌어낸 뒤 놓으세요. 그래프 안으로 되돌리면 유지됩니다. 선택한 뒤 Delete 키로도 지울 수 있습니다. 점은 최소 1개 남습니다. 첫 점과 마지막 점 바깥에서는 필압이 일정합니다. 방향키로 미세 조정, Shift로 크게 이동, Esc로 끌기를 취소합니다.</value></data>
+  <data name="TopologyRepair" xml:space="preserve"><value>선화 수정</value></data>
+  <data name="RepairMethod" xml:space="preserve"><value>복구 방법</value></data>
+  <data name="GapRepair" xml:space="preserve"><value>틈 메우기</value></data>
+  <data name="Trim" xml:space="preserve"><value>삐져나온 선 다듬기</value></data>
+  <data name="MaximumGapLength" xml:space="preserve"><value>메울 수 있는 최대 틈</value></data>
+  <data name="CanvasEditingNotImplemented" xml:space="preserve"><value>이 도구는 아직 캔버스에서 직접 사용할 수 없습니다.</value></data>
+  <data name="TrimNoBoundaries" xml:space="preserve"><value>이 레이어에는 다듬을 선화가 없습니다.</value></data>
+  <data name="TrimDrag" xml:space="preserve"><value>지우고 싶은 선 부분 위로 드래그하세요.</value></data>
+  <data name="TrimRelease" xml:space="preserve"><value>놓으면 드래그한 부분이 지워지고, 취소하면 그대로 유지됩니다.</value></data>
+  <data name="SelectAll" xml:space="preserve"><value>모두 선택</value></data>
+  <data name="DeselectShapes" xml:space="preserve"><value>선택 해제</value></data>
+  <data name="SelectionHint" xml:space="preserve"><value>선, 채우기 영역, 채우기 마커를 클릭하면 따로 이동하거나 색을 바꿀 수 있습니다.</value></data>
+  <data name="SelectionHitArea" xml:space="preserve"><value>선택 판정 기준</value></data>
+  <data name="ShapeCoverage" xml:space="preserve"><value>그려진 영역</value></data>
+  <data name="ShapePath" xml:space="preserve"><value>선 중심 / 채우기 가장자리</value></data>
+  <data name="ShapePathRadius" xml:space="preserve"><value>선택 거리(px)</value></data>
+  <data name="ShapeEditMode" xml:space="preserve"><value>편집 모드</value></data>
+  <data name="RectTransform" xml:space="preserve"><value>변형 상자</value></data>
+  <data name="BezierDeform" xml:space="preserve"><value>곡선 변형</value></data>
+  <data name="MixedShapeColors" xml:space="preserve"><value>여러 색상</value></data>
+  <data name="SendToBack" xml:space="preserve"><value>맨 뒤로 보내기</value></data>
+  <data name="BringToFront" xml:space="preserve"><value>맨 앞으로 가져오기</value></data>
+  <data name="ConvertToStrokes" xml:space="preserve"><value>선으로 변환</value></data>
+  <data name="ConvertToFills" xml:space="preserve"><value>채우기로 변환</value></data>
+  <data name="PolygonUnion" xml:space="preserve"><value>합치기</value></data>
+  <data name="PolygonSubtract" xml:space="preserve"><value>빼기</value></data>
+  <data name="PolygonIntersect" xml:space="preserve"><value>겹친 부분만</value></data>
+  <data name="PolygonExclude" xml:space="preserve"><value>겹친 부분 제외</value></data>
+  <data name="RadiusMultiplier" xml:space="preserve"><value>굵기 배율</value></data>
+  <data name="ApplyStrokeRadii" xml:space="preserve"><value>선택한 선에 적용</value></data>
+  <data name="SimplificationTolerance" xml:space="preserve"><value>단순화 정도</value></data>
+  <data name="SimplifyPath" xml:space="preserve"><value>점 줄이기</value></data>
+  <data name="SmoothPath" xml:space="preserve"><value>부드럽게</value></data>
+  <data name="CurvedSubdivide" xml:space="preserve"><value>점 늘리기(곡선)</value></data>
+  <data name="LinearSubdivide" xml:space="preserve"><value>점 늘리기(직선)</value></data>
+  <data name="StrokeBrushList" xml:space="preserve"><value>선 브러시</value></data>
+  <data name="FillBrushList" xml:space="preserve"><value>채우기 브러시</value></data>
+  <data name="ToggleMatchingStrokes" xml:space="preserve"><value>이 브러시를 사용한 선을 선택하거나 선택을 해제합니다.</value></data>
+  <data name="ToggleMatchingFills" xml:space="preserve"><value>이 브러시를 사용한 채우기와 채우기 마커를 선택하거나 선택을 해제합니다.</value></data>
+  <data name="ReplacementBrush" xml:space="preserve"><value>바꿀 브러시</value></data>
+  <data name="ChangeStrokeBrush" xml:space="preserve"><value>선 브러시 변경</value></data>
+  <data name="ChangeFillBrush" xml:space="preserve"><value>채우기 브러시 변경</value></data>
+  <data name="MissingShapeBrush" xml:space="preserve"><value>브러시 없음</value></data>
+  <data name="ShortcutEditingHint" xml:space="preserve"><value>할당을 선택해 바꾸거나 다른 키를 추가하세요.</value></data>
+  <data name="Keyboard shortcuts" xml:space="preserve"><value>키보드 단축키</value></data>
+  <data name="Keyboard shortcuts…" xml:space="preserve"><value>키보드 단축키…</value></data>
+  <data name="File" xml:space="preserve"><value>파일</value></data>
+  <data name="Edit" xml:space="preserve"><value>편집</value></data>
+  <data name="Profile" xml:space="preserve"><value>단축키 설정</value></data>
+  <data name="Duplicate…" xml:space="preserve"><value>이 설정 복제…</value></data>
+  <data name="Rename…" xml:space="preserve"><value>이름 변경…</value></data>
+  <data name="Delete" xml:space="preserve"><value>삭제</value></data>
+  <data name="Search actions or keys" xml:space="preserve"><value>기능 또는 키 검색</value></data>
+  <data name="Import…" xml:space="preserve"><value>가져오기…</value></data>
+  <data name="Export…" xml:space="preserve"><value>내보내기…</value></data>
+  <data name="Reset profile…" xml:space="preserve"><value>이 설정 초기화…</value></data>
+  <data name="Close" xml:space="preserve"><value>닫기</value></data>
+  <data name="Save" xml:space="preserve"><value>저장</value></data>
+  <data name="Save as…" xml:space="preserve"><value>다른 이름으로 저장…</value></data>
+  <data name="Copy" xml:space="preserve"><value>복사</value></data>
+  <data name="Cut" xml:space="preserve"><value>잘라내기</value></data>
+  <data name="Paste" xml:space="preserve"><value>붙여넣기</value></data>
+  <data name="Select all" xml:space="preserve"><value>모두 선택</value></data>
+  <data name="Undo" xml:space="preserve"><value>실행 취소</value></data>
+  <data name="Redo" xml:space="preserve"><value>다시 실행</value></data>
+  <data name="Confirm" xml:space="preserve"><value>확인</value></data>
+  <data name="Cancel" xml:space="preserve"><value>취소</value></data>
+  <data name="Selection" xml:space="preserve"><value>선택</value></data>
+  <data name="Paint brush" xml:space="preserve"><value>페인트 브러시</value></data>
+  <data name="Paint fill" xml:space="preserve"><value>채우기 영역 그리기</value></data>
+  <data name="Bucket fill" xml:space="preserve"><value>페인트통 채우기</value></data>
+  <data name="Liquify" xml:space="preserve"><value>픽셀 유동화</value></data>
+  <data name="Hold to pan canvas" xml:space="preserve"><value>누른 채 캔버스 이동</value></data>
+  <data name="Toggle snapping" xml:space="preserve"><value>스냅 켜기/끄기</value></data>
+  <data name="Toggle start taper" xml:space="preserve"><value>시작 테이퍼 켜기/끄기</value></data>
+  <data name="Toggle end taper" xml:space="preserve"><value>끝 테이퍼 켜기/끄기</value></data>
+  <data name="Interaction" xml:space="preserve"><value>상호작용</value></data>
+  <data name="Tool" xml:space="preserve"><value>도구</value></data>
+  <data name="PaintStroke" xml:space="preserve"><value>브러시 옵션</value></data>
+  <data name="Add binding" xml:space="preserve"><value>단축키 추가</value></data>
+  <data name="Remove binding" xml:space="preserve"><value>단축키 삭제</value></data>
+  <data name="No matching actions" xml:space="preserve"><value>일치하는 기능이 없습니다</value></data>
+  <data name="Profile name" xml:space="preserve"><value>설정 이름</value></data>
+  <data name="Choose a nonempty, unused profile name." xml:space="preserve"><value>비어 있지 않고 다른 설정과 겹치지 않는 이름을 입력하세요.</value></data>
+  <data name="Restore default bindings for this profile?" xml:space="preserve"><value>이 설정의 단축키를 기본값으로 되돌릴까요?</value></data>
+  <data name="Reset" xml:space="preserve"><value>초기화</value></data>
+  <data name="OK" xml:space="preserve"><value>확인</value></data>
+  <data name="Discard" xml:space="preserve"><value>변경 사항 버리기</value></data>
+  <data name="Press the new shortcut. Esc and Enter can also be assigned." xml:space="preserve"><value>새 단축키를 누르세요. Esc와 Enter도 지정할 수 있습니다.</value></data>
+  <data name="Invalid shortcut profile." xml:space="preserve"><value>올바른 단축키 설정 파일이 아닙니다.</value></data>
+  <data name="Window" xml:space="preserve"><value>창</value></data>
+  <data name="Help" xml:space="preserve"><value>도움말</value></data>
+  <data name="Close document" xml:space="preserve"><value>문서 닫기</value></data>
+  <data name="Export as image…" xml:space="preserve"><value>이미지로 내보내기…</value></data>
+  <data name="Export frame sequence…" xml:space="preserve"><value>이미지 시퀀스로 내보내기…</value></data>
+  <data name="Export current frame for web…" xml:space="preserve"><value>현재 프레임을 웹용으로 내보내기…</value></data>
+  <data name="Tool properties" xml:space="preserve"><value>도구 속성</value></data>
+  <data name="Reset layout" xml:space="preserve"><value>레이아웃 재설정</value></data>
+  <data name="Global pen pressure…" xml:space="preserve"><value>필압 보정…</value></data>
+  <data name="User manual" xml:space="preserve"><value>사용자 매뉴얼</value></data>
+  <data name="About Ciallo" xml:space="preserve"><value>Ciallo 정보</value></data>
+  <data name="Copy bug report" xml:space="preserve"><value>버그 보고서 복사</value></data>
+  <data name="Report bug" xml:space="preserve"><value>버그 신고</value></data>
+  <data name="AboutDescription" xml:space="preserve"><value>Ciallo는 디지털 페인팅을 위한 무료 오픈소스 소프트웨어입니다.
+
+Ciallo의 독특한 기술은 개발자 Shen Ciao가 연구하고 개발했습니다 — 사랑에서 영감을 받고 여러분의 기부로 지원됩니다.</value></data>
+  <data name="Save changes?" xml:space="preserve"><value>변경 사항을 저장하시겠습니까?</value></data>
+  <data name="Document name" xml:space="preserve"><value>문서 이름</value></data>
+  <data name="Preset" xml:space="preserve"><value>프리셋</value></data>
+  <data name="Width" xml:space="preserve"><value>너비</value></data>
+  <data name="Height" xml:space="preserve"><value>높이</value></data>
+  <data name="Background" xml:space="preserve"><value>배경</value></data>
+  <data name="Scale" xml:space="preserve"><value>크기 조정</value></data>
+  <data name="Filename prefix" xml:space="preserve"><value>파일 이름 접두사</value></data>
+  <data name="Filename suffix" xml:space="preserve"><value>파일 이름 접미사</value></data>
+  <data name="Start number" xml:space="preserve"><value>시작 번호</value></data>
+  <data name="Exporting…" xml:space="preserve"><value>내보내는 중…</value></data>
+  <data name="Invalid export settings." xml:space="preserve"><value>내보내기 설정이 잘못되었습니다.</value></data>
+  <data name="Expected file extension" xml:space="preserve"><value>확장자는 다음이어야 합니다</value></data>
+  <data name="Tools" xml:space="preserve"><value>도구</value></data>
+  <data name="Animation" xml:space="preserve"><value>애니메이션</value></data>
+  <data name="Illustration" xml:space="preserve"><value>일러스트</value></data>
+  <data name="Open log folder" xml:space="preserve"><value>로그 폴더 열기</value></data>
+  <data name="Trace rendering for 60 seconds" xml:space="preserve"><value>렌더링 로그 기록(60초)</value></data>
+  <data name="Enabled" xml:space="preserve"><value>활성화됨</value></data>
+  <data name="Show color channels" xml:space="preserve"><value>색상 채널 표시</value></data>
+  <data name="Show swatches and recent colors" xml:space="preserve"><value>색상 견본 및 최근 색상 표시</value></data>
+  <data name="Show picker area" xml:space="preserve"><value>색 선택 영역 표시</value></data>
+  <data name="Color picker layout" xml:space="preserve"><value>색상 선택기 레이아웃</value></data>
+  <data name="Picker mode" xml:space="preserve"><value>색상 선택 모드</value></data>
+  <data name="HSV rectangle" xml:space="preserve"><value>HSV 사각형</value></data>
+  <data name="HSV wheel" xml:space="preserve"><value>HSV 색상환</value></data>
+  <data name="VHS circle" xml:space="preserve"><value>VHS 원형</value></data>
+  <data name="OKHSL circle" xml:space="preserve"><value>OKHSL 색상환</value></data>
+  <data name="OK HS rectangle" xml:space="preserve"><value>OK 색상·채도 사각형</value></data>
+  <data name="OK HL rectangle" xml:space="preserve"><value>OK 색상·명도 사각형</value></data>
+  <data name="Linear" xml:space="preserve"><value>선형</value></data>
+  <data name="Colorized Sliders" xml:space="preserve"><value>컬러 슬라이더</value></data>
+  <data name="Pick a color from the screen" xml:space="preserve"><value>화면에서 색 추출</value></data>
+  <data name="Restore the original color" xml:space="preserve"><value>원래 색으로 복원</value></data>
+  <data name="Swatches" xml:space="preserve"><value>색상 견본</value></data>
+  <data name="Recent Colors" xml:space="preserve"><value>최근 색상</value></data>
+  <data name="Add current color" xml:space="preserve"><value>현재 색 추가</value></data>
+  <data name="Import swatches from project…" xml:space="preserve"><value>다른 문서에서 색상 견본 가져오기…</value></data>
+  <data name="Clear swatches" xml:space="preserve"><value>견본 지우기</value></data>
+  <data name="This project has no swatches." xml:space="preserve"><value>이 문서에는 색상 견본이 없습니다.</value></data>
+  <data name="Select a local project file." xml:space="preserve"><value>이 컴퓨터의 문서 파일을 선택하세요.</value></data>
+  <data name="Add Paint Layer to All Cels" xml:space="preserve"><value>모든 셀에 페인트 레이어 추가</value></data>
+  <data name="Additive" xml:space="preserve"><value>더하기(선형 닷지)</value></data>
+  <data name="Adjust thickness too" xml:space="preserve"><value>굵기도 조정</value></data>
+  <data name="Adjustment Strength Tooltip" xml:space="preserve"><value>음수는 작게, 양수는 크게 만듭니다. 0이면 변화가 없습니다.</value></data>
+  <data name="Airbrush" xml:space="preserve"><value>에어브러시</value></data>
+  <data name="All Cels" xml:space="preserve"><value>모든 셀</value></data>
+  <data name="Alpha" xml:space="preserve"><value>불투명도</value></data>
+  <data name="Application library" xml:space="preserve"><value>내 브러시 라이브러리</value></data>
+  <data name="Bezier Deform Tooltip" xml:space="preserve"><value>곡선 핸들을 끌어 선택한 선을 구부립니다.</value></data>
+  <data name="Blank" xml:space="preserve"><value>빈 셀</value></data>
+  <data name="Blend" xml:space="preserve"><value>혼합 모드</value></data>
+  <data name="Bounded area color" xml:space="preserve"><value>둘러싸인 영역 색</value></data>
+  <data name="Browse…" xml:space="preserve"><value>찾아보기…</value></data>
+  <data name="Brush" xml:space="preserve"><value>브러시</value></data>
+  <data name="Brush library" xml:space="preserve"><value>브러시 라이브러리</value></data>
+  <data name="Brush library…" xml:space="preserve"><value>브러시 라이브러리…</value></data>
+  <data name="Manage brushes" xml:space="preserve"><value>브러시 관리</value></data>
+  <data name="Replace brush" xml:space="preserve"><value>브러시 바꾸기</value></data>
+  <data name="Reorder brushes" xml:space="preserve"><value>브러시 순서 변경</value></data>
+  <data name="Copy brush here" xml:space="preserve"><value>여기에 브러시 복사</value></data>
+  <data name="Move brush earlier" xml:space="preserve"><value>브러시를 한 칸 앞으로 이동</value></data>
+  <data name="Move brush later" xml:space="preserve"><value>브러시를 한 칸 뒤로 이동</value></data>
+  <data name="New fill brush" xml:space="preserve"><value>새 채우기 브러시</value></data>
+  <data name="Brush radius" xml:space="preserve"><value>브러시 반경</value></data>
+  <data name="Bézier" xml:space="preserve"><value>베지어</value></data>
+  <data name="Cannot load image: {0}" xml:space="preserve"><value>이미지를 불러올 수 없습니다: {0}</value></data>
+  <data name="Cannot select path: {0}" xml:space="preserve"><value>경로를 선택할 수 없습니다: {0}</value></data>
+  <data name="Canvas Reference Size Hint" xml:space="preserve"><value>캔버스 기준 크기를 픽셀로 설정합니다. 내보낼 때는 나중에 더 높은 해상도로도 내보낼 수 있습니다.</value></data>
+  <data name="Clear" xml:space="preserve"><value>지우기</value></data>
+  <data name="Combine Selected Polygons Tooltip" xml:space="preserve"><value>선택한 채우기를 하나로 합치고, 가장 아래 채우기의 브러시를 사용합니다. 레이어마다 따로 처리됩니다.</value></data>
+  <data name="Convert To Filled Polygons Tooltip" xml:space="preserve"><value>각 선을 닫힌 모양으로 만들어 현재 채우기 브러시로 칠합니다. 영역을 둘러싸지 못하는 선은 건너뜁니다.</value></data>
+  <data name="Convert To Strokes Tooltip" xml:space="preserve"><value>각 채우기의 가장자리를 현재 선 브러시로 최대 필압으로 따라 그려 선으로 만듭니다.</value></data>
+  <data name="Copy to library →" xml:space="preserve"><value>라이브러리로 복사 →</value></data>
+  <data name="Create vector fill layer" xml:space="preserve"><value>벡터 채우기 레이어 만들기</value></data>
+  <data name="Curve Pressure Tooltip" xml:space="preserve"><value>베지어 곡선으로 그릴 때 쓰는 필압입니다(곡선에는 펜 필압이 없습니다). 시작·끝 테이퍼와 브러시의 필압 설정이 그 위에 추가로 적용됩니다.</value></data>
+  <data name="Dash" xml:space="preserve"><value>파선</value></data>
+  <data name="Dash length" xml:space="preserve"><value>선 길이</value></data>
+  <data name="Dash speed" xml:space="preserve"><value>파선 흐르는 속도</value></data>
+  <data name="Decrease (−) / increase (+) pressure" xml:space="preserve"><value>필압 낮추기 (−) / 높이기 (+)</value></data>
+  <data name="Default brush" xml:space="preserve"><value>기본 브러시</value></data>
+  <data name="Delete Blank" xml:space="preserve"><value>이 프레임에서 빈 셀 빼기</value></data>
+  <data name="Delete Cel" xml:space="preserve"><value>이 프레임에서 셀 빼기</value></data>
+  <data name="Delete Frame" xml:space="preserve"><value>프레임 삭제</value></data>
+  <data name="Delete Layer" xml:space="preserve"><value>레이어 삭제</value></data>
+  <data name="Delete Layers" xml:space="preserve"><value>레이어 삭제</value></data>
+  <data name="Delete profile {0}?" xml:space="preserve"><value>설정 ‘{0}’을 삭제할까요?</value></data>
+  <data name="Delete selected layers" xml:space="preserve"><value>선택한 레이어 삭제</value></data>
+  <data name="Disk opacity" xml:space="preserve"><value>중심에서 가장자리까지의 불투명도</value></data>
+  <data name="Document brush settings" xml:space="preserve"><value>문서 브러시 설정</value></data>
+  <data name="Document brushes" xml:space="preserve"><value>문서 브러시</value></data>
+  <data name="Document Brushes Scope" xml:space="preserve"><value>이 문서에 저장됩니다. 브러시를 수정하면 그 브러시로 그린 선도 함께 바뀝니다.</value></data>
+  <data name="Document radius" xml:space="preserve"><value>문서 설정 따르기</value></data>
+  <data name="Duplicate" xml:space="preserve"><value>복제</value></data>
+  <data name="Edit…" xml:space="preserve"><value>편집…</value></data>
+  <data name="End pressure taper" xml:space="preserve"><value>끝 필압 테이퍼</value></data>
+  <data name="End Pressure Taper Tooltip" xml:space="preserve"><value>끝 길이 동안 필압이 실제 값에서 0까지 내려가 선이 서서히 끝납니다.
+가늘어질지 흐려질지는 브러시의 필압 설정에 따라 정해집니다.</value></data>
+  <data name="End taper length" xml:space="preserve"><value>끝 테이퍼 길이</value></data>
+  <data name="Erase" xml:space="preserve"><value>지우기</value></data>
+  <data name="Eraser" xml:space="preserve"><value>지우개</value></data>
+  <data name="Expand or collapse" xml:space="preserve"><value>펼치기 또는 접기</value></data>
+  <data name="Liquify falloff" xml:space="preserve"><value>브러시 감쇠 곡선</value></data>
+  <data name="Falloff" xml:space="preserve"><value>가장자리 부드러움</value></data>
+  <data name="Fill" xml:space="preserve"><value>채우기</value></data>
+  <data name="Fill brush" xml:space="preserve"><value>채우기 브러시</value></data>
+  <data name="Frames per second" xml:space="preserve"><value>프레임 속도(FPS)</value></data>
+  <data name="Freehand" xml:space="preserve"><value>자유 그리기</value></data>
+  <data name="G-pen" xml:space="preserve"><value>G펜</value></data>
+  <data name="Gap aware" xml:space="preserve"><value>선의 작은 틈 자동으로 막기</value></data>
+  <data name="Gap factor" xml:space="preserve"><value>틈 막기 강도</value></data>
+  <data name="Gap length" xml:space="preserve"><value>빈 구간 길이</value></data>
+  <data name="Go to playback end" xml:space="preserve"><value>재생 끝으로 이동</value></data>
+  <data name="Go to playback start" xml:space="preserve"><value>재생 시작으로 이동</value></data>
+  <data name="Group Layers" xml:space="preserve"><value>레이어를 폴더로 묶기</value></data>
+  <data name="Hard airbrush" xml:space="preserve"><value>단단한 에어브러시</value></data>
+  <data name="Ignore holes" xml:space="preserve"><value>안쪽 구멍도 함께 채우기</value></data>
+  <data name="Images" xml:space="preserve"><value>이미지</value></data>
+  <data name="Import image layer" xml:space="preserve"><value>이미지 레이어 가져오기</value></data>
+  <data name="Independent color" xml:space="preserve"><value>브러시 고유 색 사용</value></data>
+  <data name="Independent flow" xml:space="preserve"><value>브러시 고유 흐름 사용</value></data>
+  <data name="Independent opacity" xml:space="preserve"><value>브러시 고유 불투명도 사용</value></data>
+  <data name="Independent radius" xml:space="preserve"><value>브러시 고유 반지름</value></data>
+  <data name="Independent Radius Tooltip" xml:space="preserve"><value>값을 입력하면 새 선에 이 브러시 고유의 반지름을 씁니다. 비워 두면 문서 공통 브러시 반지름을 씁니다. 필압은 계속 굵기에 영향을 줍니다.</value></data>
+  <data name="Insert Cel:" xml:space="preserve"><value>이 프레임에 넣기:</value></data>
+  <data name="Insert Frame" xml:space="preserve"><value>프레임 삽입</value></data>
+  <data name="Invert RGB" xml:space="preserve"><value>반전</value></data>
+  <data name="Layer blend mode" xml:space="preserve"><value>레이어 혼합 모드</value></data>
+  <data name="Layer clipping mask" xml:space="preserve"><value>레이어 클리핑 마스크</value></data>
+  <data name="Layer mark color" xml:space="preserve"><value>레이어 표시 색</value></data>
+  <data name="Layer opacity" xml:space="preserve"><value>레이어 불투명도</value></data>
+  <data name="Library brush settings" xml:space="preserve"><value>라이브러리 브러시 설정</value></data>
+  <data name="Library Brushes Scope" xml:space="preserve"><value>모든 문서에서 함께 씁니다. 사용하려면 먼저 '← 문서로 복사'로 이 문서에 복사하세요.</value></data>
+  <data name="Load image" xml:space="preserve"><value>이미지 불러오기</value></data>
+  <data name="Load…" xml:space="preserve"><value>불러오기…</value></data>
+  <data name="Loop playback" xml:space="preserve"><value>반복 재생</value></data>
+  <data name="Mapping pen" xml:space="preserve"><value>맵핑 펜</value></data>
+  <data name="Marker" xml:space="preserve"><value>마커</value></data>
+  <data name="Marker radius" xml:space="preserve"><value>마커 반지름</value></data>
+  <data name="Marker tint" xml:space="preserve"><value>마커 색</value></data>
+  <data name="Mask" xml:space="preserve"><value>마스크 이미지</value></data>
+  <data name="MaskDisk" xml:space="preserve"><value>둥근 부드러운 가장자리</value></data>
+  <data name="MaskTexture" xml:space="preserve"><value>마스크 이미지 사용</value></data>
+  <data name="Merge Layers" xml:space="preserve"><value>레이어 병합</value></data>
+  <data name="Mode" xml:space="preserve"><value>모드</value></data>
+  <data name="Multiply" xml:space="preserve"><value>곱하기</value></data>
+  <data name="Name" xml:space="preserve"><value>이름</value></data>
+  <data name="New" xml:space="preserve"><value>새로 만들기</value></data>
+  <data name="New Animation Cel" xml:space="preserve"><value>새 셀</value></data>
+  <data name="New animation folder" xml:space="preserve"><value>새 애니메이션 폴더</value></data>
+  <data name="New cel folder" xml:space="preserve"><value>새 셀 폴더</value></data>
+  <data name="New Cel Folder Layer" xml:space="preserve"><value>새 셀 폴더 레이어</value></data>
+  <data name="New Document Preset Hint" xml:space="preserve"><value>애니메이션은 타임라인을 표시하고 일러스트는 숨깁니다. 나중에 창 → 타임라인에서 변경할 수 있습니다.</value></data>
+  <data name="New Folder Layer" xml:space="preserve"><value>새 폴더 레이어</value></data>
+  <data name="New Paint Layer" xml:space="preserve"><value>새 페인트 레이어</value></data>
+  <data name="Next frame" xml:space="preserve"><value>다음 프레임</value></data>
+  <data name="Normal" xml:space="preserve"><value>일반</value></data>
+  <data name="Not available on the selected layers." xml:space="preserve"><value>선택한 레이어에서는 이 도구를 사용할 수 없습니다.</value></data>
+  <data name="Onion skin" xml:space="preserve"><value>어니언 스킨</value></data>
+  <data name="Opacity density" xml:space="preserve"><value>분사 농도</value></data>
+  <data name="Open a document to use tools." xml:space="preserve"><value>도구를 사용하려면 문서를 여세요.</value></data>
+  <data name="Operation" xml:space="preserve"><value>합치는 방식</value></data>
+  <data name="Output" xml:space="preserve"><value>채우기 결과</value></data>
+  <data name="Paint Fill Operation Tooltip" xml:space="preserve"><value>새로 그린 모양은 이 레이어에서 같은 채우기 브러시를 쓰며 겹치는 채우기와 합쳐집니다. 채우기를 선택했다면 선택한 것만 대상입니다. '빼기'는 그린 영역을 도려내고 '겹친 부분만'은 그 영역만 남깁니다.</value></data>
+  <data name="Pencil" xml:space="preserve"><value>연필</value></data>
+  <data name="Pick screen color" xml:space="preserve"><value>화면 색 추출</value></data>
+  <data name="Pinch (−) / expand (+)" xml:space="preserve"><value>축소 (−) / 팽창 (+)</value></data>
+  <data name="Pinch / expand" xml:space="preserve"><value>축소 / 팽창</value></data>
+  <data name="Place at bottom" xml:space="preserve"><value>새 채우기를 맨 아래에 두기</value></data>
+  <data name="Play" xml:space="preserve"><value>재생</value></data>
+  <data name="Poly Bezier Fill Tooltip" xml:space="preserve"><value>연속 베지어 곡선: Enter를 누르면 직선으로 닫습니다. 시작점을 클릭하면 곡선으로 닫으며, 놓기 전에 끌면 연결 지점의 핸들을 조정할 수 있습니다.</value></data>
+  <data name="Poly cubic Bézier" xml:space="preserve"><value>연속 베지어 곡선</value></data>
+  <data name="Polygon" xml:space="preserve"><value>채우기 영역</value></data>
+  <data name="Pressure" xml:space="preserve"><value>필압</value></data>
+  <data name="Pressure Adjustment Hint" xml:space="preserve"><value>각 선에 기록된 필압을 수정합니다. 색이 진해지거나 옅어지는지는 브러시의 '필압으로 흐름 조절'이 켜져 있는지에 따라 다릅니다.</value></data>
+  <data name="Pressure Taper Length Tooltip" xml:space="preserve"><value>테이퍼 길이입니다(캔버스 단위). 0이면 이쪽 끝은 꺼집니다.</value></data>
+  <data name="Pressure Thickness Coupling Hint" xml:space="preserve"><value>필압에 맞춰 굵기도 함께 바뀝니다. 각 선 브러시의 '필압 → 굵기' 곡선을 따릅니다. 필압이 최소·최대에 닿으면 굵기는 더 변하지 않습니다. '필압으로 굵기 조절'이 꺼진 브러시는 굵기가 그대로입니다.</value></data>
+  <data name="Pressure → flow" xml:space="preserve"><value>필압 → 흐름</value></data>
+  <data name="Pressure → radius" xml:space="preserve"><value>필압 → 굵기</value></data>
+  <data name="Pressure2Flow" xml:space="preserve"><value>필압으로 흐름 조절</value></data>
+  <data name="Pressure2Radius" xml:space="preserve"><value>필압으로 굵기 조절</value></data>
+  <data name="Previous frame" xml:space="preserve"><value>이전 프레임</value></data>
+  <data name="Push" xml:space="preserve"><value>밀기</value></data>
+  <data name="Radius" xml:space="preserve"><value>반지름</value></data>
+  <data name="Recent Document List Tooltip" xml:space="preserve"><value>경로를 클릭하여 엽니다. −를 클릭하면 최근 파일 목록에서 제거합니다.</value></data>
+  <data name="Rename Cel" xml:space="preserve"><value>셀 이름 변경</value></data>
+  <data name="Rename Cels by Exposure" xml:space="preserve"><value>타임라인 순서대로 셀 이름을 1, 2, 3…으로 바꾸기</value></data>
+  <data name="Rendering" xml:space="preserve"><value>브러시 종류</value></data>
+  <data name="Replace Cel:" xml:space="preserve"><value>바꿀 셀:</value></data>
+  <data name="Replace library selection →" xml:space="preserve"><value>선택한 라이브러리 브러시 덮어쓰기 →</value></data>
+  <data name="Restore built-ins" xml:space="preserve"><value>기본 브러시 복원</value></data>
+  <data name="RGB" xml:space="preserve"><value>RGB</value></data>
+  <data name="Rotate 90°" xml:space="preserve"><value>90° 회전</value></data>
+  <data name="Rotation noise" xml:space="preserve"><value>무작위 회전 범위</value></data>
+  <data name="RotationNoise" xml:space="preserve"><value>회전 무작위화</value></data>
+  <data name="Save file" xml:space="preserve"><value>파일 저장</value></data>
+  <data name="Select a file" xml:space="preserve"><value>파일 선택</value></data>
+  <data name="Select a file or folder on the local filesystem." xml:space="preserve"><value>로컬 파일이나 폴더를 선택하세요.</value></data>
+  <data name="Select a folder" xml:space="preserve"><value>폴더 선택</value></data>
+  <data name="Select Matching Cel Layers Tooltip" xml:space="preserve"><value>모든 셀에서 이름이 같은 레이어 선택</value></data>
+  <data name="Selected Color Tooltip" xml:space="preserve"><value>선택한 항목의 색과 불투명도를 바꿉니다. 브러시에 고유한 색이나 불투명도가 있으면 브러시 설정이 우선합니다.</value></data>
+  <data name="Set Playback End" xml:space="preserve"><value>재생 끝 설정</value></data>
+  <data name="Set Playback Start" xml:space="preserve"><value>재생 시작 설정</value></data>
+  <data name="Shortcuts" xml:space="preserve"><value>단축키</value></data>
+  <data name="Show reference wireframe" xml:space="preserve"><value>참조 레이어 윤곽 표시</value></data>
+  <data name="Show selection wireframe" xml:space="preserve"><value>선택 와이어프레임 표시</value></data>
+  <data name="Simplification Tolerance Tooltip" xml:space="preserve"><value>선이 원래 모양에서 벗어나도 되는 최대 거리입니다(캔버스 단위). 클수록 더 많은 점이 사라집니다. 0이면 모든 점을 유지합니다.</value></data>
+  <data name="Snap distance" xml:space="preserve"><value>스냅 거리</value></data>
+  <data name="Snapping" xml:space="preserve"><value>스냅</value></data>
+  <data name="Soft airbrush" xml:space="preserve"><value>부드러운 에어브러시</value></data>
+  <data name="Soft eraser" xml:space="preserve"><value>부드러운 지우개</value></data>
+  <data name="Splatter" xml:space="preserve"><value>스플래터</value></data>
+  <data name="Split Stroke and Fill" xml:space="preserve"><value>선과 채우기를 별도 레이어로 나누기</value></data>
+  <data name="Stamp" xml:space="preserve"><value>스탬프</value></data>
+  <data name="Stamp interval" xml:space="preserve"><value>스탬프 간격</value></data>
+  <data name="Stamp rotation (°)" xml:space="preserve"><value>스탬프 회전(°)</value></data>
+  <data name="StampTexture" xml:space="preserve"><value>스탬프 이미지 사용</value></data>
+  <data name="TaperInRow" xml:space="preserve"><value>시작 테이퍼</value></data>
+  <data name="TaperOutRow" xml:space="preserve"><value>끝 테이퍼</value></data>
+  <data name="Start pressure taper" xml:space="preserve"><value>시작 필압 테이퍼</value></data>
+  <data name="Start Pressure Taper Tooltip" xml:space="preserve"><value>시작 길이 동안 필압이 0에서 실제 값까지 올라가 선이 서서히 시작됩니다.
+가늘어질지 흐려질지는 브러시의 필압 설정에 따라 정해집니다.</value></data>
+  <data name="Start taper length" xml:space="preserve"><value>시작 테이퍼 길이</value></data>
+  <data name="Stop playback" xml:space="preserve"><value>재생 중지</value></data>
+  <data name="Strength" xml:space="preserve"><value>강도</value></data>
+  <data name="Stroke brush" xml:space="preserve"><value>선 브러시</value></data>
+  <data name="Stroke Radius Multiplier Tooltip" xml:space="preserve"><value>선택한 모든 선의 굵기에 이 값을 곱합니다. 예를 들어 0.5는 절반 굵기가 됩니다.</value></data>
+  <data name="Subtract Selected Polygons Tooltip" xml:space="preserve"><value>가장 아래 채우기에서 위에 있는 선택한 채우기 부분을 도려냅니다. 브러시는 가장 아래 것을 유지합니다. 레이어마다 따로 처리됩니다.</value></data>
+  <data name="Thickness" xml:space="preserve"><value>굵기</value></data>
+  <data name="Thin (−) / thicken (+)" xml:space="preserve"><value>가늘게 (−) / 굵게 (+)</value></data>
+  <data name="Toggle selection" xml:space="preserve"><value>선택 전환</value></data>
+  <data name="Unavailable Cel Layer Tooltip" xml:space="preserve"><value>현재 셀에는 이 레이어가 없습니다. 선택해도 다른 셀에만 적용됩니다.</value></data>
+  <data name="Ungroup Folder" xml:space="preserve"><value>폴더 풀기</value></data>
+  <data name="Vanilla" xml:space="preserve"><value>표준</value></data>
+  <data name="Visibility" xml:space="preserve"><value>표시 여부</value></data>
+  <data name="Within all cels" xml:space="preserve"><value>모든 셀 안</value></data>
+  <data name="Within current cel" xml:space="preserve"><value>현재 셀 안</value></data>
+  <data name="Wrap Children in Folders" xml:space="preserve"><value>하위 항목을 각각 폴더에 넣기</value></data>
+  <data name="Wrap Self into Folder" xml:space="preserve"><value>폴더에 넣기</value></data>
+  <data name="← Copy to document" xml:space="preserve"><value>← 문서로 복사</value></data>
+  <data name="← Replace document selection" xml:space="preserve"><value>← 선택한 문서 브러시 덮어쓰기</value></data>
+  <data name="Blend mode" xml:space="preserve"><value>블렌드 모드</value></data>
+  <data name="Mark color" xml:space="preserve"><value>표시 색상</value></data>
+  <data name="Opacity" xml:space="preserve"><value>불투명도</value></data>
+  <data name="Show view outline" xml:space="preserve"><value>보기 영역 테두리 표시</value></data>
+  <data name="Navigator" xml:space="preserve"><value>내비게이터</value></data>
+  <data name="Zoom" xml:space="preserve"><value>확대율</value></data>
+  <data name="Rotation" xml:space="preserve"><value>회전</value></data>
+  <data name="Zoom out" xml:space="preserve"><value>축소</value></data>
+  <data name="Zoom in" xml:space="preserve"><value>확대</value></data>
+  <data name="Actual pixels" xml:space="preserve"><value>실제 픽셀</value></data>
+  <data name="Fit canvas" xml:space="preserve"><value>캔버스에 맞추기</value></data>
+  <data name="Rotate left" xml:space="preserve"><value>왼쪽으로 회전</value></data>
+  <data name="Rotate right" xml:space="preserve"><value>오른쪽으로 회전</value></data>
+  <data name="Reset rotation" xml:space="preserve"><value>회전 초기화</value></data>
+  <data name="Mirror horizontally" xml:space="preserve"><value>좌우 반전</value></data>
+  <data name="Mirror vertically" xml:space="preserve"><value>상하 반전</value></data>
+  <data name="Drop an image here or click to load" xml:space="preserve"><value>이미지를 놓거나 클릭하여 불러오기</value></data>
+  <data name="Export details" xml:space="preserve"><value>내보내기 세부 정보</value></data>
+  <data name="Export output" xml:space="preserve"><value>출력</value></data>
+  <data name="{0:N0} × {1:N0} px" xml:space="preserve"><value>{0:N0} × {1:N0} px</value></data>
+  <data name="Tiles per frame: {0:N0} columns × {1:N0} rows, {2:N0} × {3:N0} px each." xml:space="preserve"><value>프레임당 타일: {0:N0}열 × {1:N0}행, 타일당 {2:N0} × {3:N0} px.</value></data>
+  <data name="Estimated GPU working memory: {0:N1} MiB ({1} layer targets, output and readback)." xml:space="preserve"><value>예상 GPU 작업 메모리: {0:N1} MiB (레이어 텍스처 {1}개, 출력 및 읽기 버퍼).</value></data>
+  <data name="GPU estimate excludes document resources and driver overhead." xml:space="preserve"><value>문서 리소스와 드라이버가 사용하는 메모리는 제외됩니다.</value></data>
+  <data name="Rendered one tile at a time in horizontal bands. CPU stitching buffer: {0:N1} MiB." xml:space="preserve"><value>가로 띠를 따라 한 번에 타일 하나씩 렌더링합니다. CPU 조립 버퍼: {0:N1} MiB.</value></data>
+  <data name="Resize document" xml:space="preserve"><value>문서 크기 변경</value></data>
+  <data name="Dimensions (px)" xml:space="preserve"><value>크기(px)</value></data>
+  <data name="Lock aspect ratio" xml:space="preserve"><value>가로세로 비율 잠금</value></data>
+  <data name="Resize anchor" xml:space="preserve"><value>기준점</value></data>
+</root>

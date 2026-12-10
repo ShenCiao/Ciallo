@@ -1,149 +1,76 @@
-using System;
 using System.Collections.Immutable;
-using System.Runtime.InteropServices;
+using System.Numerics;
+using Ciallo.Data;
 using Ciallo.Geometry;
-using Godot;
-using Godot.Collections;
+using Frent;
+using R3;
 
 namespace Ciallo.Rendering;
 
-/// <summary>A triangle fill with analytic coverage and bounded screen-space expansion.</summary>
-public partial class PolygonFillView : MeshInstance2D
+// The drawing is independent of whether its triangles came from a raw ring, a face query or a tool.
+internal sealed class PolygonFillView : CanvasItemView, IInstanceSource<FillPatch>
 {
-    private readonly ArrayMesh _mesh = new();
-    private Rect2 _bounds;
-    private Transform2D _boundsTransform;
-    private int _boundsRevision = -1;
-    private int _vertexCount;
-
-    public PolygonFillView()
+    public PolygonFillView(FillMaterial? material = null)
     {
-        Mesh = _mesh;
-        Material = PolygonFillRendering.WhiteMaterial;
+        Material = material;
+        Bindings.Add(Disposable.Create(() => { if (Material != null) Material.Changed -= AppearanceChanged; }));
     }
-
-    public void SetPolygonFromRawRing(ImmutableArray<Vector2> polygon) =>
-        SetPolygonFromRawRing(polygon.AsSpan());
-
-    public void SetPolygonFromRawRing(Vector2[] polygon) => SetPolygonFromRawRing(polygon.AsSpan());
-
-    public void SetPolygonFromRawRing(ReadOnlySpan<Vector2> polygon)
+    public FillMaterial? Material
     {
-        if (polygon.IsEmpty) Clear();
-        else SetPolygonFromRawRings([polygon.ToArray()]);
-    }
-
-    public void SetPolygonFromRawRings(Array<Vector2[]> polygons) =>
-        SetTriangleResult(Arrangement2D.RepairAndTriangulate(polygons));
-
-    public void SetTriangleResult(Dictionary result) =>
-        SetTriangles((Vector2[])result["vertices"], (int[])result["indices"]);
-
-    public void SetPolygonWithQueryResult(Arrangement arrangement, Vector2 point)
-    {
-        var face = arrangement.PointQueryFace(point);
-        if (!face.IsValid || arrangement.IsUnboundedFace(face)) Clear();
-        else SetTriangleResult(arrangement.GetTrianglesFromFace(face));
-    }
-
-    public void SetTriangles(ReadOnlySpan<Vector2> vertices, ReadOnlySpan<int> indices)
-    {
-        if (indices.IsEmpty)
+        get;
+        set
         {
-            Clear();
-            return;
+            if (field == value) return;
+            if (field != null) field.Changed -= AppearanceChanged;
+            field = value;
+            if (field != null) field.Changed += AppearanceChanged;
+            Change(RenderChange.Parameters);
         }
-        if (indices.Length % 3 != 0) throw new ArgumentException("Expected triangle index triplets.", nameof(indices));
-
-        var positions = new Vector2[indices.Length];
-        var custom0 = new float[indices.Length * 4];
-        var custom1 = new float[indices.Length * 2];
-        _bounds = new Rect2(vertices[indices[0]], Vector2.Zero);
-        for (int i = 0; i < indices.Length; i += 3)
+    }
+    private void AppearanceChanged(RenderResource _, RenderChange change) => Change(change);
+    private PolygonMesh _mesh = PolygonMesh.Empty;
+    private Matrix3x2 _transform = Matrix3x2.Identity;
+    internal PolygonMesh Mesh => _mesh;
+    public ViewField<(PolygonMesh Mesh, Matrix3x2 Transform)> Geometry => field ??= new(this, () => (_mesh, _transform));
+    public void SetTriangles(ImmutableArray<Vector2> vertices, ImmutableArray<int> indices) => SetTriangles(new(vertices,indices), Matrix3x2.Identity);
+    public void SetTriangles(PolygonMesh mesh, Matrix3x2 transform)
+    {
+        if (_mesh == mesh && _transform == transform) return;
+        (_mesh, _transform) = (mesh, transform);
+        Change(RenderChange.Geometry);
+    }
+    public void Clear() => SetTriangles(PolygonMesh.Empty, Matrix3x2.Identity);
+    public void SetGeometry(ImmutableArray<Vector2> ring) => SetTriangles(PolygonMesh.FromRing(ring.AsSpan()), Matrix3x2.Identity);
+    private (PolygonMesh Mesh, Matrix3x2 Transform, FillContourMesh? Contour) _prepared;
+    Piece<FillPatch> IInstanceSource<FillPatch>.Capture(int style, bool measure, SceneFields? fields)
+    {
+        var (mesh, transform) = fields == null ? (_mesh, _transform) : Geometry.Read(fields);
+        var origin = transform.Translation;
+        transform.Translation = default;
+        if (Material == null) mesh = PolygonMesh.Empty;
+        if (_prepared.Contour == null || mesh != _prepared.Mesh || transform != _prepared.Transform)
+            _prepared = (mesh, transform, new(mesh, transform));
+        var instances = new PolygonInstances(_prepared.Contour, origin, Material?.ResolveColor(ShapeColor) ?? default, Material == FillMaterial.Hint ? 1u : 0u);
+        var bounds = _prepared.Contour.Bounds;
+        return new(default, measure ? new PaintBounds(bounds.Min + origin, bounds.Max + origin) : PaintBounds.Empty, instances);
+    }
+    private readonly record struct PolygonInstances(FillContourMesh Mesh, Vector2 Origin, Vector4 Color, uint Hint) : IInstanceWriter<FillPatch>
+    {
+        public int Count => Mesh.Patches.Length;
+        public void Write(Span<FillPatch> target)
         {
-            var a = vertices[indices[i]];
-            var b = vertices[indices[i + 1]];
-            var c = vertices[indices[i + 2]];
-            positions[i] = a;
-            positions[i + 1] = b;
-            positions[i + 2] = c;
-            _bounds = _bounds.Expand(a).Expand(b).Expand(c);
-            for (int corner = 0; corner < 3; corner++)
+            for (int i = 0; i < Count; i++)
             {
-                int v = i + corner;
-                custom0[v * 4] = a.X;
-                custom0[v * 4 + 1] = a.Y;
-                custom0[v * 4 + 2] = b.X;
-                custom0[v * 4 + 3] = b.Y;
-                custom1[v * 2] = c.X;
-                custom1[v * 2 + 1] = c.Y;
+                var p = Mesh.Patches[i];
+                target[i] = new(p.A+Origin,p.B+Origin,p.C+Origin,Color,Hint | p.Flags,p.JoinA,p.JoinB,p.JoinC);
             }
         }
-
-        if (_vertexCount == indices.Length)
-        {
-            // The only attributes are two full-float custom channels, interleaved by Godot.
-            var attributes = new float[indices.Length * 6];
-            for (int i = 0; i < indices.Length; i++)
-            {
-                custom0.AsSpan(i * 4, 4).CopyTo(attributes.AsSpan(i * 6));
-                custom1.AsSpan(i * 2, 2).CopyTo(attributes.AsSpan(i * 6 + 4));
-            }
-            _mesh.SurfaceUpdateVertexRegion(0, 0, MemoryMarshal.AsBytes(positions.AsSpan()));
-            _mesh.SurfaceUpdateAttributeRegion(0, 0, MemoryMarshal.AsBytes(attributes.AsSpan()));
-        }
-        else
-        {
-            _mesh.ClearSurfaces();
-            using Godot.Collections.Array arrays = [];
-            arrays.Resize((int)Godot.Mesh.ArrayType.Max);
-            arrays[(int)Godot.Mesh.ArrayType.Vertex] = positions;
-            arrays[(int)Godot.Mesh.ArrayType.Custom0] = custom0;
-            arrays[(int)Godot.Mesh.ArrayType.Custom1] = custom1;
-            var format = Godot.Mesh.ArrayFormat.FlagUse2DVertices | Godot.Mesh.ArrayFormat.FlagUseDynamicUpdate |
-                (Godot.Mesh.ArrayFormat)((ulong)Godot.Mesh.ArrayCustomFormat.RgbaFloat << (int)Godot.Mesh.ArrayFormat.FormatCustom0Shift) |
-                (Godot.Mesh.ArrayFormat)((ulong)Godot.Mesh.ArrayCustomFormat.RgFloat << (int)Godot.Mesh.ArrayFormat.FormatCustom1Shift);
-            _mesh.AddSurfaceFromArrays(Godot.Mesh.PrimitiveType.Triangles, arrays, flags: format);
-            _vertexCount = indices.Length;
-        }
-        _boundsRevision = -1;
-        UpdateBounds();
     }
-
-    public void Clear()
+    internal void BindTriangles(Observable<PolygonMesh> source) =>
+        source.Subscribe(mesh => SetTriangles(mesh.Vertices, mesh.Indices)).AddTo(Bindings);
+    internal void BindAppearance(Entity shape, ReadOnlyReactiveProperty<Entity> brush)
     {
-        _mesh.ClearSurfaces();
-        _vertexCount = 0;
-        _bounds = default;
-        _boundsRevision = -1;
-        RenderingServer.CanvasItemSetCustomRect(GetCanvasItem(), false);
-    }
-
-    public override void _EnterTree()
-    {
-        RenderingServer.FramePreDraw += UpdateBounds;
-        _boundsRevision = -1;
-        UpdateBounds();
-    }
-
-    public override void _ExitTree() => RenderingServer.FramePreDraw -= UpdateBounds;
-
-    private void UpdateBounds()
-    {
-        if (_vertexCount == 0 || !IsInsideTree()) return;
-        var transform = GetGlobalTransformWithCanvas();
-        if (_boundsRevision == PolygonFillRendering.BoundsRevision && transform == _boundsTransform) return;
-        _boundsRevision = PolygonFillRendering.BoundsRevision;
-        _boundsTransform = transform;
-        var margin = Vector2.Zero;
-        if (PolygonFillRendering.AaEnabled && transform.Determinant() != 0f)
-        {
-            var inverse = transform.AffineInverse();
-            margin = new Vector2(new Vector2(inverse.X.X, inverse.Y.X).Length(),
-                new Vector2(inverse.X.Y, inverse.Y.Y).Length()) * PolygonFillRendering.AaMaxVertexOffsetPixels;
-        }
-        var bounds = new Rect2(_bounds.Position - margin, _bounds.Size + 2f * margin);
-        _mesh.CustomAabb = new Aabb(bounds.Position.X, bounds.Position.Y, 0f, bounds.Size.X, bounds.Size.Y, 0f);
-        RenderingServer.CanvasItemSetCustomRect(GetCanvasItem(), true, bounds);
+        BindColor(shape);
+        brush.Subscribe(b => Material = FillMaterial.From(b)).AddTo(Bindings);
     }
 }

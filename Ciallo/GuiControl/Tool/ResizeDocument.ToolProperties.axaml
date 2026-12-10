@@ -1,0 +1,22 @@
+<DataTemplate xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+              xmlns:t="using:Ciallo.Tool" xmlns:w="using:Ciallo.Widget" xmlns:loc="using:Ciallo.Localization"
+              DataType="t:ResizeDocumentTool">
+  <Design.PreviewWith><ContentControl Design.Width="310"><t:ResizeDocumentTool/></ContentControl></Design.PreviewWith>
+  <StackPanel Classes="properties" IsEnabled="{Binding EditingSize}">
+    <w:PropertyRow Header="{loc:Tr Dimensions (px)}">
+      <w:Vector2Editor Minimum="1" Maximum="{Binding DimensionLimit}" Increment="1" IsInteger="True"
+          XLabel="{loc:Tr Width}" YLabel="{loc:Tr Height}" Value="{Binding Size, Mode=TwoWay}">
+        <w:Vector2Editor.Styles>
+          <Style Selector="NumericUpDown"><Setter Property="(w:NumberEdit.MinWidthSample)" Value="16384"/></Style>
+        </w:Vector2Editor.Styles>
+      </w:Vector2Editor>
+    </w:PropertyRow>
+    <CheckBox Content="{loc:Tr Lock aspect ratio}" IsChecked="{Binding LockRatio.Value, Mode=TwoWay}"/>
+    <w:PropertyRow Header="{loc:Tr Resize anchor}">
+      <ListBox ItemsSource="{x:Static t:ResizeDocumentTool.AnchorGlyphs}" SelectedIndex="{Binding Anchor.Value, Mode=TwoWay}"
+               HorizontalAlignment="Left" SelectionMode="Single,AlwaysSelected">
+        <ListBox.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="3" Columns="3"/></ItemsPanelTemplate></ListBox.ItemsPanel>
+      </ListBox>
+    </w:PropertyRow>
+  </StackPanel>
+</DataTemplate>

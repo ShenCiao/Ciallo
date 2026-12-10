@@ -1,0 +1,22 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui" xmlns:loc="using:Ciallo.Localization"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:widget="using:Ciallo.Widget"
+                    xmlns:converters="using:Avalonia.Data.Converters">
+  <Design.PreviewWith><widget:PathPicker Width="420" Path="C:\Images\example.png" /></Design.PreviewWith>
+  <ControlTheme x:Key="{x:Type widget:PathPicker}" TargetType="widget:PathPicker">
+    <Setter Property="Template">
+      <ControlTemplate>
+        <StackPanel Spacing="{DynamicResource UI.ItemSpacing}">
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource UI.ItemSpacing}">
+            <Button Classes="iconOnly" x:Name="PART_Browse" ToolTip.Tip="{loc:Tr Browse…}" AutomationProperties.Name="{loc:Tr Browse…}">
+              <widget:AppIcon Glyph="folder-edit-outline" />
+            </Button>
+            <TextBox Grid.Column="1" MinWidth="0" Text="{TemplateBinding Path, Mode=TwoWay}" />
+          </Grid>
+          <TextBlock Text="{TemplateBinding ErrorMessage}" TextWrapping="Wrap"
+                     IsVisible="{TemplateBinding ErrorMessage, Converter={x:Static converters:StringConverters.IsNotNullOrEmpty}}" />
+        </StackPanel>
+      </ControlTemplate>
+    </Setter>
+  </ControlTheme>
+</ResourceDictionary>
+

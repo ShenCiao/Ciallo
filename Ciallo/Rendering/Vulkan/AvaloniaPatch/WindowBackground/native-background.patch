@@ -1,0 +1,174 @@
+--- a/src/Windows/Avalonia.Win32/WindowImpl.cs
++++ b/src/Windows/Avalonia.Win32/WindowImpl.cs
+@@ -5,6 +5,7 @@
+ using System.Linq;
+ using System.Runtime.CompilerServices;
+ using System.Runtime.InteropServices;
++using System.Threading.Tasks;
+ using Avalonia.Collections.Pooled;
+ using Avalonia.Controls;
+ using Avalonia.Controls.Platform;
+@@ -729,15 +730,63 @@
+             CreateDropTarget(inputRoot);
+         }
+ 
++        private Task? _pendingFirstFrame;
++
++        private unsafe int SetPresentationCloak(int value) =>
++            DwmSetWindowAttribute(_hwnd, (int)DwmWindowAttribute.DWMWA_CLOAK, &value, sizeof(int));
++
++        private void EndFirstScenePresentation()
++        {
++            if (_pendingFirstFrame is null)
++                return;
++            _pendingFirstFrame = null;
++            Marshal.ThrowExceptionForHR(SetPresentationCloak(0));
++        }
++
++        private async void RevealAfterFirstFrame(Task frame)
++        {
++            await Dispatcher.UIThread.AwaitWithPriority(frame, DispatcherPriority.Input);
++            // Hide/close cancels the reveal. A previous opening's completion must not reveal a new one.
++            if (_pendingFirstFrame == frame)
++                EndFirstScenePresentation();
++        }
++
++        [DllImport("gdi32.dll")]
++        private static extern IntPtr CreateSolidBrush(uint color);
++
+         public void Hide()
+         {
+             UnmanagedMethods.ShowWindow(_hwnd, ShowWindowCommand.Hide);
++            EndFirstScenePresentation();
+         }
+ 
+         public virtual void Show(bool activate, bool isDialog)
+         {
+             SetParent(_parent);
+-            ShowWindow(_showWindowState, activate);
++            if (!IsWindowVisible(_hwnd) && _showWindowState != WindowState.Minimized && UseRedirectionBitmap &&
++                TransparencyLevel == WindowTransparencyLevel.None &&
++                _owner?.FocusRoot is Window { Opacity: 1, Background: Media.ISolidColorBrush { Opacity: 1, Color: { A: 255 } color } } window &&
++                AvaloniaLocator.Current.GetService<IPlatformGraphics>() is Avalonia.Vulkan.VulkanPlatformGraphics &&
++                SetPresentationCloak(1) >= 0)
++            {
++                // Creating a Win32 swapchain can expose the owner between the GDI background and the
++                // first presented scene. Keep the *initial* show off the desktop, never hide a visible frame.
++                window.InvalidateVisual();
++                var frame = _pendingFirstFrame = Compositor.RequestCompositionBatchCommitAsync().Rendered;
++                RevealAfterFirstFrame(frame);
++                // Each HWND has its own class. Supply the background only to the synchronous native
++                // show; later WM_PAINT/WM_ERASEBKGND must never paint over a Vulkan frame.
++                var brush = CreateSolidBrush((uint)(color.R | color.G << 8 | color.B << 16));
++                var previous = SetClassLong(_hwnd, ClassLongIndex.GCLP_HBRBACKGROUND, brush);
++                try { ShowWindow(_showWindowState, activate); }
++                finally
++                {
++                    SetClassLong(_hwnd, ClassLongIndex.GCLP_HBRBACKGROUND, previous);
++                    DeleteObject(brush);
++                }
++            }
++            else
++                ShowWindow(_showWindowState, activate);
+         }
+ 
+         public Action? GotInputWhenDisabled { get; set; }
+--- a/src/Windows/Avalonia.Win32/WindowImpl.AppWndProc.cs
++++ b/src/Windows/Avalonia.Win32/WindowImpl.AppWndProc.cs
+@@ -150,6 +150,7 @@
+ 
+                 case WindowsMessage.WM_DESTROY:
+                     {
++                        _pendingFirstFrame = null; // The HWND is being destroyed; never reveal it.
+                         // The first and foremost thing to do - notify the TopLevel
+                         Closed?.Invoke();
+ 
+--- a/src/Avalonia.X11/X11Info.cs
++++ b/src/Avalonia.X11/X11Info.cs
+@@ -28,6 +28,7 @@
+         public Version? XInputVersion { get; }
+ 
+         public IntPtr LastActivityTimestamp { get; set; }
++        public XVisualInfo? DefaultVisualInfo { get; }
+         public XVisualInfo? TransparentVisualInfo { get; }
+         public bool HasXim { get; }
+         public bool HasXSync { get; }
+@@ -49,6 +50,7 @@
+             Display = display;
+             DeferredDisplay = deferredDisplay;
+             DefaultScreen = XDefaultScreen(display);
++            DefaultVisualInfo = XGetVisualInfoById(display, XVisualIDFromVisual(XDefaultVisual(display, DefaultScreen)));
+             BlackPixel = XBlackPixel(display, DefaultScreen);
+             RootWindow = XRootWindow(display, DefaultScreen);
+             DefaultCursor = XCreateFontCursor(display, CursorFontShape.XC_left_ptr);
+--- a/src/Avalonia.X11/XLib.cs
++++ b/src/Avalonia.X11/XLib.cs
+@@ -218,6 +218,12 @@
+ 
+         [DllImport(libX11)]
+         public static extern IntPtr XDefaultVisual(IntPtr display, int screen_number);
++
++        [DllImport(libX11)]
++        public static extern IntPtr XVisualIDFromVisual(IntPtr visual);
++
++        [DllImport(libX11)]
++        public static extern int XSetWindowBackgroundPixmap(IntPtr display, IntPtr window, IntPtr pixmap);
+ 
+         [DllImport(libX11)]
+         public static extern uint XDefaultDepth(IntPtr display, int screen_number);
+--- a/src/Avalonia.X11/X11Window.cs
++++ b/src/Avalonia.X11/X11Window.cs
+@@ -39,6 +39,8 @@
+         private readonly bool _popup;
+         private readonly bool _overrideRedirect;
+         private readonly X11Info _x11;
++        private readonly XVisualInfo? _backgroundVisual;
++        private bool _hasMapBackground;
+         private XConfigureEvent? _configure;
+         private PixelPoint? _configurePoint;
+         private bool _triggeredExpose;
+@@ -144,6 +146,7 @@
+             else if (glfeature == null)
+                 visualInfo = _x11.TransparentVisualInfo;
+ 
++            _backgroundVisual = visualInfo ?? _x11.DefaultVisualInfo;
+             var visual = IntPtr.Zero;
+             var depth = 24;
+             if (visualInfo != null)
+@@ -1293,8 +1296,36 @@
+             }
+         }
+ 
++        private void SetMapBackground()
++        {
++            // X maps the outer and rendering windows separately, before the first GPU present.
++            // Set the server-side background for both, without clearing an already visible window.
++            if (_backgroundVisual is { klass: 4 /* TrueColor */, depth: 24 } v &&
++                _inputRoot?.FocusRoot is Window { Opacity: 1, Background: Media.ISolidColorBrush { Opacity: 1, Color: { A: 255 } color } })
++            {
++                static long Channel(byte value, long mask)
++                {
++                    long unit = mask & -mask;
++                    return ((value * (mask / unit) + 127) / 255) * unit;
++                }
++                var pixel = (IntPtr)(Channel(color.R, (long)v.red_mask) | Channel(color.G, (long)v.green_mask) | Channel(color.B, (long)v.blue_mask));
++                XSetWindowBackground(_x11.Display, _handle, pixel);
++                if (_useRenderWindow)
++                    XSetWindowBackground(_x11.Display, _renderHandle, pixel);
++                _hasMapBackground = true;
++            }
++            else if (_hasMapBackground)
++            {
++                XSetWindowBackground(_x11.Display, _handle, IntPtr.Zero);
++                if (_useRenderWindow)
++                    XSetWindowBackgroundPixmap(_x11.Display, _renderHandle, IntPtr.Zero);
++                _hasMapBackground = false;
++            }
++        }
++
+         public void Show(bool activate, bool isDialog)
+         {
++            SetMapBackground();
+             _mode.Show(activate, isDialog);
+ 
+             _platform.TrackWindow(this);

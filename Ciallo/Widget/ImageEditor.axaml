@@ -1,0 +1,38 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui" xmlns:loc="using:Ciallo.Localization"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:widget="using:Ciallo.Widget">
+  <Design.PreviewWith><widget:ImageEditor Width="420" Height="240" /></Design.PreviewWith>
+  <ControlTheme x:Key="{x:Type widget:ImageEditor}" TargetType="widget:ImageEditor">
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border x:Name="DropZone" Background="Transparent" Padding="{DynamicResource UI.Inset}">
+          <StackPanel Spacing="{DynamicResource UI.ItemSpacing}">
+            <WrapPanel Classes="actions" ItemSpacing="4" LineSpacing="4">
+              <Button Classes="iconOnly" x:Name="PART_Load" ToolTip.Tip="{loc:Tr Load…}" AutomationProperties.Name="{loc:Tr Load…}">
+                <widget:AppIcon Glyph="folder-edit-outline" />
+              </Button>
+              <Button Classes="iconOnly" x:Name="PART_Clear" ToolTip.Tip="{loc:Tr Clear}" AutomationProperties.Name="{loc:Tr Clear}">
+                <widget:AppIcon Glyph="minus" />
+              </Button>
+              <Button Classes="iconOnly" x:Name="PART_Rotate" ToolTip.Tip="{loc:Tr Rotate 90°}" AutomationProperties.Name="{loc:Tr Rotate 90°}">
+                <widget:AppIcon Glyph="rotate-right" />
+              </Button>
+              <Button Classes="iconOnly" x:Name="PART_Invert" ToolTip.Tip="{loc:Tr Invert RGB}" AutomationProperties.Name="{loc:Tr Invert RGB}">
+                <widget:AppIcon Glyph="invert-colors" />
+              </Button>
+            </WrapPanel>
+            <TextBlock IsVisible="{TemplateBinding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Text="{TemplateBinding ErrorMessage}" TextWrapping="Wrap" />
+            <Button x:Name="PART_Empty" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                    IsVisible="{TemplateBinding Value, Converter={x:Static ObjectConverters.IsNull}}">
+              <TextBlock Text="{loc:Tr Drop an image here or click to load}" TextWrapping="Wrap" />
+            </Button>
+            <Image x:Name="PART_Preview" Stretch="Uniform" IsVisible="{TemplateBinding Value, Converter={x:Static ObjectConverters.IsNotNull}}" MaxHeight="320" />
+          </StackPanel>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:filedrop /template/ Border#DropZone">
+      <Setter Property="Background" Value="{DynamicResource UI.HoverBrush}" />
+    </Style>
+  </ControlTheme>
+</ResourceDictionary>
+

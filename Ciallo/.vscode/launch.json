@@ -1,0 +1,50 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Debug",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build: Debug",
+      "program": "${workspaceFolder}/bin/Debug/net11.0/Ciallo.dll",
+      "windows": {
+        "program": "${workspaceFolder}/bin/Debug/net11.0/Ciallo.exe"
+      },
+      "args": [],
+      "cwd": "${workspaceFolder}",
+      "console": "internalConsole",
+      "stopAtEntry": false,
+      "justMyCode": true
+    },
+    {
+      "name": "Debug: DX11 validation (Windows)",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build: Debug",
+      "program": "${workspaceFolder}/bin/Debug/net11.0/Ciallo.exe",
+      "args": ["--dx11-validation", "--debug-info"],
+      "cwd": "${workspaceFolder}",
+      "console": "internalConsole",
+      "justMyCode": true
+    },
+    {
+      "name": "Release",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build: Release",
+      "program": "${workspaceFolder}/bin/Release/net11.0/Ciallo.dll",
+      "args": [],
+      "cwd": "${workspaceFolder}",
+      "console": "internalConsole",
+      "stopAtEntry": false,
+      "justMyCode": true
+    },
+    {
+      "name": "Attach",
+      "type": "coreclr",
+      "request": "attach",
+      "processId": "${command:pickProcess}",
+      "justMyCode": true
+    }
+  ]
+}

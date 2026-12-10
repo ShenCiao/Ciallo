@@ -17,56 +17,23 @@
 
 ---
 
-Ciallo is a graphics program for digital painting (animation and illustration).
-It supercharges the vector layers in software like Toon Boom Harmony, CSP, and Fresco by offering the following unique features:
+Ciallo is a vector graphics program for digital painting (illustration and animation).
+It supercharges the vector features in paint software like Toon Boom Harmony, CSP, and Krita;
+and produces real-time renderable vector drawings for web, 2D games or anywhere else having GPU access.
 
-## Unique features
+[![](/.github/ScreenShot.png)](https://shenciao.github.io/brush-rendering-tutorial/gallary/inaba-meguru/)
 
-### Vector bucket fill
-
-A bucket fill tool, but vectorized:
-
-![](/.github/VectorFill.gif)
-
-Watch the video demonstration:
-
-<a href="https://youtu.be/Ry9N5B3CWsI">
-<img width="1216" height="720" alt="play-image-1783355747059" src="https://github.com/user-attachments/assets/fd00d801-ee5e-4054-a979-3844a0469fee" />
-</a>
-
-### Vectorized Photoshop-like brushes
-
-Vectorized stamp brushes, rendered in real time on your graphics card (GPU).
-
-![](/.github/Stamp.gif)
-
-Resolution-independent airbrush, adjust the opacity falloff directly, with ultra‑fast rendering performance.
-
-![](/.github/Airbrush.gif)
-
-## Other features
-
-The following features may be in your favor:
-
-### Optimized pen feel
-
-Ciallo aims to provide a drawing/pen feel significantly better than _CSP_,  _Procreate_ and _SAI 2_; this will require several technical advancements in future updates.
-For the current version, the feel is not worse than _SAI 2_ and certainly better than _Photoshop_ or _Krita_. Please report a bug if the paint tool feels laggier than _Photoshop_ or _Krita_.
-
-### (WIP) Export to game engines
-
-Ciallo will support exporting real-time-renderable vector 2D content to game engines. (Ciallo itself is built on a game engine.)
+The above screenshot shows an illustration drawn (traced) by the developer. You can click the image or this [link](https://shenciao.github.io/brush-rendering-tutorial/gallary/inaba-meguru/) to inspect the illustration in vector format within your web browser, and read the detail description and GPU rendering performance.
 
 ## Download (Free on all platforms)
 
 [![Steam](https://img.shields.io/badge/steam-%23000000.svg?style=for-the-badge&logo=steam&logoColor=white)](https://store.steampowered.com/app/3973810)
 [![GitHub Release](https://img.shields.io/github/v/release/ShenCiao/Ciallo)](https://github.com/ShenCiao/Ciallo/releases)
 
-(Recommended [STEAM](https://store.steampowered.com/app/3973810) for the best version control)
+Recommended [STEAM](https://store.steampowered.com/app/3973810) for the best version control.
 
 System requirements:
 Requires a system capable of running small to mid-sized modern 3D games.
-We recommend closing any other software that heavily uses your GPU before opening Ciallo.
 
 - OS: Windows 10 or higher
 - Memory: 6 GB or more
@@ -74,59 +41,27 @@ We recommend closing any other software that heavily uses your GPU before openin
 - Monitor: A refresh rate greater than 100 Hz is highly recommended for the best drawing experience
 - Tablet: Use your tablet at its maximum polling/reporting rate.
 
-> Ciallo is highly sensitive to your tablet polling rate. It can potentially respond to tablet/mouse input at up to 1000 Hz. However, tablets in 2025 can reach at most 360 Hz (DTC-141), and 150–200 Hz on average, which is highly insufficient for capturing small turning points and handwritten text.
-> If a tablet with a 500–1000 Hz polling rate becomes available on the market, contact the developer — Ciallo will try to add support.
-
----
-
-## Feature requests
-
-Hope Ciallo has already addressed something important to you. To be frank, those large companies should have provided these infrastructures a decade ago. There is always more to add as Ciallo grows.
-
-The developer basically knows the most needed features during the EA stage. These are the YouTube channels he learns painting: [Dong Chang](https://www.youtube.com/@DongChang) | [Aaron's Painter Tutorials](https://www.youtube.com/@AaronsPainterTutorials) | [saitonaoki](https://www.youtube.com/@saitonaoki2).
-
-Instead of asking for features existing in other paint programs, you may propose creative features unconstrained in style.
-The developer would love to hear new ideas about line art (especially anime-style art) and may be able to do technical research on your request.
-
-If you urgently need a feature from other programs implemented in Ciallo within a week or month, consider contacting the developer or sponsoring the project.
+Recommend closing any other software that heavily uses your GPU before opening Ciallo.
 
 ## Development guideline
 
 **Digital painting first**
 
 Although Ciallo focuses on vector features, it is NOT intended to replace those for graphic design software like Inkscape, Illustrator or Figma.
-Instead, it aims to provide Clip Studio Paint or Krita vector layers on super steroids.
-Features that were previously available only in raster workflows will be supported in Ciallo's new vector workflow.
+Instead, it aims to support digital painting like CSP or Krita. See the [FAQ](#digital-painting-vs-graphics-design) if you are confused.
 
 **Game art first**
 
-Except for the core animation, Ciallo prioritizes features supporting video game development.
-It will be a DCC program providing vector hand-drawn assets, including illustrations, 2D animations and hand-drawn textures for 3D.
+Except for the core illustration and animation, Ciallo prioritizes features supporting video game development in vector graphics.
+Ciallo is becoming a DCC program providing vector hand-drawn assets, including 2D illustrations, animations and hand-drawn textures for 3D.
 
-**EA stage**
-
-Ciallo is in an early stage of development; its version number will be labeled as EA (early access).
-During the EA stage, Ciallo mainly focuses on R&D of traditional painting features using modern shaders and GPU APIs. After finishing those major painting features, we plan to open Steam Workshop, marking the end of the EA stage.
-
-## Sponsor Ciallo's research and your future
+## Support Ciallo's R&D
 
 Ciallo's mission is to bring advanced hand-drawn art techniques from dream to life, make something impossible possible.
 It needs your support to keep them free and accessible to everyone.
 
 [![Become a Patron!](https://c5.patreon.com/external/logo/become_a_patron_button.png)](https://www.patreon.com/cw/ShenCiao)
 
-Moreover, in this age of AI we all face challenges from rapidly advancing AI techniques.
-Hope Ciallo will be the tool that helps you shine in this era — a tool that liberates your creativity, not one that replaces it with AI or steals it to feed AI.
-Sponsor Ciallo to shape the future of your digital painting and help keep creativity alive in an AI-driven world.
-
-## User-created content copyright and AI notice
-
-For the purposes of this Project, "Artwork" means any brushes and drawings saved, exported, or represented in Ciallo's native format, other game engine vector formats, or raster format. The copyright owner of an Artwork (the "Owner") retains all rights in and to that Artwork. We do not claim any rights over user-created Artwork.
-
-Unless the Owner has given explicit express, written permission, any use of Artwork to train, fine‑tune, validate, evaluate, or otherwise improve machine learning, generative AI, or other automated models or datasets is strictly prohibited. Prohibited acts include, without limitation, collection, copying, ingestion, extraction, annotation, transformation, or inclusion of such Artwork in any training, testing, or benchmarking dataset.
-
-Explicit prohibition on "no‑copyright" labels and opt‑out schemes:
-Artwork labeled or claimed as "no copyright", "public domain", or similar does not authorize AI training under this project's terms. Likewise, any purported "opt‑out" or "unless the Owner opts out" declarations (i.e., statements that artworks may be used for AI purposes unless an Owner affirmatively opts out) do not and shall not be treated as authorization to use Artwork and this project for AI training. Such uses are violations of this project's terms and may result in injunctive relief, damages, and recovery of costs and attorneys' fees under applicable law.
 
 ## Credits
 
@@ -136,16 +71,16 @@ The name "Ciallo" is a combination of the Italian "Ciao" and English "Hello", an
 
 ### Coding frameworks/libraries
 
-- [Godot C#](https://godotengine.org/): [Why godot?](#tech-faq)
-- [Frent](https://github.com/itsBuggingMe/Frent): Unity-like (gameobject/entity) component pattern (ECS library without need for the 'S').
-- [DuckDB.NET.Data.Full](https://www.nuget.org/packages/DuckDB.NET.Data.Full): DuckDB-backed project persistence.
+- [Avalonia](https://avaloniaui.net/): GUI framework.
+- [Frent](https://github.com/itsBuggingMe/Frent): Unity-like (gameobject/entity) component pattern.
 - [CGAL](https://www.cgal.org/): Complex geometry operations.
 - [R3](https://github.com/Cysharp/R3): Signal on steroids and reactive programming.
-- [GdUnit4](https://github.com/MikeSchulze/gdUnit4): Unit test framework.
+- [DuckDB.NET.Data.Full](https://www.nuget.org/packages/DuckDB.NET.Data.Full): `.ciallo` project file persistence.
 - [MessagePack](https://github.com/MessagePack-CSharp/MessagePack-CSharp): Binary serialization.
 - [Newtonsoft.Json](https://www.newtonsoft.com/json): JSON serialization.
 - [GodotSharp.SourceGenerators](https://github.com/Cat-Lips/GodotSharp.SourceGenerators): Godot auxiliary.
 - [Stateless](https://github.com/dotnet-state-machine/stateless): Managing complex interactive states (tool system).
+- ~~Godot~~: Removed since v0.0.5.
 
 ### Citation
 
@@ -198,15 +133,21 @@ custom Godot editor with `./engine.sh setup` and build Ciallo.
 
 Shen answers the following questions:
 
-### Hand-drawn art vs. Graphics design?
-Ciallo is designed for hand-drawn art---illustrations and animations, rather than graphic design tasks such as logos, web layouts, or UI/UX assets.
+### Digital painting vs. Graphics design?
+Ciallo is designed for digital painting--producing hand-drawn illustrations and animations, rather than graphic design tasks such as logos, web layouts, or UI/UX assets.
 
-You may wonder about the difference: think of it like game development compared with front-end web development. Both involve creating visual elements, but they require different skills and tools, and two groups of developers working on them.
+You may wonder about the difference: think of it like game development compared with front-end web development. Both involve creating visual elements, but they require different technical skills and tools, and two seperate groups of developers working on them.
 
 With unlimited resources Ciallo could support both, like the Affinity 3 does, but most programs focus on one area for a better user experience:
 Krita, Clip Studio Paint, and Procreate emphasize hand-drawn art, while Adobe Illustrator, Figma, and Inkscape specialize in graphic design.
 
-But Ciallo's stroke-rendering technology isn't limited to hand-drawn art. Everywhere needs stylized lines/strokes could use it. Feel free to ask me for support if you'd like to use Ciallo's brushes while developing graphic-design or other software.
+But Ciallo's stroke-rendering technology is not limited to hand-drawn art. Everywhere needs stylized lines/strokes could use it. Feel free to ask me for support if you'd like to use Ciallo's brushes while developing graphic-design or other software.
+
+<details>
+
+<summary>Lagacy FAQs</summary>
+
+## (Ciallo was developed on the Godot game engine but removed godot since v0.0.5)
 
 ### Why develop on a game engine?
 
@@ -236,6 +177,23 @@ If we have to give up using Godot for whatever reason someday, we may consider u
 Dynamically-typed languages cannot support our project (or, IMHO, any projects that need more than 5 custom types). C# is a better choice, also for its larger community.
 Developing a mature programming language is as hard as developing the game engine itself.
 GDscript is doubling the efforts as Godot grows.
+
+</details>
+
+### Why remove Godot?
+
+Ciallo used to develop on the Godot game engine, but removed it since v0.0.5.
+
+Godot community is full of anti-AI fanatics.
+If you are use AI coding a single line or even a single character of code, I recommand do not show your project to Godot community or your post will be downvoted by hundreds then banned by official maintainers. Hunters there find AI usage with magnifier.
+
+Ciallo severs for 2D game development. It's wise to stay away from a community enthusiastic on witch hunting.
+
+After migrating to avalonia, Ciallo is now fully coded by AI agents.
+I never sorry for coding with AI.
+Its code architecte and UI/UX are designed by myself with pride and honor, all the unique creations and designs in this software are belonging to me rather than AI.
+
+If you aganist ai coding in software like this, Adobe's yearly-paid subscription with cancellation fee is the best fit for you.
 
 [Contributing Tab]:https://github.com/ShenCiao/Ciallo?tab=contributing-ov-file
 

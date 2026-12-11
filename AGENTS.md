@@ -66,7 +66,7 @@ The desktop application and its solution live in `Ciallo/`. Project guides are i
 
 ## Documentation and tests
 
-- Only write current-state guidance covering supported behavior, required configuration, constraints, and operational workflows. Do not cover rejected alternatives or abandoned designs.
+- Only write current-state behavior or plan. Do not cover rejected alternatives or abandoned designs.
 - Keep one authoritative document for each topic. Do not write implementation history, rejected alternatives, and abandoned designs unless explicitly requested.
 - Do not record common sense in paint software unless we are violating it.
 - Do not record things that can be easily infered from code.
@@ -75,12 +75,7 @@ The desktop application and its solution live in `Ciallo/`. Project guides are i
 - Retain permanent tests only when they effectively prevent errors with
   meaningful impact on the product. Protect important behavior rather than
   incidental implementation details.
-- Remove unnecessary tests.
-
-## QMD Documentation Search
-
-- When the local `Ciallo` collection is available, use QMD to discover relevant Markdown and retrieve complete documents. Search snippets are leads, not sufficient context for documentation claims.
-- For user-facing documentation, QMD is suited to prior documentation, GitNexus to C# structure and execution flows.
+- Encourage removing unnecessary tests agreessively.
 
 <!-- gitnexus:start -->
 # GitNexus — Code Intelligence

@@ -11,7 +11,7 @@ dotnet restore Ciallo.sln
 dotnet run --project Ciallo.csproj
 ```
 
-Open `Ciallo/` in VS Code to use its launch profiles and tasks. The checked-in local NuGet feed supplies the native geometry and patched Avalonia packages; see [native geometry](../docs/native-geometry.md). For supported GPUs see [rendering](../docs/rendering.md). For application switches see [command line](../docs/command-line.md).
+Open the repository root (the folder containing `README.md` and `.vscode/`) in VS Code. Press `F5` with **Debug** to build and launch the app, or use **Tasks: Run Test Task** to run the tests. The checked-in local NuGet feed supplies the native geometry and patched Avalonia packages; see [native geometry](../docs/native-geometry.md). For supported GPUs see [rendering](../docs/rendering.md). For application switches see [command line](../docs/command-line.md).
 
 ### MCP
 

@@ -1,6 +1,6 @@
 {
-  "dotnet.defaultSolution": "Ciallo.sln",
-  "avalonia.solutionPath": "Ciallo.sln",
+  "dotnet.defaultSolution": "Ciallo/Ciallo.sln",
+  "avalonia.solutionPath": "Ciallo/Ciallo.sln",
   "[csharp]": {
     "editor.defaultFormatter": "ms-dotnettools.csharp"
   },
@@ -19,5 +19,5 @@
     "**/artifacts": true,
     "**/TestResults": true
   },
-  "cmake.sourceDirectory": "C:/dev/Ciallo-no-godot/Geometry/Native"
+  "cmake.sourceDirectory": "${workspaceFolder}/Ciallo/Geometry/Native"
 }

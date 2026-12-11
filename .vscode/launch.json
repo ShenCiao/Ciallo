@@ -6,12 +6,12 @@
       "type": "coreclr",
       "request": "launch",
       "preLaunchTask": "build: Debug",
-      "program": "${workspaceFolder}/bin/Debug/net11.0/Ciallo.dll",
+      "program": "${workspaceFolder}/Ciallo/bin/Debug/net11.0/Ciallo.dll",
       "windows": {
-        "program": "${workspaceFolder}/bin/Debug/net11.0/Ciallo.exe"
+        "program": "${workspaceFolder}/Ciallo/bin/Debug/net11.0/Ciallo.exe"
       },
       "args": [],
-      "cwd": "${workspaceFolder}",
+      "cwd": "${workspaceFolder}/Ciallo",
       "console": "internalConsole",
       "stopAtEntry": false,
       "justMyCode": true
@@ -21,9 +21,9 @@
       "type": "coreclr",
       "request": "launch",
       "preLaunchTask": "build: Debug",
-      "program": "${workspaceFolder}/bin/Debug/net11.0/Ciallo.exe",
+      "program": "${workspaceFolder}/Ciallo/bin/Debug/net11.0/Ciallo.exe",
       "args": ["--dx11-validation", "--debug-info"],
-      "cwd": "${workspaceFolder}",
+      "cwd": "${workspaceFolder}/Ciallo",
       "console": "internalConsole",
       "justMyCode": true
     },
@@ -32,9 +32,9 @@
       "type": "coreclr",
       "request": "launch",
       "preLaunchTask": "build: Release",
-      "program": "${workspaceFolder}/bin/Release/net11.0/Ciallo.dll",
+      "program": "${workspaceFolder}/Ciallo/bin/Release/net11.0/Ciallo.dll",
       "args": [],
-      "cwd": "${workspaceFolder}",
+      "cwd": "${workspaceFolder}/Ciallo",
       "console": "internalConsole",
       "stopAtEntry": false,
       "justMyCode": true

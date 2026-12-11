@@ -6,12 +6,6 @@
 /.codex/*
 !/.codex/config.toml
 /.vs/
-/.vscode/*
-!/.vscode/extensions.json
-!/.vscode/launch.json
-!/.vscode/mcp.json
-!/.vscode/settings.json
-!/.vscode/tasks.json
 /.idea/
 *.user
 *.suo

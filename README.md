@@ -37,7 +37,7 @@ Recommended [STEAM](https://store.steampowered.com/app/3973810) for the best ver
 | Requirement | Windows | macOS | Linux |
 | --- | --- | --- | --- |
 | System | Windows 10 or later (x64) | Mac with any Apple M-series chip | Linux (x86-64) |
-| Minimum memory | 4 GB | 4 GB unified memory | 4 GB |
+| Minimum memory | 4 GB | | 4 GB |
 | Minimum GPU | NVIDIA GeForce GTX 1650 or AMD Radeon RX 6500 XT | Built-in Apple GPU | NVIDIA GeForce GTX 1650 or AMD Radeon RX 6500 XT |
 
 - Monitor: A refresh rate greater than 100 Hz is highly recommended for the best drawing experience

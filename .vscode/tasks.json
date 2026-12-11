@@ -1,14 +1,14 @@
 {
   "version": "2.0.0",
   "options": {
-    "cwd": "${workspaceFolder}"
+    "cwd": "${workspaceFolder}/Ciallo"
   },
   "tasks": [
     {
       "label": "native geometry: build and test",
       "type": "process",
       "command": "pwsh",
-      "args": ["-NoProfile", "-File", "${workspaceFolder}/Geometry/Native/Build.ps1"],
+      "args": ["-NoProfile", "-File", "Geometry/Native/Build.ps1"],
       "problemMatcher": []
     },
     {
@@ -17,7 +17,7 @@
       "command": "dotnet",
       "args": [
         "build",
-        "${workspaceFolder}/Ciallo.sln",
+        "Ciallo.sln",
         "--configuration",
         "Debug"
       ],
@@ -33,7 +33,7 @@
       "command": "dotnet",
       "args": [
         "build",
-        "${workspaceFolder}/Ciallo.sln",
+        "Ciallo.sln",
         "--configuration",
         "Release"
       ],
@@ -46,7 +46,7 @@
       "command": "dotnet",
       "args": [
         "test",
-        "${workspaceFolder}/Tests/Ciallo.Tests.csproj",
+        "Tests/Ciallo.Tests.csproj",
         "--configuration",
         "Debug"
       ],
@@ -62,7 +62,7 @@
       "command": "dotnet",
       "args": [
         "restore",
-        "${workspaceFolder}/Ciallo.sln",
+        "Ciallo.sln",
         "-p:Configuration=Debug"
       ],
       "problemMatcher": "$msCompile"
@@ -73,7 +73,7 @@
       "command": "dotnet",
       "args": [
         "clean",
-        "${workspaceFolder}/Ciallo.sln",
+        "Ciallo.sln",
         "--configuration",
         "Debug"
       ],

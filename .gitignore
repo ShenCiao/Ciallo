@@ -8,7 +8,6 @@
 **/copilot*
 .idea/
 .claude/
-.vscode
 *.lscache
 .VSCodeCounter/
 
@@ -356,12 +355,15 @@ MigrationBackup/
 
 
 
-## VS CODE
-.vscode/*
-!.vscode/settings.json
-!.vscode/tasks.json
-!.vscode/launch.json
-!.vscode/extensions.json
+## Shared settings for opening the repository root in VS Code
+.vscode/
+!/.vscode/
+/.vscode/*
+!/.vscode/extensions.json
+!/.vscode/launch.json
+!/.vscode/mcp.json
+!/.vscode/settings.json
+!/.vscode/tasks.json
 # Downloaded Fennara tooling
 /Ciallo/addons/fennara/
 /Ciallo/addons/.fennara.ciallo-*/

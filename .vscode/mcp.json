@@ -3,6 +3,7 @@
     "Zafiro": {
       "type": "stdio",
       "command": "dotnet",
+      "cwd": "${workspaceFolder}/Ciallo",
       "args": ["tool", "run", "zafiro-avalonia-mcp"]
     },
     "avalonia-docs": {

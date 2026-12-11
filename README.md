@@ -19,11 +19,11 @@
 
 Ciallo is a vector graphics program for digital painting (illustration and animation).
 It supercharges the vector features in paint software like Toon Boom Harmony, CSP, and Krita;
-and produces real-time renderable vector drawings for web, 2D games or anywhere else having GPU access.
+and produces real-time renderable vector images for web, 2D games or anywhere else having GPU access.
 
 [![](/.github/ScreenShot.png)](https://shenciao.github.io/brush-rendering-tutorial/gallary/inaba-meguru/)
 
-The above screenshot shows an illustration drawn (traced) by the developer. You can click the image or this [link](https://shenciao.github.io/brush-rendering-tutorial/gallary/inaba-meguru/) to inspect the illustration in vector format within your web browser, and read the detail description and GPU rendering performance.
+The above screenshot shows an illustration drawn (traced) by the developer. You can click the image or this [link](https://shenciao.github.io/brush-rendering-tutorial/gallary/inaba-meguru/) to inspect it in vector format within your web browser, and read the detail description and GPU rendering performance.
 
 ## Download (Free on all platforms)
 
@@ -32,12 +32,14 @@ The above screenshot shows an illustration drawn (traced) by the developer. You 
 
 Recommended [STEAM](https://store.steampowered.com/app/3973810) for the best version control.
 
-System requirements:
-Requires a system capable of running small to mid-sized modern 3D games.
+### System requirements
 
-- OS: Windows 10 or higher
-- Memory: 6 GB or more
-- GPU: Minimum NV GTX 1650 or AMD Radeon RX 6500 XT
+| Requirement | Windows | macOS | Linux |
+| --- | --- | --- | --- |
+| System | Windows 10 or later (x64) | Mac with any Apple M-series chip | Linux (x86-64) |
+| Minimum memory | 4 GB | 4 GB unified memory | 4 GB |
+| Minimum GPU | NVIDIA GeForce GTX 1650 or AMD Radeon RX 6500 XT | Built-in Apple GPU | NVIDIA GeForce GTX 1650 or AMD Radeon RX 6500 XT |
+
 - Monitor: A refresh rate greater than 100 Hz is highly recommended for the best drawing experience
 - Tablet: Use your tablet at its maximum polling/reporting rate.
 
@@ -134,12 +136,12 @@ Shen answers the following questions:
 ### Digital painting vs. Graphics design?
 Ciallo is designed for digital painting--producing hand-drawn illustrations and animations, rather than graphic design tasks such as logos, web layouts, or UI/UX assets.
 
-You may wonder about the difference: think of it like game development compared with front-end web development. Both involve creating visual elements, but they require different technical skills and tools, and two seperate groups of developers working on them.
+You may wonder about the difference: think of it like game development compared with front-end web development. Both involve creating visual elements, but they require different technical skills and tools, and two seperate groups of artists and developers working on them.
 
 With unlimited resources Ciallo could support both, like the Affinity 3 does, but most programs focus on one area for a better user experience:
 Krita, Clip Studio Paint, and Procreate emphasize hand-drawn art, while Adobe Illustrator, Figma, and Inkscape specialize in graphic design.
 
-But Ciallo's stroke-rendering technology is not limited to hand-drawn art. Everywhere needs stylized lines/strokes could use it. Feel free to ask me for support if you'd like to use Ciallo's brushes while developing graphic-design or other software.
+But Ciallo's stroke-rendering technology is not limited to digital painting. Everywhere needs stylized lines/strokes could use it. Feel free to ask me for support if you'd like to use Ciallo's brushes while developing graphic-design or other software.
 
 <details>
 
@@ -187,11 +189,11 @@ If you are use AI coding a single line or even a single character of code, I rec
 
 Ciallo severs for 2D game development. It's wise to stay away from a community enthusiastic on witch hunting.
 
-After migrating to avalonia, Ciallo is now fully coded by AI agents.
-I never sorry for coding with AI.
-Its code architecte and UI/UX are designed by myself with pride and honor, all the unique creations and designs in this software are belonging to me rather than AI.
+After migrating to Avalonia, Ciallo is now fully coded by AI agents.
+I make no apologies for coding with AI.
+Its software architecture and UI/UX were designed by me, and all the unique creations and designs in this software are attributed to me with pride and honor rather than to AI.
 
-If you aganist ai coding in software like this, Adobe's yearly-paid subscription with cancellation fee is the best fit for you.
+If you aganist ai coding in software like this, Adobe's yearly subscription with cancellation fee is the best fit for you.
 
 [Contributing Tab]:https://github.com/ShenCiao/Ciallo?tab=contributing-ov-file
 

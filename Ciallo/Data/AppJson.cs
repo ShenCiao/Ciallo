@@ -1,7 +1,9 @@
+using System.Buffers;
 using System.Collections.Immutable;
 using System.Numerics;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Avalonia.Controls;
 using Avalonia.Media;
 using Ciallo.GuiControl;
 using Ciallo.Tool;
@@ -17,13 +19,32 @@ namespace Ciallo.Data;
     Converters = [typeof(PreferenceColorConverter)])]
 [JsonSerializable(typeof(WorkspaceLayout))]
 [JsonSerializable(typeof(ShortcutProfile))]
-[JsonSerializable(typeof(PreferenceSnapshot))]
-[JsonSerializable(typeof(BrushSnapshot[]))]
-// Tool parameters are referenced directly by the interaction graph generator.
+// The generated settings methods reference these value codecs directly.
 [JsonSerializable(typeof(bool))]
 [JsonSerializable(typeof(int))]
+[JsonSerializable(typeof(long))]
 [JsonSerializable(typeof(float))]
+[JsonSerializable(typeof(float?))]
+[JsonSerializable(typeof(double))]
+[JsonSerializable(typeof(string))]
+[JsonSerializable(typeof(string[]))]
+[JsonSerializable(typeof(TimeSpan))]
+[JsonSerializable(typeof(ShortcutSettingsData))]
+[JsonSerializable(typeof(SavedWindowBounds))]
+[JsonSerializable(typeof(WindowState))]
+[JsonSerializable(typeof(ToolButtonId))]
+[JsonSerializable(typeof(RepairChoice))]
+[JsonSerializable(typeof(BucketOutput))]
+[JsonSerializable(typeof(PickerShape))]
+[JsonSerializable(typeof(ChannelMode))]
 [JsonSerializable(typeof(ImmutableArray<Vector2>))]
+[JsonSerializable(typeof(Vector4))]
+[JsonSerializable(typeof(ImageTexture))]
+[JsonSerializable(typeof(BrushLabel[]))]
+[JsonSerializable(typeof(BrushFlags))]
+[JsonSerializable(typeof(BlendMode))]
+[JsonSerializable(typeof(BrushRenderingType))]
+[JsonSerializable(typeof(StampFlags))]
 [JsonSerializable(typeof(Color?))]
 [JsonSerializable(typeof(CreationStrategy))]
 [JsonSerializable(typeof(FillMode))]
@@ -31,7 +52,16 @@ namespace Ciallo.Data;
 [JsonSerializable(typeof(LiquifyMode))]
 [JsonSerializable(typeof(SelectMode))]
 [JsonSerializable(typeof(StrokeMode))]
-internal sealed partial class AppJson : JsonSerializerContext;
+internal sealed partial class AppJson : JsonSerializerContext
+{
+    internal static byte[] Encode(Action<Utf8JsonWriter> write)
+    {
+        var bytes = new ArrayBufferWriter<byte>();
+        using (var writer = new Utf8JsonWriter(bytes, new() { Indented = Default.Options.WriteIndented }))
+            write(writer);
+        return bytes.WrittenSpan.ToArray();
+    }
+}
 
 internal sealed class PreferenceColorConverter : JsonConverter<Color>
 {

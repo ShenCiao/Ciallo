@@ -4,7 +4,7 @@ using R3;
 
 namespace Ciallo.Data;
 
-[DataContract, ToSerialize]
+[DataContract, ToSerialize, GenerateSettings(CopyOnly = true)]
 public sealed partial class FillBrushSetting
 {
     [DataMember] public BindableReactiveProperty<string> Name { get; } = new("");
@@ -21,14 +21,7 @@ public sealed partial class FillBrushSetting
         return color;
     }
 
-    public FillBrushSetting CopySettings() => new()
-    {
-        Name = { Value = Name.Value },
-        MarkerTexture = { Value = MarkerTexture.Value },
-        MarkerColor = { Value = MarkerColor.Value },
-        FillColor = { Value = FillColor.Value },
-        ActiveBrushFlags = { Value = ActiveBrushFlags.Value },
-    };
+    public FillBrushSetting CopySettings() => CopySettingsTo(new());
 }
 
 [Flags]

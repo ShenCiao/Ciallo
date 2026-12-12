@@ -1,4 +1,4 @@
-using System.Text.Json;
+using System.Text;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
@@ -41,7 +41,7 @@ public sealed class ShortcutTests
         prefs.InputMap.Bind(AppHotkeys.Edit.Undo, [new(Key.F8), new(Key.OemPlus, KeyModifiers.Shift)]);
         prefs.InputMap.Bind(AppHotkeys.Edit.Redo, []);
         using var restored = new Preference();
-        restored.PopulateFromJson(JsonSerializer.Serialize(PreferenceSnapshot.Capture(prefs), AppJson.Default.PreferenceSnapshot));
+        restored.PopulateFromJson(Encoding.UTF8.GetString(prefs.Encode()));
         var map = restored.InputMap;
         Assert.Equal("Tablet", map.Active);
         Assert.Equal([new KeyGesture(Key.F8), new KeyGesture(Key.OemPlus, KeyModifiers.Shift)], map[AppHotkeys.Edit.Undo]);

@@ -4,7 +4,7 @@ using R3;
 
 namespace Ciallo.Data;
 
-[DataContract, ToSerialize]
+[DataContract, ToSerialize, GenerateSettings(CopyOnly = true)]
 public sealed partial class CommonLayerSetting
 {
     [DataMember] public BindableReactiveProperty<string> Name { get; } = new("");
@@ -15,16 +15,7 @@ public sealed partial class CommonLayerSetting
     [DataMember] public BindableReactiveProperty<LayerBlendMode> BlendMode { get; } = new();
     [DataMember] public BindableReactiveProperty<bool> ClippingMask { get; } = new(false);
 
-    public CommonLayerSetting CopySettings() => new()
-    {
-        Name = { Value = Name.Value },
-        IsVisible = { Value = IsVisible.Value },
-        Opacity = { Value = Opacity.Value },
-        MarkColor = { Value = MarkColor.Value },
-        IsLocked = { Value = IsLocked.Value },
-        BlendMode = { Value = BlendMode.Value },
-        ClippingMask = { Value = ClippingMask.Value },
-    };
+    public CommonLayerSetting CopySettings() => CopySettingsTo(new());
 }
 
 public enum LayerBlendMode { Normal, Add, Multiply }

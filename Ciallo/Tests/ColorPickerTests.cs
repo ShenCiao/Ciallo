@@ -18,8 +18,13 @@ namespace Ciallo.Tests;
 [Collection("Frent worlds")]
 public sealed class ColorPickerTests : IDisposable
 {
-    private readonly PickerSnapshot _pickerSettings = PickerSnapshot.Capture(Global.AppPreference.ColorPicker);
-    public void Dispose() => _pickerSettings.Apply(Global.AppPreference.ColorPicker);
+    private readonly ColorPickerPreferences _pickerSettings = Global.AppPreference.ColorPicker.CopySettingsTo(new());
+
+    public void Dispose()
+    {
+        _pickerSettings.CopySettingsTo(Global.AppPreference.ColorPicker);
+        _pickerSettings.Dispose();
+    }
 
     [AvaloniaTheory]
     [InlineData(200)]

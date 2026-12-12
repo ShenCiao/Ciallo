@@ -6,7 +6,7 @@ using R3;
 
 namespace Ciallo.Data;
 
-[DataContract, ToSerialize]
+[DataContract, ToSerialize, GenerateSettings(RequireAll = true)]
 public sealed partial class StrokeBrushSetting
 {
     [DataMember] public BindableReactiveProperty<string> Name { get; } = new("");
@@ -39,7 +39,7 @@ public sealed partial class StrokeBrushSetting
         return color;
     }
 
-    public StrokeBrushSetting CopySettings() => BrushSnapshot.Capture(this).Restore();
+    public StrokeBrushSetting CopySettings() => CopySettingsTo(new());
 }
 
 public enum BlendMode { Normal, Erase }

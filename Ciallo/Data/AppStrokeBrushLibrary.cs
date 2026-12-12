@@ -63,13 +63,26 @@ internal static class AppStrokeBrushLibrary
     }
 
     internal static byte[] Encode(IEnumerable<StrokeBrushSetting> brushes) =>
-        JsonSerializer.SerializeToUtf8Bytes(brushes.Select(BrushSnapshot.Capture).ToArray(), AppJson.Default.BrushSnapshotArray);
+        AppJson.Encode(writer =>
+        {
+            writer.WriteStartArray();
+            foreach (var brush in brushes) brush.WriteSettings(writer);
+            writer.WriteEndArray();
+        });
 
     internal static StrokeBrushSetting[] Decode(ReadOnlySpan<byte> json)
     {
-        var brushes = JsonSerializer.Deserialize(json, AppJson.Default.BrushSnapshotArray)
-            ?? throw new InvalidDataException("Expected a brush list.");
-        return brushes.Select(brush => brush.Restore()).ToArray();
+        var array = JsonElement.Parse(json);
+        if (array.ValueKind != JsonValueKind.Array) throw new InvalidDataException("Expected a brush list.");
+        var brushes = new StrokeBrushSetting[array.GetArrayLength()];
+        int index = 0;
+        foreach (var item in array.EnumerateArray())
+        {
+            var brush = new StrokeBrushSetting();
+            brush.ApplySettings(item);
+            brushes[index++] = brush;
+        }
+        return brushes;
     }
 
     internal static List<StrokeBrushSetting> BuiltIns()

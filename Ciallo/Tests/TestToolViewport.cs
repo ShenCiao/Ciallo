@@ -1,6 +1,7 @@
 using Ciallo.Data;
 using Ciallo.GuiControl;
 using Ciallo.Rendering;
+using Ciallo.Tool;
 using Frent;
 
 namespace Ciallo.Tests;
@@ -8,7 +9,7 @@ namespace Ciallo.Tests;
 internal sealed class TestToolViewport : IDisposable
 {
     private readonly IDisposable _binding;
-    private readonly ToolSettings _savedTools = Global.AppPreference.Tools.Snapshot();
+    private readonly ToolPreferences _savedTools = Global.AppPreference.Tools.CopySettingsTo(new());
     private readonly ToolButtonId _button = Global.AppPreference.ToolSelection.Selected.Value;
     private readonly RepairChoice _repair = Global.AppPreference.ToolSelection.Repair.Value;
     internal DocumentCanvas Canvas { get; }
@@ -26,7 +27,8 @@ internal sealed class TestToolViewport : IDisposable
     {
         _binding.Dispose();
         Canvas.Dispose();
-        Global.AppPreference.Tools.Restore(_savedTools);
+        _savedTools.CopySettingsTo(Global.AppPreference.Tools);
+        _savedTools.Dispose();
         Global.AppPreference.ToolSelection.Repair.Value = _repair;
         Global.AppPreference.ToolSelection.Selected.Value = _button;
     }

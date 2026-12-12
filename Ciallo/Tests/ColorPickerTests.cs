@@ -459,14 +459,13 @@ public sealed class ColorPickerTests : IDisposable
             window.Show();
             Dispatcher.UIThread.RunJobs();
             var editor = Open();
-            var text = editor
-                .GetVisualDescendants()
-                .OfType<TextBox>()
-                .Single(t => t.Name == "ColorText");
-            text.Text = "12345678";
-            KeyOn(text, Key.Enter);
+            editor.ColorText.Focus();
+            editor.ColorText.Text = "12345678";
+            editor.Focus(); // Leaving the field commits the edit before Escape cancels the popup.
             Assert.NotEqual(remembered, button.Color);
-            KeyOn(text, Key.Escape);
+
+            var root = TopLevel.GetTopLevel(editor)!;
+            root.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
             Dispatcher.UIThread.RunJobs();
             Assert.Empty(window.OpenedPopups);
             Assert.Equal(remembered, button.Color);
@@ -485,10 +484,6 @@ public sealed class ColorPickerTests : IDisposable
                 .OfType<ColorPicker>()
                 .Single();
         }
-        static void KeyOn(TextBox text, Key key) =>
-            text.RaiseEvent(
-                new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = key }
-            );
     }
 
     [AvaloniaFact]

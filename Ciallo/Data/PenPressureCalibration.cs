@@ -9,15 +9,14 @@ namespace Ciallo.Data;
 public sealed class PenPressureCalibration(Preference preference) : IDisposable
 {
     public BindableReactiveProperty<PenPressureEntry?> Measurement { get; } = new(null);
-    public BindableReactiveProperty<float> FullPressureReading { get; } = new(1);
     public BindableReactiveProperty<ImmutableArray<Vector2>> Curve => preference.PenPressureRemapCurve;
 
-    public void Dispose() => Disposable.Dispose(Measurement, FullPressureReading);
+    public void Dispose() => Measurement.Dispose();
 
     public bool Straighten()
     {
         if (Measurement.Value is not { } entry ||
-            PressureRemapSolver.Straighten(entry.Records, FullPressureReading.Value) is not { } curve)
+            PressureRemapSolver.Straighten(entry.Records, Curve.Value[^1].X) is not { } curve)
             return false;
         Curve.Value = curve;
         return true;

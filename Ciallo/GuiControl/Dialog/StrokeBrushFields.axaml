@@ -48,35 +48,31 @@
     <w:NumberSlider x:Name="IndependentRadiusInput" Classes="brushRadius" ToolTip.Tip="{loc:Tr Independent Radius Tooltip}"
                     Value="{Undoable {Binding IndependentRadius}, Part={x:Static local:BrushParts.EnabledRadius}, Label='Independent radius'}"/>
   </w:PropertyRow>
-  <StackPanel>
-    <CheckBox x:Name="Pressure2Flow" Content="{loc:Tr Pressure2Flow}" ToolTip.Tip="{loc:Tr Pressure → flow}"
-              IsChecked="{Undoable {Binding ActiveBrushFlags}, Part={local:BrushFlag {x:Static d:BrushFlags.Pressure2Flow}},
-                                   Policy={x:Static cmd:CommitPolicy.Separate}, Label='Pressure2Flow'}"/>
-    <w:MappingCurveEditor IsVisible="{Binding #Pressure2Flow.IsChecked}" MinHeight="{Binding (TextElement.FontSize), RelativeSource={RelativeSource Self}, Converter={w:ScaleBy 9}}"
-                          Curve="{Undoable {Binding Pressure2FlowCurve}, Label='Pressure → flow'}"/>
-  </StackPanel>
-  <StackPanel>
-    <CheckBox x:Name="Dash" Content="{loc:Tr Dash}"
-              IsChecked="{Undoable {Binding ActiveBrushFlags}, Part={local:BrushFlag {x:Static d:BrushFlags.Dash}},
-                                   Policy={x:Static cmd:CommitPolicy.Separate}, Label='Dash'}"/>
-    <local:BrushDashFields IsVisible="{Binding #Dash.IsChecked}"/>
-  </StackPanel>
-  <StackPanel>
-    <CheckBox x:Name="Pressure2Radius" Content="{loc:Tr Pressure2Radius}" ToolTip.Tip="{loc:Tr Pressure → radius}"
-              IsChecked="{Undoable {Binding ActiveBrushFlags}, Part={local:BrushFlag {x:Static d:BrushFlags.Pressure2Radius}},
-                                   Policy={x:Static cmd:CommitPolicy.Separate}, Label='Pressure2Radius'}"/>
-    <w:MappingCurveEditor x:Name="RadiusCurve" MinimumValue="0.01" IsVisible="{Binding #Pressure2Radius.IsChecked}" MinHeight="{Binding (TextElement.FontSize), RelativeSource={RelativeSource Self}, Converter={w:ScaleBy 9}}"
-                          Curve="{Undoable {Binding Pressure2RadiusCurve}, Label='Pressure → radius'}"/>
-  </StackPanel>
+  <w:PropertyRow Classes="curve">
+    <w:PropertyRow.Header>
+      <CheckBox x:Name="Pressure2Flow" Content="{loc:Tr Pressure2Flow}" ToolTip.Tip="{loc:Tr Pressure → flow}"
+                IsChecked="{Undoable {Binding ActiveBrushFlags}, Part={local:BrushFlag {x:Static d:BrushFlags.Pressure2Flow}},
+                                     Policy={x:Static cmd:CommitPolicy.Separate}, Label='Pressure2Flow'}"/>
+    </w:PropertyRow.Header>
+    <w:MappingCurveEditor Curve="{Undoable {Binding Pressure2FlowCurve}, Label='Pressure → flow'}"/>
+  </w:PropertyRow>
+  <w:PropertyRow Classes="curve">
+    <w:PropertyRow.Header>
+      <CheckBox x:Name="Pressure2Radius" Content="{loc:Tr Pressure2Radius}" ToolTip.Tip="{loc:Tr Pressure → radius}"
+                IsChecked="{Undoable {Binding ActiveBrushFlags}, Part={local:BrushFlag {x:Static d:BrushFlags.Pressure2Radius}},
+                                     Policy={x:Static cmd:CommitPolicy.Separate}, Label='Pressure2Radius'}"/>
+    </w:PropertyRow.Header>
+    <w:MappingCurveEditor x:Name="RadiusCurve" MinimumValue="0.01"
+                         Curve="{Undoable {Binding Pressure2RadiusCurve}, Label='Pressure → radius'}"/>
+  </w:PropertyRow>
   <StackPanel Classes="properties" IsVisible="{Binding RenderingType.Value, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static d:BrushRenderingType.Airbrush}}">
     <w:PropertyRow Header="{loc:Tr Opacity density}">
       <w:NumberSlider Classes="brushStep" Minimum="0.1" Maximum="6" Increment="0.01" IsExponential="True" AllowAboveMaximum="True"
                       Value="{Undoable {Binding AlphaDensity}, Label='Opacity density'}"/>
     </w:PropertyRow>
-    <StackPanel Classes="properties">
-      <TextBlock Text="{loc:Tr Falloff}"/>
-      <w:MappingCurveEditor MinHeight="{Binding (TextElement.FontSize), RelativeSource={RelativeSource Self}, Converter={w:ScaleBy 9}}" Curve="{Undoable {Binding FalloffCurve}, Label='Falloff'}"/>
-    </StackPanel>
+    <w:PropertyRow Classes="curve" Header="{loc:Tr Falloff}">
+      <w:MappingCurveEditor Kind="Radial" Curve="{Undoable {Binding FalloffCurve}, Label='Falloff'}"/>
+    </w:PropertyRow>
   </StackPanel>
   <StackPanel Classes="properties" IsVisible="{Binding RenderingType.Value, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static d:BrushRenderingType.Stamp}}">
     <StackPanel>
@@ -93,15 +89,14 @@
       <w:ImageEditor IsVisible="{Binding #MaskTexture.IsChecked}" LoadAsBrushMask="True"
                      Value="{Undoable {Binding MaskTexture}, Label='Mask'}"/>
     </StackPanel>
-    <StackPanel>
-      <CheckBox x:Name="MaskDisk" Content="{loc:Tr MaskDisk}"
-                IsChecked="{Undoable {Binding ActiveStampFlags}, Part={local:BrushFlag {x:Static d:StampFlags.MaskDisk}},
-                                     Policy={x:Static cmd:CommitPolicy.Separate}, Label='MaskDisk'}"/>
-      <StackPanel IsVisible="{Binding #MaskDisk.IsChecked}">
-        <TextBlock Text="{loc:Tr Disk opacity}"/>
-        <w:MappingCurveEditor MinHeight="{Binding (TextElement.FontSize), RelativeSource={RelativeSource Self}, Converter={w:ScaleBy 9}}" Curve="{Undoable {Binding DiskOpacityCurve}, Label='Disk opacity'}"/>
-      </StackPanel>
-    </StackPanel>
+    <w:PropertyRow Classes="curve">
+      <w:PropertyRow.Header>
+        <CheckBox x:Name="MaskDisk" Content="{loc:Tr MaskDisk}" ToolTip.Tip="{loc:Tr Disk opacity}"
+                  IsChecked="{Undoable {Binding ActiveStampFlags}, Part={local:BrushFlag {x:Static d:StampFlags.MaskDisk}},
+                                       Policy={x:Static cmd:CommitPolicy.Separate}, Label='MaskDisk'}"/>
+      </w:PropertyRow.Header>
+      <w:MappingCurveEditor Kind="Radial" Curve="{Undoable {Binding DiskOpacityCurve}, Label='Disk opacity'}"/>
+    </w:PropertyRow>
     <w:PropertyRow Header="{loc:Tr Stamp interval}">
       <w:NumberSlider Classes="brushStep" Minimum="0.015625" Maximum="6" Increment="0.001" IsExponential="True"
                       AllowBelowMinimum="True" AllowAboveMaximum="True"
@@ -120,5 +115,11 @@
       <w:NumberSlider Classes="brushStep" Minimum="0" Maximum="{x:Static local:BrushParts.MaxRotationNoise}" Increment="0.01"
                       Value="{Undoable {Binding RotationNoiseAmplitude}, Label='Rotation noise'}"/>
     </w:PropertyRow>
+  </StackPanel>
+  <StackPanel>
+    <CheckBox x:Name="Dash" Content="{loc:Tr Dash}"
+              IsChecked="{Undoable {Binding ActiveBrushFlags}, Part={local:BrushFlag {x:Static d:BrushFlags.Dash}},
+                                   Policy={x:Static cmd:CommitPolicy.Separate}, Label='Dash'}"/>
+    <local:BrushDashFields IsVisible="{Binding #Dash.IsChecked}"/>
   </StackPanel>
 </StackPanel>

@@ -14,11 +14,11 @@
   <data name="ResetScale" xml:space="preserve"><value>重設為 100%</value></data>
   <data name="Language" xml:space="preserve"><value>語言</value></data>
   <data name="PressureLibrary" xml:space="preserve"><value>筆壓校正</value></data>
-  <data name="PressureLibraryHint" xml:space="preserve"><value>選擇你的繪圖板和筆，用內建的實測資料校正筆壓。</value></data>
+  <data name="PressureLibraryHint" xml:space="preserve"><value>選擇你的繪圖板和筆，校正筆壓。</value></data>
   <data name="Brand" xml:space="preserve"><value>品牌</value></data>
   <data name="Pen" xml:space="preserve"><value>感壓筆</value></data>
   <data name="Tablet" xml:space="preserve"><value>繪圖板</value></data>
-  <data name="NoMeasurements" xml:space="preserve"><value>還沒有選擇測量紀錄。</value></data>
+  <data name="NoBrand" xml:space="preserve"><value>未選擇品牌</value></data>
   <data name="Timeline" xml:space="preserve"><value>時間軸</value></data>
   <data name="Layers" xml:space="preserve"><value>圖層</value></data>
   <data name="Folder" xml:space="preserve"><value>資料夾</value></data>
@@ -31,20 +31,25 @@
   <data name="MeasurementDate" xml:space="preserve"><value>量測紀錄</value></data>
   <data name="SelectedMeasurement" xml:space="preserve"><value>{0} · 共 {1} 個測量點</value></data>
   <data name="PhysicalForce" xml:space="preserve"><value>筆尖力道（克）</value></data>
-  <data name="PressureOutput" xml:space="preserve"><value>筆壓</value></data>
   <data name="RawPressure" xml:space="preserve"><value>筆的原始讀數</value></data>
   <data name="MeasuredPressure" xml:space="preserve"><value>實測筆壓</value></data>
   <data name="MappedPressure" xml:space="preserve"><value>調整後</value></data>
   <data name="PressureMapping" xml:space="preserve"><value>筆壓曲線</value></data>
-  <data name="FullPressureReading" xml:space="preserve"><value>筆讀數達到多少算「滿壓」</value></data>
   <data name="AutoCalibrate" xml:space="preserve"><value>自動校正</value></data>
-  <data name="AutoCalibrationHint" xml:space="preserve"><value>自動校正會根據實測資料產生一條盡量簡單的曲線，讓筆壓隨下筆力道均勻變化。想用更輕的力道畫出滿壓，先調低滿壓讀數，再校正一次。</value></data>
+  <data name="AutoCalibrationHint" xml:space="preserve"><value>自動校正會根據實測資料產生一條曲線，讓軟體接收到的筆壓隨下筆力道呈線性變化。</value></data>
   <data name="CalibrationUnavailable" xml:space="preserve"><value>這份測量資料在目前滿壓讀數以下沒有可用資料，無法校正。</value></data>
-  <data name="LinearCurve" xml:space="preserve"><value>恢復直線</value></data>
+  <data name="LinearCurve" xml:space="preserve"><value>直線</value></data>
   <data name="SoftCurve" xml:space="preserve"><value>柔和</value></data>
   <data name="FirmCurve" xml:space="preserve"><value>偏硬</value></data>
-  <data name="SCurve" xml:space="preserve"><value>S 型曲線</value></data>
-  <data name="MappingCurveHint" xml:space="preserve"><value>在曲線上點擊可新增控制點，並能立即拖曳（最多 12 個）。要刪除控制點，把它拖出圖表外再放開；拖回圖表內則保留。也可以選取後按 Delete。至少保留 1 個點。首尾兩個點之外，筆壓維持不變。方向鍵微調，Shift 加快，Esc 取消拖曳。</value></data>
+  <data name="SCurve" xml:space="preserve"><value>S 型</value></data>
+  <data name="LightPressure" xml:space="preserve"><value>輕壓</value></data>
+  <data name="HeavyPressure" xml:space="preserve"><value>重壓</value></data>
+  <data name="CurveCenter" xml:space="preserve"><value>中心</value></data>
+  <data name="CurveEdge" xml:space="preserve"><value>邊緣</value></data>
+  <data name="HalfRadius" xml:space="preserve"><value>半徑一半處</value></data>
+  <data name="ReleaseToDelete" xml:space="preserve"><value>放開刪除</value></data>
+  <data name="PressureResponse" xml:space="preserve"><value>筆壓反應</value></data>
+  <data name="MappingCurveHint" xml:space="preserve"><value>點選曲線可新增控制點。將控制點拖出圖表，或選取後按 Delete 即可刪除。用方向鍵微調選取的控制點，按住 Shift 可加快移動。</value></data>
   <data name="TopologyRepair" xml:space="preserve"><value>線稿修復</value></data>
   <data name="RepairMethod" xml:space="preserve"><value>修復方式</value></data>
   <data name="GapRepair" xml:space="preserve"><value>補上缺口</value></data>

@@ -14,11 +14,11 @@
   <data name="ResetScale" xml:space="preserve"><value>100%로 초기화</value></data>
   <data name="Language" xml:space="preserve"><value>언어</value></data>
   <data name="PressureLibrary" xml:space="preserve"><value>필압 보정</value></data>
-  <data name="PressureLibraryHint" xml:space="preserve"><value>사용하는 태블릿과 펜을 고르면 내장된 실측 데이터로 필압을 보정할 수 있습니다.</value></data>
+  <data name="PressureLibraryHint" xml:space="preserve"><value>사용하는 태블릿과 펜을 선택해 필압을 보정하세요.</value></data>
   <data name="Brand" xml:space="preserve"><value>제조사</value></data>
   <data name="Pen" xml:space="preserve"><value>펜</value></data>
   <data name="Tablet" xml:space="preserve"><value>태블릿</value></data>
-  <data name="NoMeasurements" xml:space="preserve"><value>아직 선택한 측정 기록이 없습니다.</value></data>
+  <data name="NoBrand" xml:space="preserve"><value>브랜드 미선택</value></data>
   <data name="Timeline" xml:space="preserve"><value>타임라인</value></data>
   <data name="Layers" xml:space="preserve"><value>레이어</value></data>
   <data name="Folder" xml:space="preserve"><value>폴더</value></data>
@@ -31,20 +31,25 @@
   <data name="MeasurementDate" xml:space="preserve"><value>측정 기록</value></data>
   <data name="SelectedMeasurement" xml:space="preserve"><value>{0} · 측정 지점 {1}개</value></data>
   <data name="PhysicalForce" xml:space="preserve"><value>펜촉에 가해지는 힘(g)</value></data>
-  <data name="PressureOutput" xml:space="preserve"><value>필압</value></data>
   <data name="RawPressure" xml:space="preserve"><value>펜의 원래 값</value></data>
   <data name="MeasuredPressure" xml:space="preserve"><value>실측 필압</value></data>
   <data name="MappedPressure" xml:space="preserve"><value>조정 후</value></data>
   <data name="PressureMapping" xml:space="preserve"><value>필압 곡선</value></data>
-  <data name="FullPressureReading" xml:space="preserve"><value>최대 필압으로 보는 펜 값</value></data>
   <data name="AutoCalibrate" xml:space="preserve"><value>자동 보정</value></data>
-  <data name="AutoCalibrationHint" xml:space="preserve"><value>자동 보정은 측정 데이터로 단순한 곡선을 만들어, 누르는 힘에 따라 필압이 고르게 변하도록 합니다. 가벼운 힘으로 최대 필압에 닿게 하려면 최대 필압 값을 낮춘 뒤 다시 보정하세요.</value></data>
+  <data name="AutoCalibrationHint" xml:space="preserve"><value>자동 보정은 실측 데이터를 바탕으로 곡선을 만들어 펜을 누르는 힘에 따라 앱이 받는 필압이 선형으로 변하도록 합니다.</value></data>
   <data name="CalibrationUnavailable" xml:space="preserve"><value>이 측정 데이터에는 현재 최대 필압 값 아래에 쓸 수 있는 데이터가 없어 보정할 수 없습니다.</value></data>
-  <data name="LinearCurve" xml:space="preserve"><value>직선으로 되돌리기</value></data>
+  <data name="LinearCurve" xml:space="preserve"><value>직선</value></data>
   <data name="SoftCurve" xml:space="preserve"><value>부드럽게</value></data>
   <data name="FirmCurve" xml:space="preserve"><value>단단하게</value></data>
   <data name="SCurve" xml:space="preserve"><value>S자 곡선</value></data>
-  <data name="MappingCurveHint" xml:space="preserve"><value>곡선을 클릭하면 점이 추가되고 바로 끌 수 있습니다(최대 12개). 점을 지우려면 그래프 밖으로 끌어낸 뒤 놓으세요. 그래프 안으로 되돌리면 유지됩니다. 선택한 뒤 Delete 키로도 지울 수 있습니다. 점은 최소 1개 남습니다. 첫 점과 마지막 점 바깥에서는 필압이 일정합니다. 방향키로 미세 조정, Shift로 크게 이동, Esc로 끌기를 취소합니다.</value></data>
+  <data name="LightPressure" xml:space="preserve"><value>약하게</value></data>
+  <data name="HeavyPressure" xml:space="preserve"><value>강하게</value></data>
+  <data name="CurveCenter" xml:space="preserve"><value>중심</value></data>
+  <data name="CurveEdge" xml:space="preserve"><value>가장자리</value></data>
+  <data name="HalfRadius" xml:space="preserve"><value>반지름의 절반 지점</value></data>
+  <data name="ReleaseToDelete" xml:space="preserve"><value>놓아서 삭제</value></data>
+  <data name="PressureResponse" xml:space="preserve"><value>필압 응답</value></data>
+  <data name="MappingCurveHint" xml:space="preserve"><value>곡선을 클릭하면 제어점이 추가됩니다. 제어점을 그래프 밖으로 끌거나 선택한 뒤 Delete 키를 누르면 삭제됩니다. 방향키로 선택한 제어점의 위치를 미세 조정할 수 있습니다. Shift 키를 누른 채 움직이면 더 빠르게 이동합니다.</value></data>
   <data name="TopologyRepair" xml:space="preserve"><value>선화 수정</value></data>
   <data name="RepairMethod" xml:space="preserve"><value>복구 방법</value></data>
   <data name="GapRepair" xml:space="preserve"><value>틈 메우기</value></data>

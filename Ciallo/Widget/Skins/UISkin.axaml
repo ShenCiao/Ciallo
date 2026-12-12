@@ -20,6 +20,9 @@
       <SolidColorBrush x:Key="UI.DisabledTextBrush" Color="{DynamicResource UI.DisabledTextColor}"/>
       <SolidColorBrush x:Key="UI.EdgeBrush" Color="{DynamicResource UI.EdgeColor}"/>
 
+      <SolidColorBrush x:Key="Chart.CurveBrush" Color="{DynamicResource Chart.CurveColor}"/>
+      <SolidColorBrush x:Key="Chart.ReferenceBrush" Color="{DynamicResource Chart.ReferenceColor}"/>
+      <SolidColorBrush x:Key="Chart.BackgroundBrush" Color="{DynamicResource Chart.BackgroundColor}"/>
       <SolidColorBrush x:Key="UI.TitleBarBrush" Color="{DynamicResource UI.TitleBarColor}"/>
       <SolidColorBrush x:Key="UI.ClearBrush" Color="Transparent"/>
 
@@ -294,11 +297,31 @@
     <Setter Property="Background" Value="Transparent"/>
   </Style>
   <Style Selector=":is(w|ChartControl)">
-    <Setter Property="AxisTitleSize" Value="{DynamicResource ChartAxisTitleSize}"/>
-    <Setter Property="FigureColor" Value="Transparent"/>
-    <Setter Property="PlotAreaColor" Value="{DynamicResource UI.InteractionColor}"/>
-    <Setter Property="AxisColor" Value="{DynamicResource UI.TextColor}"/>
-    <Setter Property="GridLineColor" Value="{DynamicResource UI.EdgeColor}"/>
+    <Setter Property="TextElement.FontSize" Value="{DynamicResource UI.CaptionSize}"/>
+    <Setter Property="PlotAreaColor" Value="{DynamicResource Chart.BackgroundColor}"/>
+    <Setter Property="AxisColor" Value="{DynamicResource UI.SecondaryTextColor}"/>
+    <Setter Property="GridLineColor" Value="{DynamicResource Chart.GridColor}"/>
+    <Setter Property="CurveColor" Value="{DynamicResource Chart.CurveColor}"/>
+    <Setter Property="CurveWidth" Value="{DynamicResource Chart.CurveWidth}"/>
+  </Style>
+  <Style Selector="w|MappingCurveEditor">
+    <Setter Property="DeleteColor" Value="{DynamicResource Chart.DeleteColor}"/>
+  </Style>
+  <Style Selector="w|PolylineChart">
+    <Setter Property="ReferenceColor" Value="{DynamicResource Chart.ReferenceColor}"/>
+  </Style>
+  <Style Selector="TextBlock.chartHeading">
+    <Setter Property="FontSize" Value="{DynamicResource Chart.HeadingSize}"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
+    <Setter Property="TextWrapping" Value="Wrap"/>
+  </Style>
+  <Style Selector="TextBlock.chartCaption, TextBlock.curveReadout">
+    <Setter Property="FontSize" Value="{DynamicResource UI.CaptionSize}"/>
+    <Setter Property="Foreground" Value="{DynamicResource UI.SecondaryTextBrush}"/>
+    <Setter Property="TextWrapping" Value="Wrap"/>
+  </Style>
+  <Style Selector="TextBlock.curveReadout">
+    <Setter Property="Foreground" Value="{DynamicResource Chart.CurveBrush}"/>
   </Style>
   <Style Selector="ListBoxItem:disabled /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Foreground" Value="{DynamicResource UI.DisabledTextBrush}"/>

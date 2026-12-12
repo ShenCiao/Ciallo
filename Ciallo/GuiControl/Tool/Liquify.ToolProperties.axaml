@@ -36,9 +36,28 @@
       </w:PropertyRow>
       <CheckBox Content="{loc:Tr Adjust thickness too}" ToolTip.Tip="{loc:Tr Pressure Thickness Coupling Hint}" IsChecked="{Binding SyncPressureToThickness.Value, Mode=TwoWay}"/>
     </StackPanel>
-    <TextBlock Text="{loc:Tr Liquify falloff}"/>
-    <w:MappingCurveEditor MinHeight="{Binding (TextElement.FontSize), RelativeSource={RelativeSource Self}, Converter={w:ScaleBy 12}}"
-                          Curve="{Binding FalloffCurve.Value, Mode=TwoWay}"/>
+    <w:AdaptivePair ColumnDefinitions="1.1*,*" MinimumColumnEms="8" ColumnSpacing="{DynamicResource PropertyRowSpacing}" RowSpacing="{DynamicResource UI.ItemSpacing}">
+      <TextBlock Text="{loc:Tr Liquify falloff}" TextWrapping="Wrap"/>
+      <TextBlock Classes="curveReadout" Text="{Binding #FalloffEditor.Readout}" TextAlignment="Right"/>
+    </w:AdaptivePair>
+    <StackPanel Spacing="{DynamicResource UI.ItemSpacing}">
+      <w:MappingCurveEditor x:Name="FalloffEditor" Kind="Radial" MinHeight="{w:Em 12}" Curve="{Binding FalloffCurve.Value, Mode=TwoWay}"/>
+      <ContentControl DataContext="{Binding #FalloffEditor}" Template="{DynamicResource CurveScale}"/>
+    </StackPanel>
+    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource PropertyGroupSpacing}"
+          DataContext="{Binding #FalloffEditor.Curve, Converter={x:Static w:FalloffPreview.FromCurve}}">
+      <Grid x:DataType="w:FalloffPreview" VerticalAlignment="Center">
+        <Ellipse Width="{w:Em 5}" Height="{w:Em 5}" Fill="{DynamicResource Chart.BackgroundBrush}"/>
+        <Ellipse Fill="{DynamicResource Chart.CurveBrush}" OpacityMask="{Binding Mask}"/>
+      </Grid>
+      <StackPanel Grid.Column="1" x:DataType="w:FalloffPreview" VerticalAlignment="Center" Spacing="{DynamicResource UI.ItemSpacing}">
+        <TextBlock Text="{loc:Tr Strength}" TextWrapping="Wrap"/>
+        <w:AdaptivePair ColumnDefinitions="*,Auto" MinimumColumnEms="5" ColumnSpacing="{DynamicResource PropertyRowSpacing}">
+          <TextBlock Classes="chartCaption" Text="{loc:Tr HalfRadius}"/>
+          <TextBlock Classes="curveReadout" Text="{Binding HalfStrength}"/>
+        </w:AdaptivePair>
+      </StackPanel>
+    </Grid>
     <CheckBox Content="{loc:Tr Show selection wireframe}" IsChecked="{Binding ShowSelectionWireframe.Value, Mode=TwoWay}"/>
   </StackPanel>
 </DataTemplate>

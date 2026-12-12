@@ -1,5 +1,5 @@
 <Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:w="using:Ciallo.Widget">
+        xmlns:loc="using:Ciallo.Localization" xmlns:w="using:Ciallo.Widget">
   <Styles.Resources>
     <ControlTheme x:Key="{x:Type w:PropertyRow}" TargetType="w:PropertyRow">
       <Setter Property="MinHeight" Value="{DynamicResource TextControlThemeMinHeight}"/>
@@ -23,7 +23,50 @@
         <Setter Property="IsVisible" Value="False"/>
       </Style>
     </ControlTheme>
+    <ControlTemplate x:Key="CurveScale" TargetType="ContentControl">
+      <Grid ColumnDefinitions="*,Auto,*" ColumnSpacing="{DynamicResource UI.ItemSpacing}" x:DataType="w:MappingCurveEditor"
+            Classes.radial="{Binding Kind, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static w:CurveKind.Radial}}">
+        <Grid.Styles>
+          <Style Selector="Grid.radial > TextBlock.start"><Setter Property="Text" Value="{loc:Tr CurveCenter}"/></Style>
+          <Style Selector="Grid.radial > TextBlock.end"><Setter Property="Text" Value="{loc:Tr CurveEdge}"/></Style>
+          <Style Selector="Grid:not(.radial) > TextBlock.start"><Setter Property="Text" Value="{loc:Tr LightPressure}"/></Style>
+          <Style Selector="Grid:not(.radial) > TextBlock.end"><Setter Property="Text" Value="{loc:Tr HeavyPressure}"/></Style>
+        </Grid.Styles>
+        <TextBlock Classes="chartCaption start"/>
+        <TextBlock Grid.Column="1" Classes="chartCaption" Text="50%"/>
+        <TextBlock Grid.Column="2" Classes="chartCaption end" TextAlignment="Right"/>
+      </Grid>
+    </ControlTemplate>
   </Styles.Resources>
+
+  <Style Selector="w|PropertyRow.curve">
+    <Setter Property="Template">
+      <ControlTemplate>
+        <w:AdaptivePair ColumnDefinitions="2*,3.5*" MinimumColumnEms="12" ColumnSpacing="{DynamicResource PropertyRowSpacing}" RowSpacing="{DynamicResource UI.ItemSpacing}">
+          <w:AdaptivePair x:Name="CurveInfo" ColumnDefinitions="1.25*,*" MinimumColumnEms="10" VerticalAlignment="Top"
+                          ColumnSpacing="{DynamicResource PropertyRowSpacing}" RowSpacing="{DynamicResource UI.ItemSpacing}">
+            <ContentPresenter x:Name="PART_HeaderPresenter" Content="{TemplateBinding Header}" TextWrapping="Wrap" VerticalContentAlignment="Center"/>
+            <TextBlock x:Name="Readout" Classes="curveReadout" TextAlignment="Right" DataContext="{TemplateBinding Content}"
+                       x:DataType="w:MappingCurveEditor" Text="{Binding Readout}" VerticalAlignment="Center"/>
+          </w:AdaptivePair>
+          <StackPanel x:Name="CurvePane" Spacing="{DynamicResource UI.ItemSpacing}">
+            <ContentPresenter x:Name="PART_ContentPresenter" Content="{TemplateBinding Content}" HorizontalContentAlignment="Stretch"/>
+            <ContentControl DataContext="{TemplateBinding Content}" Template="{DynamicResource CurveScale}"/>
+          </StackPanel>
+        </w:AdaptivePair>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="w|PropertyRow.curve /template/ w|AdaptivePair#CurveInfo[(Grid.ColumnSpan)=2] > ContentPresenter#PART_HeaderPresenter">
+    <Setter Property="HorizontalContentAlignment" Value="Left"/>
+    <Setter Property="TextAlignment" Value="Left"/>
+  </Style>
+  <Style Selector="w|PropertyRow.curve:off /template/ StackPanel#CurvePane, w|PropertyRow.curve:off /template/ TextBlock#Readout">
+    <Setter Property="IsVisible" Value="False"/>
+  </Style>
+  <Style Selector="w|PropertyRow.curve > w|MappingCurveEditor">
+    <Setter Property="MinHeight" Value="{w:Em 11}"/>
+  </Style>
 
   <Style Selector=":is(StackPanel).properties"><Setter Property="Spacing" Value="{DynamicResource PropertyRowSpacing}"/></Style>
   <Style Selector="w|PropertyRow > CheckBox">

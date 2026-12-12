@@ -14,11 +14,11 @@
   <data name="ResetScale" xml:space="preserve"><value>100% に戻す</value></data>
   <data name="Language" xml:space="preserve"><value>言語</value></data>
   <data name="PressureLibrary" xml:space="preserve"><value>筆圧の調整</value></data>
-  <data name="PressureLibraryHint" xml:space="preserve"><value>お使いの液タブ・ペンタブとペンを選ぶと、内蔵の実測データで筆圧を調整できます。</value></data>
+  <data name="PressureLibraryHint" xml:space="preserve"><value>お使いのペンタブレットとペンを選んで筆圧を調整します。</value></data>
   <data name="Brand" xml:space="preserve"><value>メーカー</value></data>
   <data name="Pen" xml:space="preserve"><value>ペン</value></data>
   <data name="Tablet" xml:space="preserve"><value>ペンタブレット</value></data>
-  <data name="NoMeasurements" xml:space="preserve"><value>測定データがまだ選ばれていません。</value></data>
+  <data name="NoBrand" xml:space="preserve"><value>メーカー未選択</value></data>
   <data name="Timeline" xml:space="preserve"><value>タイムライン</value></data>
   <data name="Layers" xml:space="preserve"><value>レイヤー</value></data>
   <data name="Folder" xml:space="preserve"><value>フォルダー</value></data>
@@ -31,20 +31,25 @@
   <data name="MeasurementDate" xml:space="preserve"><value>測定記録</value></data>
   <data name="SelectedMeasurement" xml:space="preserve"><value>{0} · 測定点 {1} 個</value></data>
   <data name="PhysicalForce" xml:space="preserve"><value>ペン先にかかる力（g）</value></data>
-  <data name="PressureOutput" xml:space="preserve"><value>筆圧</value></data>
   <data name="RawPressure" xml:space="preserve"><value>ペンの生の値</value></data>
   <data name="MeasuredPressure" xml:space="preserve"><value>実測の筆圧</value></data>
   <data name="MappedPressure" xml:space="preserve"><value>調整後</value></data>
   <data name="PressureMapping" xml:space="preserve"><value>筆圧カーブ</value></data>
-  <data name="FullPressureReading" xml:space="preserve"><value>最大筆圧とみなすペンの値</value></data>
   <data name="AutoCalibrate" xml:space="preserve"><value>自動調整</value></data>
-  <data name="AutoCalibrationHint" xml:space="preserve"><value>自動調整は、測定データからシンプルなカーブを作り、押す強さに合わせて筆圧が均等に変わるようにします。弱い力で最大筆圧に届かせたいときは、最大筆圧とみなす値を下げてからもう一度調整してください。</value></data>
+  <data name="AutoCalibrationHint" xml:space="preserve"><value>自動調整では、ペンを押し付ける力に応じてアプリが受け取る筆圧が直線的に変化するように、実測データからカーブを作成します。</value></data>
   <data name="CalibrationUnavailable" xml:space="preserve"><value>この測定データには、現在の最大筆圧の値より下に使えるデータがないため、調整できません。</value></data>
-  <data name="LinearCurve" xml:space="preserve"><value>直線に戻す</value></data>
+  <data name="LinearCurve" xml:space="preserve"><value>直線</value></data>
   <data name="SoftCurve" xml:space="preserve"><value>柔らかめ</value></data>
   <data name="FirmCurve" xml:space="preserve"><value>硬め</value></data>
   <data name="SCurve" xml:space="preserve"><value>S字曲線</value></data>
-  <data name="MappingCurveHint" xml:space="preserve"><value>カーブをクリックするとポイントを追加し、そのまま動かせます（最大 12 個）。ポイントを削除するには、グラフの外までドラッグして離します。グラフ内に戻せば残ります。選んで Delete キーでも削除できます。ポイントは最低 1 個残ります。最初と最後のポイントより外側では筆圧は一定です。矢印キーで微調整、Shift で大きく移動、Esc でドラッグをキャンセルします。</value></data>
+  <data name="LightPressure" xml:space="preserve"><value>弱い</value></data>
+  <data name="HeavyPressure" xml:space="preserve"><value>強い</value></data>
+  <data name="CurveCenter" xml:space="preserve"><value>中心</value></data>
+  <data name="CurveEdge" xml:space="preserve"><value>外縁</value></data>
+  <data name="HalfRadius" xml:space="preserve"><value>半径の中間点</value></data>
+  <data name="ReleaseToDelete" xml:space="preserve"><value>離して削除</value></data>
+  <data name="PressureResponse" xml:space="preserve"><value>筆圧の応答</value></data>
+  <data name="MappingCurveHint" xml:space="preserve"><value>カーブをクリックすると制御点を追加できます。削除するには、点をグラフの外にドラッグするか、選択して Delete キーを押します。選択した点は矢印キーで微調整できます。Shift キーを押しながら操作すると速く移動します。</value></data>
   <data name="TopologyRepair" xml:space="preserve"><value>線画の修復</value></data>
   <data name="RepairMethod" xml:space="preserve"><value>修復方法</value></data>
   <data name="GapRepair" xml:space="preserve"><value>隙間を閉じる</value></data>

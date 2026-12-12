@@ -14,11 +14,11 @@
   <data name="ResetScale" xml:space="preserve"><value>Auf 100 % zurücksetzen</value></data>
   <data name="Language" xml:space="preserve"><value>Sprache</value></data>
   <data name="PressureLibrary" xml:space="preserve"><value>Stiftdruck kalibrieren</value></data>
-  <data name="PressureLibraryHint" xml:space="preserve"><value>Wähle dein Tablet und deinen Stift, um den Druck mit eingebauten Messwerten zu kalibrieren.</value></data>
+  <data name="PressureLibraryHint" xml:space="preserve"><value>Wähle dein Grafiktablett und deinen Stift, um den Stiftdruck zu kalibrieren.</value></data>
   <data name="Brand" xml:space="preserve"><value>Hersteller</value></data>
   <data name="Pen" xml:space="preserve"><value>Stift</value></data>
   <data name="Tablet" xml:space="preserve"><value>Grafiktablett</value></data>
-  <data name="NoMeasurements" xml:space="preserve"><value>Noch keine Messung ausgewählt.</value></data>
+  <data name="NoBrand" xml:space="preserve"><value>Keine Marke ausgewählt</value></data>
   <data name="Timeline" xml:space="preserve"><value>Zeitleiste</value></data>
   <data name="Layers" xml:space="preserve"><value>Ebenen</value></data>
   <data name="Folder" xml:space="preserve"><value>Ordner</value></data>
@@ -31,20 +31,25 @@
   <data name="MeasurementDate" xml:space="preserve"><value>Messung</value></data>
   <data name="SelectedMeasurement" xml:space="preserve"><value>{0} · {1} Messpunkte</value></data>
   <data name="PhysicalForce" xml:space="preserve"><value>Kraft an der Stiftspitze (g)</value></data>
-  <data name="PressureOutput" xml:space="preserve"><value>Druck</value></data>
   <data name="RawPressure" xml:space="preserve"><value>Rohwert des Stifts</value></data>
   <data name="MeasuredPressure" xml:space="preserve"><value>Gemessener Druck</value></data>
   <data name="MappedPressure" xml:space="preserve"><value>Nach der Anpassung</value></data>
   <data name="PressureMapping" xml:space="preserve"><value>Druckkurve</value></data>
-  <data name="FullPressureReading" xml:space="preserve"><value>Stiftwert, der als voller Druck gilt</value></data>
   <data name="AutoCalibrate" xml:space="preserve"><value>Automatisch kalibrieren</value></data>
-  <data name="AutoCalibrationHint" xml:space="preserve"><value>Die automatische Kalibrierung erstellt aus den Messwerten eine einfache Kurve, damit der Druck gleichmäßig mit deiner Kraft steigt. Für vollen Druck bei leichterem Aufdrücken senke den Wert für vollen Druck und kalibriere noch einmal.</value></data>
+  <data name="AutoCalibrationHint" xml:space="preserve"><value>Die automatische Kalibrierung erstellt aus den Messwerten eine Kurve, damit sich der in der App erfasste Stiftdruck linear mit der auf den Stift ausgeübten Kraft ändert.</value></data>
   <data name="CalibrationUnavailable" xml:space="preserve"><value>Diese Messung enthält unterhalb des aktuellen Werts für vollen Druck keine brauchbaren Daten und lässt sich nicht kalibrieren.</value></data>
-  <data name="LinearCurve" xml:space="preserve"><value>Auf Gerade zurücksetzen</value></data>
+  <data name="LinearCurve" xml:space="preserve"><value>Linear</value></data>
   <data name="SoftCurve" xml:space="preserve"><value>Weich</value></data>
   <data name="FirmCurve" xml:space="preserve"><value>Hart</value></data>
   <data name="SCurve" xml:space="preserve"><value>S-Kurve</value></data>
-  <data name="MappingCurveHint" xml:space="preserve"><value>Klicke auf die Kurve, um einen Punkt hinzuzufügen und sofort zu ziehen (bis zu 12). Zum Löschen ziehst du einen Punkt aus dem Diagramm und lässt los; zurückgezogen bleibt er erhalten. Du kannst ihn auch auswählen und Entf drücken. Mindestens ein Punkt bleibt. Jenseits des ersten und letzten Punkts bleibt der Druck gleich. Pfeiltasten verschieben fein, Umschalt grober, Esc bricht das Ziehen ab.</value></data>
+  <data name="LightPressure" xml:space="preserve"><value>Leicht</value></data>
+  <data name="HeavyPressure" xml:space="preserve"><value>Stark</value></data>
+  <data name="CurveCenter" xml:space="preserve"><value>Mitte</value></data>
+  <data name="CurveEdge" xml:space="preserve"><value>Rand</value></data>
+  <data name="HalfRadius" xml:space="preserve"><value>Bei halbem Radius</value></data>
+  <data name="ReleaseToDelete" xml:space="preserve"><value>Loslassen zum Löschen</value></data>
+  <data name="PressureResponse" xml:space="preserve"><value>Druckverlauf</value></data>
+  <data name="MappingCurveHint" xml:space="preserve"><value>Klicke auf die Kurve, um einen Kontrollpunkt hinzuzufügen. Zum Löschen ziehe ihn aus dem Diagramm oder wähle ihn aus und drücke Entf. Mit den Pfeiltasten kannst du den ausgewählten Punkt fein verschieben. Halte die Umschalttaste gedrückt, um ihn schneller zu bewegen.</value></data>
   <data name="TopologyRepair" xml:space="preserve"><value>Linienreparatur</value></data>
   <data name="RepairMethod" xml:space="preserve"><value>Reparaturmethode</value></data>
   <data name="GapRepair" xml:space="preserve"><value>Lücken schließen</value></data>

@@ -6,7 +6,7 @@ The desktop application and its solution live in `Ciallo/`. Project guides are i
 
 - Follow the "Let It Crash" philosophy. Do not write defensive code even if your code is crashing the program. For example, if you implement a feature and find bugs or gaps on achitecture apis. Leave the bugs/gaps and crashable program, then report to user. Do not defensively bypass the bugs/gaps in your own code.
 - Trust internal application state and upstream context. Especially the frent EC data. You must assume everything there is correct with zero defensive coding.
-- Every null check and try-catch must imply predicatable business behaviors. For example, `if(anUnNullableEntityOnBusiness.IsNull) throw;` This is defensive and must be avoided. Only unpredictable external boundaries such as user input, disk IO, and network requests allow business-meaningless null check or try catch.
+- Every null check and try-catch must imply predicatable business behaviors. For example, `if(anUnnullableEntityOnBusiness.IsNull) throw;` This is defensive and must be avoided. Only unpredictable external boundaries such as user input, disk IO, and network requests allow business-meaningless null check or try catch.
 - Encourage removing lagacy code aggressively.
 
 ## When explain anything to users. Use easy language. Do not assume users have read the code you wrote. 
@@ -43,38 +43,28 @@ The desktop application and its solution live in `Ciallo/`. Project guides are i
 
 - Before adding or migrating a canvas tool, read [Tool refresh and shortcuts](docs/tools.md#refresh-and-shortcuts). Its state graph is the contract for preview invalidation and discoverable actions.
 
-- Do not make project compatibility for Godot. Instead, create compatibility code for Ciallo v0.0.4 project.
 - Do not consider compatibility other than DuckDb database file, for example do not code for the AppPreference compatibility.
-- Keep the `Ciallo` assembly and namespaces and reuse the original relative
-  paths (`GuiControl`, `Rendering`, and `Data`, `Command`,
-  `Tool`, `Geometry`, `Widget`, `GuiBinding`, `Misc`, `Diagnostics`). Ask the
-  user before choosing a materially different organization.
-- Nullable reference types and compiled Avalonia bindings are enabled.
-- During GUI migration, preserve interaction behavior and avoid obvious visual
-  defects. Use the Avalonia theme by default; do not reproduce Godot styling
-  unless explicitly requested.
 - Do not add dedicated screen-reader support or other visual-accessibility
   adaptations unless explicitly requested. Keep standard framework behavior
   and UI automation support needed by development tools.
 - Use Zafiro for this application's live UI inspection. It is enabled only
   in Debug. Include `--no-activate` in `launch_app.appArgs` unless testing
   foreground activation or the user asks to bring the window forward.
-- Do not consider compatibility for old files in the Godot project unless user explicitly request it.
-- Do not copy Godot dependencies into this project. Frent remains the chosen
-  document model when product behavior is migrated.
 - If you need to test performance where accurate absolute GPU time is important. Close all Ciallo instances before test. Directly close if no project loaded or no changes in project. If not, ask user should save or discard modification.
 
-## Documentation and tests
+## Documentation
 
 - Only write current-state behavior or plan. Do not cover rejected alternatives or abandoned designs.
 - Keep one authoritative document for each topic. Do not write implementation history, rejected alternatives, and abandoned designs unless explicitly requested.
 - Do not record common sense in paint software unless we are violating it.
 - Do not record things that can be easily infered from code.
 
+# Test
 - Tests may be written freely during development, but not final delivery.
 - Retain permanent tests only when they effectively prevent errors with
   meaningful impact on the product. Protect important behavior rather than
   incidental implementation details.
+- Do not conduct tests on simple tweak tasks such as simple translation text, UI spacing and layout.
 - Encourage removing unnecessary tests agreessively.
 
 <!-- gitnexus:start -->

@@ -1,14 +1,18 @@
 using System.Collections.Immutable;
+using System.ComponentModel;
 using System.Numerics;
 using Avalonia;
 using Avalonia.Data;
 using Avalonia.Input;
 using Ciallo.Geometry;
+using Ciallo.Localization;
 using ScottPlot;
 using ScottPlot.Plottables;
 using AvCursor = Avalonia.Input.Cursor;
 
 namespace Ciallo.Widget;
+
+public enum CurveKind { Pressure, Radial, GlobalPressure }
 
 public sealed class MappingCurveEditor : ChartControl
 {
@@ -28,6 +32,23 @@ public sealed class MappingCurveEditor : ChartControl
     public static readonly StyledProperty<bool> IsReadOnlyProperty =
         AvaloniaProperty.Register<MappingCurveEditor, bool>(nameof(IsReadOnly));
 
+    public static readonly StyledProperty<CurveKind> KindProperty =
+        AvaloniaProperty.Register<MappingCurveEditor, CurveKind>(nameof(Kind));
+    public static readonly StyledProperty<Avalonia.Media.Color> DeleteColorProperty =
+        AvaloniaProperty.Register<MappingCurveEditor, Avalonia.Media.Color>(nameof(DeleteColor));
+    public static readonly DirectProperty<MappingCurveEditor, string> ReadoutProperty =
+        AvaloniaProperty.RegisterDirect<MappingCurveEditor, string>(nameof(Readout), editor => editor.Readout);
+
+    public CurveKind Kind { get => GetValue(KindProperty); set => SetValue(KindProperty, value); }
+    public Avalonia.Media.Color DeleteColor { get => GetValue(DeleteColorProperty); set => SetValue(DeleteColorProperty, value); }
+    private string _readout = "";
+    public string Readout { get => _readout; private set => SetAndRaise(ReadoutProperty, ref _readout, value); }
+    protected override bool Square => Kind == CurveKind.GlobalPressure;
+    protected override bool ShowScale => Square;
+    protected override AxisLimits DataLimits => new(0, 1, 0, 1);
+
+    private readonly Scatter _identity, _line, _nodes, _nodeCenters, _guide;
+    private readonly Coordinates[] _guidePoints = new Coordinates[3];
     private readonly List<Coordinates> _samples = new(272);
     private readonly List<Coordinates> _nodePoints = new(12);
     private readonly Coordinates[] _selectedPoint = new Coordinates[1];
@@ -58,35 +79,28 @@ public sealed class MappingCurveEditor : ChartControl
 
     public MappingCurveEditor()
     {
-        PlotAspectRatio = 1;
         Cursor = AvCursor.Default;
-        var identity = Plot.Add.Scatter(new double[] { 0, 1 }, new double[] { 0, 1 });
-        identity.Color = Color.FromHex("#888888");
-        identity.LinePattern = LinePattern.Dashed;
-        identity.MarkerSize = 0;
-        var line = Plot.Add.Scatter(_samples);
-        line.Color = Color.FromHex("#549EFF");
-        line.LineWidth = 2;
-        line.MarkerSize = 0;
-        var nodes = Plot.Add.Scatter(_nodePoints);
-        nodes.LineWidth = 0;
-        nodes.MarkerSize = 9;
-        nodes.Color = line.Color;
+        Plot.Axes.Bottom.TickGenerator = PercentTicks();
+        _identity = Plot.Add.Scatter(new double[] { 0, 1 }, new double[] { 0, 1 });
+        _identity.LinePattern = LinePattern.Dashed;
+        _identity.MarkerSize = 0;
+        _guide = Plot.Add.Scatter(_guidePoints);
+        _guide.LinePattern = LinePattern.Dotted;
+        _guide.MarkerSize = 0;
+        _line = Plot.Add.Scatter(_samples);
+        _line.MarkerSize = 0;
+        _nodes = Plot.Add.Scatter(_nodePoints);
+        _nodes.LineWidth = 0;
+        _nodes.MarkerSize = 10;
+        _nodeCenters = Plot.Add.Scatter(_nodePoints);
+        _nodeCenters.LineWidth = 0;
+        _nodeCenters.MarkerSize = 6;
         _selection = Plot.Add.Scatter(_selectedPoint);
-        _selection.MarkerSize = 12;
-        _selection.Color = Color.FromHex("#FFAB45");
-        _selection.IsVisible = false;
-        // Padding keeps edge nodes fully visible and easy to grab.
-        SetAxisLimits();
+        _selection.MarkerSize = 14;
+        _selection.MarkerLineWidth = 2;
         // Publish an immutable viewport after rendering. Pointer input must not wait for Plot.Sync.
         Plot.RenderManager.RenderFinished += (_, render) =>
             _coordinates = new PlotCoordinates(render.DataRect, render.AxisLimits);
-    }
-
-    private void SetAxisLimits()
-    {
-        var padY = (1 - MinimumValue) * 0.035;
-        lock (Plot.Sync) Plot.Axes.SetLimits(-0.035, 1.035, MinimumValue - padY, 1 + padY);
     }
 
     private bool InDomain(Vector2 p) => p.X is >= 0 and <= 1 && p.Y >= MinimumValue && p.Y <= 1;
@@ -98,15 +112,16 @@ public sealed class MappingCurveEditor : ChartControl
         {
             if (!_editing)
             {
-                EndDrag();
                 _selected = -1;
+                EndDrag();
             }
             InvalidatePlot();
+            UpdateReadout();
             UpdateCursor();
         }
-        else if (change.Property == MinimumValueProperty)
+        else if (change.Property == KindProperty || change.Property == DeleteColorProperty)
         {
-            SetAxisLimits();
+            if (change.Property == KindProperty) InvalidateMeasure();
             InvalidatePlot();
         }
         else if (change.Property == IsReadOnlyProperty || change.Property == IsEffectivelyEnabledProperty)
@@ -133,25 +148,34 @@ public sealed class MappingCurveEditor : ChartControl
         var previewNodes = _deletePending ? Curve.RemoveAt(_selected) : Curve;
         var curve = new NaturalCubicSpline(previewNodes);
         int count = PrepareSampleXs(previewNodes);
-        lock (Plot.Sync)
+        var ink = ToPlot(CurveColor);
+        _identity.IsVisible = Kind != CurveKind.Radial;
+        _identity.Color = ToPlot(AxisColor).WithOpacity(.5);
+        _guide.Color = ink.WithOpacity(.65);
+        _line.Color = ink;
+        _line.LineWidth = (float)CurveWidth;
+        _nodes.Color = ink;
+        _nodeCenters.Color = ToPlot(PlotAreaColor);
+
+        _samples.Clear();
+        for (int i = 0; i < count; i++)
         {
-            _samples.Clear();
-            for (int i = 0; i < count; i++)
-            {
-                if (i > 0 && _sampleXs[i] == _sampleXs[i - 1]) continue;
-                float x = (float)_sampleXs[i];
-                _samples.Add(new Coordinates(x, curve.Sample(x)));
-            }
-            _nodePoints.Clear();
-            foreach (var p in previewNodes) _nodePoints.Add(new Coordinates(p.X, p.Y));
-            _selection.IsVisible = _selected >= 0;
-            _selection.MarkerShape = _deletePending ? MarkerShape.Cross : MarkerShape.FilledCircle;
-            _selection.Color = Color.FromHex(_deletePending ? "#F05D5D" : "#FFAB45");
-            if (_selected >= 0)
-            {
-                var p = Curve[_selected];
-                _selectedPoint[0] = new Coordinates(p.X, p.Y);
-            }
+            if (i > 0 && _sampleXs[i] == _sampleXs[i - 1]) continue;
+            float x = (float)_sampleXs[i];
+            _samples.Add(new Coordinates(x, curve.Sample(x)));
+        }
+        _nodePoints.Clear();
+        foreach (var p in previewNodes) _nodePoints.Add(new Coordinates(p.X, p.Y));
+        _selection.IsVisible = _selected >= 0;
+        _guide.IsVisible = _selection.IsVisible && !_deletePending;
+        if (_selected >= 0)
+        {
+            var p = Curve[_selected];
+            _guidePoints[0] = new Coordinates(0, p.Y);
+            _guidePoints[1] = _selectedPoint[0] = new Coordinates(p.X, p.Y);
+            _guidePoints[2] = new Coordinates(p.X, 0);
+            _selection.MarkerShape = _deletePending ? MarkerShape.Eks : MarkerShape.OpenCircleWithDot;
+            _selection.Color = _deletePending ? ToPlot(DeleteColor) : ink;
         }
     }
 
@@ -196,6 +220,13 @@ public sealed class MappingCurveEditor : ChartControl
         return false;
     }
 
+    private void UpdateReadout()
+    {
+        Readout = _deletePending ? Localizer.Current["ReleaseToDelete"] : _selected < 0
+            ? ""
+            : $"{Curve[_selected].X:0.#%} → {Curve[_selected].Y:0.#%}";
+    }
+
     private void UpdateCursor()
     {
         if (IsReadOnly || !IsEffectivelyEnabled || _coordinates is null)
@@ -215,6 +246,7 @@ public sealed class MappingCurveEditor : ChartControl
         if (_deletePending == pending) return;
         _deletePending = pending;
         InvalidatePlot();
+        UpdateReadout();
         UpdateCursor();
     }
 
@@ -256,6 +288,7 @@ public sealed class MappingCurveEditor : ChartControl
             e.Pointer.Capture(this);
         }
         InvalidatePlot();
+        UpdateReadout();
         UpdateCursor();
         e.Handled = true;
     }
@@ -307,8 +340,18 @@ public sealed class MappingCurveEditor : ChartControl
         UpdateCursor();
     }
 
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        Localizer.Current.PropertyChanged += LanguageChanged;
+        UpdateReadout();
+    }
+
+    private void LanguageChanged(object? sender, PropertyChangedEventArgs e) => UpdateReadout();
+
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
+        Localizer.Current.PropertyChanged -= LanguageChanged;
         EndDrag();
         _pointerPosition = null;
         UpdateCursor();
@@ -341,6 +384,7 @@ public sealed class MappingCurveEditor : ChartControl
             _selected = -1;
             Commit(_beforeDrag);
             InvalidatePlot();
+            UpdateReadout();
             UpdateCursor();
         }
         else if (e.Key is Key.Delete or Key.Back && _selected >= 0)

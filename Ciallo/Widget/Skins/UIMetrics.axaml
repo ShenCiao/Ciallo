@@ -7,7 +7,8 @@
   <x:Double x:Key="DockFontSizeNormal">12</x:Double>
   <x:Double x:Key="UI.CaptionSize">12</x:Double>
   <x:Double x:Key="UI.TitleSize">20</x:Double>
-  <x:Double x:Key="ChartAxisTitleSize">13</x:Double>
+  <x:Double x:Key="Chart.HeadingSize">15</x:Double>
+  <x:Double x:Key="Chart.CurveWidth">2.3</x:Double>
 
   <!-- Artwork size, minimum hit target and spacing are independent. -->
   <Thickness x:Key="ButtonPadding">8,5,8,6</Thickness>

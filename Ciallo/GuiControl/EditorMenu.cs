@@ -96,8 +96,13 @@ public partial class MainWindow
     private async void OpenPenPressure(object? sender, EventArgs e)
     {
         using var panel = new PenPressurePanel();
-        await new EditorDialog { Title = Localizer.Current["Global pen pressure…"], Width = 980, Height = 660, MinWidth = 320, MinHeight = 360,
-            Content = new ScrollViewer { Content = panel } }.ShowFor(this, DialogKind.PenPressure);
+        var dialog = new EditorDialog
+        {
+            Title = Localizer.Current["Global pen pressure…"], SizeToContent = SizeToContent.Width,
+            Height = 660, MinWidth = 320, MinHeight = 360, Content = new ScrollViewer { Content = panel }
+        };
+        using var layout = panel.HasBrand.Skip(1).Subscribe(selected => dialog.ResizeContentWidth(selected ? 980 : null));
+        await dialog.ShowFor(this, DialogKind.PenPressure);
     }
     private async void OpenShortcutSettings(object? sender, EventArgs e) => await new ShortcutSettingsWindow(AppPreference.InputMap).ShowFor(this, DialogKind.Shortcuts);
     private async void OpenManual(object? sender, EventArgs e) => await Launcher.LaunchUriAsync(new("https://www.patreon.com/posts/143863276"));

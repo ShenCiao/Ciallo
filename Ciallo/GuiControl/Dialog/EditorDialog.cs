@@ -36,7 +36,8 @@ public class EditorDialog : Window
         content.MinHeight = MinHeight;
         MinWidth = Math.Min(available.Width, MinWidth * scale);
         MinHeight = Math.Min(available.Height, MinHeight * scale);
-        Width = Math.Clamp((savedSize?.Width ?? Width) * scale, MinWidth, available.Width);
+        if (SizeToContent.HasFlag(SizeToContent.Width)) MaxWidth = Math.Min(MaxWidth, available.Width);
+        else Width = Math.Clamp((savedSize?.Width ?? Width) * scale, MinWidth, available.Width);
         bool autoHeight = SizeToContent.HasFlag(SizeToContent.Height);
         if (autoHeight) MaxHeight = Math.Min(MaxHeight, available.Height);
         else Height = Math.Clamp((savedSize?.Height ?? Height) * scale, MinHeight, available.Height);
@@ -47,5 +48,27 @@ public class EditorDialog : Window
         Content = scrollX || scrollY ? new ScrollViewer { Content = scaled,
             HorizontalScrollBarVisibility = scrollX ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled,
             VerticalScrollBarVisibility = scrollY ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled } : scaled;
+    }
+
+    internal void ResizeContentWidth(double? contentWidth)
+    {
+        var screen = Screens.ScreenFromWindow(this)!;
+        var area = screen.WorkingArea;
+        var chrome = (FrameSize ?? ClientSize) - ClientSize;
+        MaxWidth = area.Size.ToSize(screen.Scaling).Width - chrome.Width;
+        if (contentWidth is not { } width)
+        {
+            ClearValue(WidthProperty);
+            SizeToContent = SizeToContent.Width;
+            return;
+        }
+
+        // Keep the left edge in place unless the wider window would leave the work area.
+        width = Math.Clamp(width * App.Running.WindowContentTransform.ScaleX, MinWidth, MaxWidth);
+        var offset = (Position - area.Position).ToPoint(screen.Scaling);
+        var position = DialogOrigin.Fit(offset, area, screen.Scaling, ClientSize.WithWidth(width) + chrome);
+        if (WindowState == WindowState.Normal && Position != position) Position = position;
+        SizeToContent = SizeToContent.Manual;
+        Width = width;
     }
 }

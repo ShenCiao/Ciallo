@@ -34,6 +34,7 @@
     <Style Selector=":is(TopLevel)">
       <Setter Property="Focusable" Value="True"/>
       <Setter Property="IsTabStop" Value="False"/>
+      <Setter Property="KeyboardNavigation.TabNavigation" Value="None"/>
     </Style>
     <Style Selector=":is(Button)">
       <Setter Property="ClickMode" Value="Press" />

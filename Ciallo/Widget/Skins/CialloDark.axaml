@@ -22,6 +22,11 @@
   <Color x:Key="UI.SecondaryTextColor">#CCCCCC</Color>
   <Color x:Key="UI.DisabledTextColor">#999999</Color>
   <Color x:Key="UI.EdgeColor">#777777</Color>
+  <Color x:Key="Chart.BackgroundColor">#2D2D2D</Color>
+  <Color x:Key="Chart.GridColor">#414141</Color>
+  <Color x:Key="Chart.CurveColor">#78B9FF</Color>
+  <Color x:Key="Chart.ReferenceColor">#D9B578</Color>
+  <Color x:Key="Chart.DeleteColor">#FF8181</Color>
   <Color x:Key="Timeline.StartColor">MediumSeaGreen</Color>
   <Color x:Key="Timeline.EndColor">IndianRed</Color>
   <Color x:Key="Timeline.TickColor">#828282</Color>

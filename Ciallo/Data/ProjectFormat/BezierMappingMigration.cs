@@ -6,16 +6,29 @@ namespace Ciallo.Data;
 
 internal static class BezierMappingMigration
 {
-    public static ImmutableArray<Vector2> Convert(object[] rows)
+    public static Func<ulong, Vector2[]> Bind(ProjectVector curves, ProjectVector points, ProjectVector positions,
+        ProjectReadContext context)
     {
-        var points = rows.Select(row =>
+        var position = ProjectCodecs.Vector2.Bind(positions, context);
+        var incoming = ProjectCodecs.Vector2.Bind(points.Field("in"), context);
+        var outgoing = ProjectCodecs.Vector2.Bind(points.Field("out"), context);
+        return row =>
         {
-            var d = ProjectCodecs.Dict(row);
-            return new BezierPoint(
-                ProjectCodecs.ReadVector(ProjectCodecs.Dict(d["p"])),
-                ProjectCodecs.ReadVector(ProjectCodecs.Dict(d["in"])),
-                ProjectCodecs.ReadVector(ProjectCodecs.Dict(d["out"])));
-        }).ToArray();
+            var (offset, length) = curves.Range(row);
+            if (length == 0) return [];
+            var curve = new BezierPoint[length];
+            for (int i = 0; i < length; i++)
+            {
+                ulong index = offset + (ulong)i;
+                points.Require(index);
+                curve[i] = new(position(index), incoming(index), outgoing(index));
+            }
+            return Convert(curve).ToArray();
+        };
+    }
+
+    private static ImmutableArray<Vector2> Convert(BezierPoint[] points)
+    {
         if (points.Length < 2 || points[0].P.X < 0 || points[^1].P.X > 1 ||
             points[0].P.X >= points[^1].P.X)
             throw new InvalidDataException("Invalid Bezier mapping domain.");

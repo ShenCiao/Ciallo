@@ -96,7 +96,7 @@ internal static class EditorShortcuts
             }
             return true;
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Data.Common.DbException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         { await ShortcutDialogs.Message(owner, ex.Message); return false; }
     }
 }

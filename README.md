@@ -77,9 +77,9 @@ The name "Ciallo" is a combination of the Italian "Ciao" and English "Hello", an
 - [Frent](https://github.com/itsBuggingMe/Frent): Unity-like (gameobject/entity) component pattern.
 - [CGAL](https://www.cgal.org/): Complex geometry operations.
 - [R3](https://github.com/Cysharp/R3): Signal on steroids and reactive programming.
-- [DuckDB.NET.Data.Full](https://www.nuget.org/packages/DuckDB.NET.Data.Full): `.ciallo` project file persistence.
+- [DuckDB.NET.Bindings.Full](https://www.nuget.org/packages/DuckDB.NET.Bindings.Full): `.ciallo` project file persistence.
 - [MessagePack](https://github.com/MessagePack-CSharp/MessagePack-CSharp): Binary serialization.
-- [Newtonsoft.Json](https://www.newtonsoft.com/json): JSON serialization.
+- [System.Text.Json](https://learn.microsoft.com/dotnet/standard/serialization/system-text-json/): Source-generated JSON serialization.
 - [Stateless](https://github.com/dotnet-state-machine/stateless): Managing complex interactive states (tool system).
 - ~~Godot~~: Removed since v0.0.5.
 

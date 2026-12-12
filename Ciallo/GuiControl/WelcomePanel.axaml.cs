@@ -69,7 +69,7 @@ public partial class WelcomePanel : UserControl, IDisposable
     {
         Entity document;
         try { document = AppDocumentManager.Open(path); }
-        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or System.Data.Common.DbException
+        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException
             or ArgumentException or FormatException or NotSupportedException or MessagePack.MessagePackSerializationException or OverflowException)
         {
             OpenError.Text = $"{path}: {ex.Message}";

@@ -1,8 +1,10 @@
 using Ciallo.Geometry;
+using System.Buffers;
 using System.Numerics;
 using Ciallo.Data;
 using DuckDB.NET.Data;
 using Frent;
+using MessagePack;
 
 namespace Ciallo.Tests;
 
@@ -15,6 +17,9 @@ public sealed class DocumentPersistenceTests
     [InlineData("UPDATE metadata SET value = '999' WHERE key = 'format_version';")]
     [InlineData("UPDATE component_SampledPolyline SET Positions = [{x: NULL, y: 1}, {x: 2, y: 3}] WHERE len(Positions) = 2;")]
     [InlineData("UPDATE component_SampledPolyline SET Radii = [1, NULL] WHERE len(Positions) = 2;")]
+    [InlineData("ALTER TABLE component_SampledPolyline ALTER Radii TYPE DOUBLE[];")]
+    [InlineData("ALTER TABLE component_DocumentSetting ALTER Name TYPE INTEGER USING 42;")]
+    [InlineData("UPDATE component_LayerTreeNode SET Children = [NULL] WHERE entity_id = 0;")]
     [InlineData("DROP TABLE component_ColorManager;")]
     [InlineData("ALTER TABLE component_CommonLayerSetting ADD UnexpectedColumn INTEGER;")]
     public void OpeningAnInvalidFilePreservesUnsavedWorkAndLeavesTheFileUntouched(string mutation)
@@ -87,6 +92,60 @@ public sealed class DocumentPersistenceTests
         var reopenedLayer = Assert.Single(reopened.Document.Get<LayerTreeNode>().Children);
         var reopenedStroke = Assert.Single(reopenedLayer.Get<LayerTreeNode>().Children);
         Assert.Equal(new Vector4(1, .5f, 0, .25f), reopenedStroke.Get<ShapeSetting>().Color.Value);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void LegacyBrushCurvesAndTexturesSurviveResaving(int version)
+    {
+        using var files = new ProjectFiles();
+        using var data = DataWorld.CreateEmpty();
+        var brush = data.World.Create();
+        brush.Tag<ToSerializeTag>();
+        brush.Add(new StrokeBrushSetting());
+        var settings = brush.Get<StrokeBrushSetting>();
+        settings.StampTexture.Value = new ImageTexture(2, 1, Pixels);
+        settings.Pressure2RadiusCurve.Value = [new(0, .25f), new(1, .75f)];
+        data.Document.Get<BrushManager>().StrokeBrushes.Add(brush);
+        DuckDbProjectSerializer.Save(data, files.Path);
+
+        using (var db = Open(files.Path))
+        {
+            Sql(db, $$"""
+                UPDATE metadata SET value = '{{version}}' WHERE key = 'format_version';
+                ALTER TABLE component_DocumentSetting DROP ArtboardBounds;
+                ALTER TABLE component_DocumentSetting ADD ReferenceSize STRUCT(x FLOAT, y FLOAT);
+                UPDATE component_DocumentSetting SET ReferenceSize = {x: 51, y: 73};
+                """);
+            if (version == 1)
+            {
+                var buffer = new ArrayBufferWriter<byte>();
+                var writer = new MessagePackWriter(buffer);
+                writer.Write(settings.StampTexture.Value.EncodePng());
+                writer.Flush();
+                Sql(db, $$$"""
+                    ALTER TABLE component_StrokeBrushSetting DROP Pressure2RadiusCurve;
+                    ALTER TABLE component_StrokeBrushSetting ADD Pressure2RadiusCurve
+                        STRUCT(p STRUCT(x FLOAT, y FLOAT), "in" STRUCT(x FLOAT, y FLOAT), "out" STRUCT(x FLOAT, y FLOAT))[];
+                    UPDATE component_StrokeBrushSetting SET StampTexture = from_hex('{{{Convert.ToHexString(buffer.WrittenSpan)}}}'),
+                        Pressure2RadiusCurve = [
+                            {p: {x: 0, y: 0.25}, "in": {x: 0, y: 0}, "out": {x: 0, y: 0}},
+                            {p: {x: 1, y: 0.75}, "in": {x: 0, y: 0}, "out": {x: 0, y: 0}}];
+                    """);
+            }
+        }
+
+        using var loaded = DuckDbProjectSerializer.Load(files.Path);
+        var migrated = loaded.Document.Get<BrushManager>().StrokeBrushes.Single().Get<StrokeBrushSetting>();
+        var curve = migrated.Pressure2RadiusCurve.Value;
+        Assert.Equal(new Vector2(0, .25f), curve[0]);
+        Assert.Equal(new Vector2(1, .75f), curve[^1]);
+        DuckDbProjectSerializer.Save(loaded, files.Path);
+        using var reopened = DuckDbProjectSerializer.Load(files.Path);
+        var saved = reopened.Document.Get<BrushManager>().StrokeBrushes.Single().Get<StrokeBrushSetting>();
+        Assert.Equal(Pixels, saved.StampTexture.Value!.Pixels.ToArray());
+        Assert.True(curve.AsSpan().SequenceEqual(saved.Pressure2RadiusCurve.Value.AsSpan()));
     }
 
     [Theory]

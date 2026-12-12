@@ -1,21 +1,8 @@
-using System;
+using System.Buffers.Binary;
 using System.Collections;
-using System.Collections.Generic;
-using DuckDB.NET.Data;
 using DuckDB.NET.Native;
-using NativeDuckDbAppender = DuckDB.NET.Native.DuckDBAppender;
 
 namespace Ciallo.Data;
-
-/// <summary>
-/// Opens the project-local batch appender over DuckDB.NET's public native connection.
-/// </summary>
-internal static class DuckDbBatchAppenderExtensions
-{
-    public static DuckDbBatchAppender CreateBatchAppender(
-        this DuckDBConnection connection,
-        string table) => new(connection.NativeConnection, table);
-}
 
 /// <summary>
 /// Row-oriented facade over DuckDB's data-chunk appender. Composite values are written recursively
@@ -23,7 +10,7 @@ internal static class DuckDbBatchAppenderExtensions
 /// </summary>
 internal sealed class DuckDbBatchAppender : IDisposable
 {
-    private readonly NativeDuckDbAppender _appender;
+    private readonly DuckDBAppender _appender;
     private readonly DuckDBLogicalType[] _logicalTypes;
     private readonly int[][][] _structLeafPaths;
     private readonly DuckDBDataChunk _chunk;
@@ -36,15 +23,7 @@ internal sealed class DuckDbBatchAppender : IDisposable
         var state = NativeMethods.Appender.DuckDBAppenderCreate(connection, null, table, out var appender);
         if (!state.IsSuccess())
         {
-            try
-            {
-                throw new InvalidOperationException(
-                    $"Could not create DuckDB appender: {NativeMethods.Appender.DuckDBAppenderError(appender)}");
-            }
-            finally
-            {
-                appender.Dispose();
-            }
+            using (appender) throw AppenderError(appender, $"Could not open {table} for writing");
         }
         _appender = appender;
 
@@ -81,7 +60,7 @@ internal sealed class DuckDbBatchAppender : IDisposable
     internal void CheckListState(DuckDBState state, string operation)
     {
         if (!state.IsSuccess())
-            throw new InvalidOperationException(operation + " failed.");
+            throw new IOException(operation + " failed.");
     }
 
     private void FlushChunk()
@@ -126,15 +105,16 @@ internal sealed class DuckDbBatchAppender : IDisposable
         if (state.IsSuccess())
             return;
 
-        throw new InvalidOperationException(
-            $"{operation}: {NativeMethods.Appender.DuckDBAppenderError(_appender)}");
+        throw AppenderError(_appender, operation);
+    }
+
+    private static IOException AppenderError(DuckDBAppender appender, string operation)
+    {
+        using var error = NativeMethods.Appender.DuckDBAppenderErrorData(appender);
+        return new IOException($"{operation}: {error.Message}");
     }
 }
 
-/// <summary>
-/// One sequential appender row. Its surface deliberately follows DuckDB.NET's managed row writer;
-/// composite methods are project-local extensions.
-/// </summary>
 internal sealed class DuckDbBatchAppenderRow
 {
     private readonly DuckDbBatchAppender _owner;
@@ -351,9 +331,6 @@ internal sealed class DuckDbBatchAppenderRow
 
 internal static unsafe class DuckDbVectorWriter
 {
-    private const int GuidSize = 16;
-    private static readonly int[] GuidByteOrder = [6, 7, 4, 5, 0, 1, 2, 3, 15, 14, 13, 12, 11, 10, 9, 8];
-
     public static int[][] BuildStructLeafPaths(DuckDBLogicalType logicalType)
     {
         if (NativeMethods.LogicalType.DuckDBGetTypeId(logicalType) == DuckDBType.List)
@@ -444,14 +421,10 @@ internal static unsafe class DuckDbVectorWriter
 
     private static DuckDBHugeInt ToHugeInt(Guid guid)
     {
-        Span<byte> bytes = stackalloc byte[32];
-        guid.TryWriteBytes(bytes);
-        for (int i = 0; i < GuidSize; i++)
-            bytes[i + GuidSize] = bytes[GuidByteOrder[i]];
-
-        var upper = BitConverter.ToInt64(bytes[GuidSize..]);
-        var lower = BitConverter.ToUInt64(bytes[(GuidSize + 8)..]);
-        upper ^= (long)1 << 63;
-        return new DuckDBHugeInt(lower, upper);
+        // DuckDB stores a UUID as a signed HUGEINT with its top bit inverted.
+        Span<byte> bytes = stackalloc byte[16];
+        guid.TryWriteBytes(bytes, bigEndian: true, out _);
+        return new DuckDBHugeInt(BinaryPrimitives.ReadUInt64BigEndian(bytes[8..]),
+            BinaryPrimitives.ReadInt64BigEndian(bytes) ^ long.MinValue);
     }
 }

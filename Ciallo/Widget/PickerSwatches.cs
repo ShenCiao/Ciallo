@@ -1,5 +1,4 @@
 using System.Collections.Immutable;
-using System.Data.Common;
 using System.Numerics;
 using Avalonia;
 using Avalonia.Controls;
@@ -194,7 +193,7 @@ internal sealed partial class PickerSwatches : UserControl
             colors = await Task.Run(() => DuckDbProjectSerializer.ReadSwatches(path));
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException
-            or DbException or NotSupportedException or InvalidCastException or FormatException or OverflowException or KeyNotFoundException)
+            or NotSupportedException or InvalidCastException or FormatException or OverflowException or KeyNotFoundException)
         {
             if (generation == _generation) SetStatus(error.Message);
             return;

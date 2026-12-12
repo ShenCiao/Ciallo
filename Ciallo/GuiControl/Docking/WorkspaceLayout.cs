@@ -1,10 +1,13 @@
 using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 using Avalonia.Collections;
 using Dock.Model.Avalonia.Controls;
-using Dock.Model.Avalonia.Json;
 using Dock.Model.Controls;
 using Dock.Model.Core;
+using Dock.Serializer.SystemTextJson;
 using DockTool = Dock.Model.Avalonia.Controls.Tool;
+
+[assembly: DockJsonSourceGeneration]
 
 namespace Ciallo.GuiControl;
 
@@ -12,7 +15,15 @@ namespace Ciallo.GuiControl;
 internal sealed record WorkspaceLayout(JsonElement Dock, Dictionary<int, double> Collapsed,
     Dictionary<string, int> ReturnTo, bool[] OpenWindows)
 {
-    private static readonly AvaloniaDockSerializer Serializer = new();
+    // Dock nodes also inherit StyledElement. The live controls and binding contexts belong to
+    // WorkspacePanels, not to the persisted layout. Mount reconnects them after deserialization.
+    private static readonly DockSerializer Serializer = new(new DockSystemTextJsonResolver().WithAddedModifier(type =>
+    {
+        if (!typeof(Avalonia.StyledElement).IsAssignableFrom(type.Type)) return;
+        for (int i = type.Properties.Count - 1; i >= 0; --i)
+            if (type.Properties[i].Name is "DataContext" or "Context" or "EmptyContent" or "Resources" or "Transitions")
+                type.Properties.RemoveAt(i);
+    }));
 
     internal static List<IDockable> Nodes(IRootDock root)
     {
@@ -78,7 +89,7 @@ internal sealed record WorkspaceLayout(JsonElement Dock, Dictionary<int, double>
         }
         foreach (var r in nodes.OfType<IRootDock>())
         {
-            // The serializer materializes IList as List; Dock's edge strips need live collection notifications.
+            // Dock's edge strips must keep receiving collection notifications after a restore.
             r.HiddenDockables = new AvaloniaList<IDockable>(r.HiddenDockables ?? []);
             if (r.HiddenDockables.Any(t => t is not DockTool || t.OriginalOwner == null)) throw new InvalidDataException("Missing hidden panel location.");
             r.LeftPinnedDockables = new AvaloniaList<IDockable>(r.LeftPinnedDockables ?? []);

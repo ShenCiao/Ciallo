@@ -18,8 +18,8 @@ namespace Ciallo.Tests;
 [Collection("Frent worlds")]
 public sealed class ColorPickerTests : IDisposable
 {
-    private readonly string _pickerSettings = Newtonsoft.Json.JsonConvert.SerializeObject(Global.AppPreference.ColorPicker, Preference.JsonOptions);
-    public void Dispose() => Newtonsoft.Json.JsonConvert.PopulateObject(_pickerSettings, Global.AppPreference.ColorPicker, Preference.JsonOptions);
+    private readonly PickerSnapshot _pickerSettings = PickerSnapshot.Capture(Global.AppPreference.ColorPicker);
+    public void Dispose() => _pickerSettings.Apply(Global.AppPreference.ColorPicker);
 
     [AvaloniaTheory]
     [InlineData(200)]

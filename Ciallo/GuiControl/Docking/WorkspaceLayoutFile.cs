@@ -26,7 +26,7 @@ internal sealed class WorkspaceLayoutFile(string path)
         {
             try
             {
-                saved = JsonSerializer.Deserialize<WorkspaceLayout>(File.ReadAllBytes(path)) ?? throw new JsonException();
+                saved = JsonSerializer.Deserialize(File.ReadAllBytes(path), AppJson.Default.WorkspaceLayout) ?? throw new JsonException();
                 root = saved.Read(host.Panels);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidDataException
@@ -103,7 +103,7 @@ internal sealed class WorkspaceLayoutFile(string path)
         if (_changed is not { } changed) return;
         var snapshot = WorkspaceLayout.Capture(_host.Root);
         _timer.Stop(); // Sampling native window bounds may have raised a change notification.
-        var bytes = JsonSerializer.SerializeToUtf8Bytes(snapshot);
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(snapshot, AppJson.Default.WorkspaceLayout);
         try
         {
             // A slow debounce/closing flush must not supersede a later edit in another process.

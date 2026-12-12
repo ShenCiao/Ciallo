@@ -62,13 +62,25 @@ public class PaintMigrationTests
     public void LibraryRoundTripRetainsOrderFlagsIndependentRadiusAndStampPixels()
     {
         StrokeBrushSetting[] settings = [
-            new() { Name = { Value = "Dry ink" }, ActiveStampFlags = { Value = StampFlags.StampTexture },
-                StampTexture = { Value = new ImageTexture(2, 1, [12,34,56,255, 80,90,100,255]) } },
+            new()
+            {
+                Name = { Value = "Dry ink" },
+                Labels = { BrushLabel.BuiltIn },
+                Color = { Value = new(.1f, .3f, .5f, .7f) },
+                Pressure2RadiusCurve = { Value = [new(0, 0), new(.5f, .8f), new(1, 1)] },
+                ActiveStampFlags = { Value = StampFlags.StampTexture | StampFlags.MaskTexture },
+                StampTexture = { Value = new ImageTexture(2, 1, [12,34,56,255, 80,90,100,255]) },
+                MaskTexture = { Value = new ImageTexture(1, 1, [89,89,89,255]) },
+            },
             new() { Name = { Value = "Broad ink" }, IndependentRadius = { Value = 17 } },
         ];
         var copy = AppStrokeBrushLibrary.Decode(AppStrokeBrushLibrary.Encode(settings));
         Assert.Equal(settings.Select(s => s.Name.Value), copy.Select(s => s.Name.Value));
+        Assert.Equal(BrushLabel.BuiltIn, Assert.Single(copy[0].Labels));
+        Assert.Equal(settings[0].Color.Value, copy[0].Color.Value);
+        Assert.Equal(settings[0].Pressure2RadiusCurve.Value.ToArray(), copy[0].Pressure2RadiusCurve.Value.ToArray());
         Assert.Equal(settings[0].ActiveStampFlags.Value, copy[0].ActiveStampFlags.Value);
+        Assert.Equal(settings[0].MaskTexture.Value!.Pixels.ToArray(), copy[0].MaskTexture.Value!.Pixels.ToArray());
         Assert.Equal(
             settings[0].StampTexture.Value!.Pixels.ToArray(),
             copy[0].StampTexture.Value!.Pixels.ToArray()

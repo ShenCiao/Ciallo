@@ -117,7 +117,7 @@ public static class RenderExchangeExporter
                 throw new NotSupportedException($"Brush '{brush.Name.Value}' is not supported by the current web profile. It supports Airbrush without dashes.");
             index = Brushes.Count;
             _brushIndices.Add((entity, color), index);
-            Brushes.Add(new JsonObject
+            Brushes.Add((JsonNode)new JsonObject
             {
                 ["color"] = ColorValues(color),
                 ["density"] = brush.AlphaDensity.Value,
@@ -154,7 +154,7 @@ public static class RenderExchangeExporter
                 var entity = ordered[i];
                 if (!entity.Has<CommonLayerSetting>())
                 {
-                    result.Add(Draw(entity));
+                    result.Add((JsonNode)Draw(entity));
                     continue;
                 }
                 var setting = entity.Get<CommonLayerSetting>();
@@ -171,9 +171,9 @@ public static class RenderExchangeExporter
                         var clips = ordered[(i + 1)..end]
                             .Where(e => e.Get<CommonLayerSetting>().IsVisible.Value && e.Get<CommonLayerSetting>().Opacity.Value > 0)
                             .Select(Layer).ToArray();
-                        result.Add(new JsonObject { ["kind"] = "clip", ["base"] = node, ["clips"] = new JsonArray(clips) });
+                        result.Add((JsonNode)new JsonObject { ["kind"] = "clip", ["base"] = node, ["clips"] = new JsonArray(clips) });
                     }
-                    else result.Add(node);
+                    else result.Add((JsonNode)node);
                 }
                 i = end - 1;
             }

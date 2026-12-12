@@ -39,34 +39,7 @@ public sealed partial class StrokeBrushSetting
         return color;
     }
 
-    public StrokeBrushSetting CopySettings()
-    {
-        var brush = new StrokeBrushSetting
-        {
-            Name = { Value = Name.Value },
-            Color = { Value = Color.Value },
-            ActiveBrushFlags = { Value = ActiveBrushFlags.Value },
-            BlendMode = { Value = BlendMode.Value },
-            IndependentRadius = { Value = IndependentRadius.Value },
-            Pressure2RadiusCurve = { Value = Pressure2RadiusCurve.Value },
-            RenderingType = { Value = RenderingType.Value },
-            Pressure2FlowCurve = { Value = Pressure2FlowCurve.Value },
-            DashLength = { Value = DashLength.Value },
-            GapLength = { Value = GapLength.Value },
-            DashForwardSpeed = { Value = DashForwardSpeed.Value },
-            ActiveStampFlags = { Value = ActiveStampFlags.Value },
-            StampInterval = { Value = StampInterval.Value },
-            StampTexture = { Value = StampTexture.Value },
-            DiskOpacityCurve = { Value = DiskOpacityCurve.Value },
-            StampRotation = { Value = StampRotation.Value },
-            MaskTexture = { Value = MaskTexture.Value },
-            RotationNoiseAmplitude = { Value = RotationNoiseAmplitude.Value },
-            FalloffCurve = { Value = FalloffCurve.Value },
-            AlphaDensity = { Value = AlphaDensity.Value },
-        };
-        brush.Labels.AddRange(Labels);
-        return brush;
-    }
+    public StrokeBrushSetting CopySettings() => BrushSnapshot.Capture(this).Restore();
 }
 
 public enum BlendMode { Normal, Erase }

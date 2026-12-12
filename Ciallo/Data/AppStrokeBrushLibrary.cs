@@ -1,12 +1,11 @@
-using Ciallo.Localization;
 using System.Numerics;
-using System.Text;
+using System.Text.Json;
 using Ciallo.Geometry;
+using Ciallo.Localization;
 using Ciallo.Prefab;
 using Frent;
-using R3;
-using Newtonsoft.Json;
 using ObservableCollections;
+using R3;
 
 namespace Ciallo.Data;
 
@@ -47,54 +46,30 @@ internal static class AppStrokeBrushLibrary
 
     internal static void Close() { _runtime?.Dispose(); _runtime = null; }
     private static string FilePath => Path.Combine(AppPaths.BrushDirectory, "library.json");
-    private static readonly JsonSerializerSettings Format = new()
-    {
-        Converters = { ReactivePropertyConverter.Instance, new PngConverter() },
-    };
 
     internal static void Load()
     {
         if (File.Exists(FilePath))
         {
             Close();
-            _brushes = new(Decode(File.ReadAllText(FilePath)));
+            _brushes = new(Decode(File.ReadAllBytes(FilePath)));
         }
     }
 
     internal static void Save()
     {
         if (_brushes != null)
-            UserDataFiles.WriteAtomic(FilePath, Encoding.UTF8.GetBytes(Encode(_brushes)));
+            UserDataFiles.WriteAtomic(FilePath, Encode(_brushes));
     }
 
-    internal static string Encode(IEnumerable<StrokeBrushSetting> brushes) =>
-        JsonConvert.SerializeObject(brushes, Format);
+    internal static byte[] Encode(IEnumerable<StrokeBrushSetting> brushes) =>
+        JsonSerializer.SerializeToUtf8Bytes(brushes.Select(BrushSnapshot.Capture).ToArray(), AppJson.Default.BrushSnapshotArray);
 
-    internal static StrokeBrushSetting[] Decode(string json) =>
-        JsonConvert.DeserializeObject<StrokeBrushSetting[]>(json, Format)
-        ?? throw new InvalidDataException("Expected a brush list.");
-
-    private sealed class PngConverter : JsonConverter<ImageTexture>
+    internal static StrokeBrushSetting[] Decode(ReadOnlySpan<byte> json)
     {
-        public override void WriteJson(
-            JsonWriter writer,
-            ImageTexture? value,
-            JsonSerializer serializer
-        ) => writer.WriteValue(value?.EncodePng());
-
-        public override ImageTexture? ReadJson(
-            JsonReader r,
-            Type t,
-            ImageTexture? existing,
-            bool has,
-            JsonSerializer serializer
-        )
-        {
-            if (r.TokenType == JsonToken.Null)
-                return null;
-            using var stream = new MemoryStream(Convert.FromBase64String((string)r.Value!));
-            return ImageTexture.Load(stream);
-        }
+        var brushes = JsonSerializer.Deserialize(json, AppJson.Default.BrushSnapshotArray)
+            ?? throw new InvalidDataException("Expected a brush list.");
+        return brushes.Select(brush => brush.Restore()).ToArray();
     }
 
     internal static List<StrokeBrushSetting> BuiltIns()

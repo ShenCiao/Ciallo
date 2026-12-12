@@ -59,4 +59,4 @@ buffer.AddShapeLayer(out var layer)
 
 只编辑字段的一部分时，在外层指定 `Part`，例如 `Color="{Undoable {Binding FillColor}, Part={x:Static local:BrushParts.Rgb}}"`。写回时保留未编辑的通道；连续编辑只在同一字段的同一部分内合并。
 
-整字段写入默认使用属性实例作为 `Coalesce` 的键。枚举选择等需要逐次撤销的编辑可指定 `Policy={x:Static cmd:CommitPolicy.Separate}`（`xmlns:cmd="using:Ciallo.Command"`）。`Label='Dash length'` 可覆盖默认的路径名称。换编辑对象不改变已有历史项的目标；代码直接修改模型也会回显，但不会因为控件绑定而新增历史项。在 C# 构建的表单中用 `UndoField.Bind`，可显式指定提交策略、单位换算或 `UpdateSourceTrigger.Explicit`。多对象命令和可取消预览仍由交互发起者划定提交边界。
+首次给一种新的 `T` 绑定整个字段时，在 `UndoableExtension.WholeField` 中添加对应的强类型分支。整字段写入默认使用属性实例作为 `Coalesce` 的键。枚举选择等需要逐次撤销的编辑可指定 `Policy={x:Static cmd:CommitPolicy.Separate}`（`xmlns:cmd="using:Ciallo.Command"`）。`Label='Dash length'` 可覆盖默认的路径名称。换编辑对象不改变已有历史项的目标；代码直接修改模型也会回显，但不会因为控件绑定而新增历史项。在 C# 构建的表单中用 `UndoField.Bind`，可显式指定提交策略、单位换算或 `UpdateSourceTrigger.Explicit`。多对象命令和可取消预览仍由交互发起者划定提交边界。

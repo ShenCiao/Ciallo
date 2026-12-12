@@ -2,14 +2,13 @@ using Ciallo.Data;
 using Ciallo.GuiControl;
 using Ciallo.Rendering;
 using Frent;
-using Newtonsoft.Json;
 
 namespace Ciallo.Tests;
 
 internal sealed class TestToolViewport : IDisposable
 {
     private readonly IDisposable _binding;
-    private readonly string _savedTools = JsonConvert.SerializeObject(Global.AppPreference.Tools, Preference.JsonOptions);
+    private readonly ToolSettings _savedTools = Global.AppPreference.Tools.Snapshot();
     private readonly ToolButtonId _button = Global.AppPreference.ToolSelection.Selected.Value;
     private readonly RepairChoice _repair = Global.AppPreference.ToolSelection.Repair.Value;
     internal DocumentCanvas Canvas { get; }
@@ -27,7 +26,7 @@ internal sealed class TestToolViewport : IDisposable
     {
         _binding.Dispose();
         Canvas.Dispose();
-        JsonConvert.PopulateObject(_savedTools, Global.AppPreference.Tools, Preference.JsonOptions);
+        Global.AppPreference.Tools.Restore(_savedTools);
         Global.AppPreference.ToolSelection.Repair.Value = _repair;
         Global.AppPreference.ToolSelection.Selected.Value = _button;
     }

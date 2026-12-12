@@ -28,6 +28,11 @@ public sealed class InteractionGraphGenerator : IIncrementalGenerator
     static ITypeSymbol TypeOf(ISymbol m) => m is IFieldSymbol f ? f.Type : ((IPropertySymbol)m).Type;
     static string TypeName(ISymbol s) => s.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
     static string PreferenceName(INamedTypeSymbol s) => s.Name.EndsWith("Tool", StringComparison.Ordinal) ? s.Name.Substring(0, s.Name.Length - 4) : s.Name;
+    // Match System.Text.Json's generated property names (e.g. ImmutableArrayVector2).
+    // A new parameter type without metadata in AppJson fails the build, not a user's save.
+    static string JsonTypeName(ITypeSymbol type) => type is INamedTypeSymbol { IsGenericType: true } generic
+        ? generic.Name + string.Concat(generic.TypeArguments.Select(JsonTypeName)) : type.Name;
+
     static void Emit(SourceProductionContext ctx, ImmutableArray<INamedTypeSymbol> input)
     {
         var states = input.OrderBy(s => s.Name, StringComparer.Ordinal).ToArray();
@@ -41,7 +46,9 @@ public sealed class InteractionGraphGenerator : IIncrementalGenerator
         var parents = new Dictionary<string, string>();
         var graph = new StringBuilder("#nullable enable\nnamespace Ciallo.Tool;\ninternal sealed partial class InteractionGraph {\n");
         var setup = new StringBuilder();
-        var prefs = new StringBuilder("#nullable enable\nnamespace Ciallo.Tool;\n[System.Runtime.Serialization.DataContract] internal sealed class ToolPreferences : System.IDisposable {\n");
+        var prefs = new StringBuilder("#nullable enable\nusing Ciallo.Data;\nnamespace Ciallo.Tool;\ninternal sealed class ToolPreferences : System.IDisposable {\n");
+        var capture = new StringBuilder();
+        var restore = new StringBuilder();
         var checks = new List<string>(); var dispose = new StringBuilder();
         foreach (var s in states)
         {
@@ -59,13 +66,16 @@ public sealed class InteractionGraphGenerator : IIncrementalGenerator
                     $"Declare {s.Name} partial and mark it [DataContract] to persist its [DataMember] properties."));
                 return;
             }
-            prefs.AppendLine($" [System.Runtime.Serialization.DataMember] internal {type} {member} {{ get; }} = new();");
+            prefs.AppendLine($" internal {type} {member} {{ get; }} = new();");
             checks.Add(member + ".IsValid");
             var partial = new StringBuilder($"#nullable enable\nusing R3;\nnamespace {s.ContainingNamespace.ToDisplayString()};\npartial class {s.Name} {{\n");
             foreach (var p in props)
             {
                 if (p is not (IPropertySymbol or IFieldSymbol) || TypeOf(p) is not INamedTypeSymbol pt || pt.OriginalDefinition.ToDisplayString() != "R3.BindableReactiveProperty<T>")
                 { ctx.ReportDiagnostic(Diagnostic.Create(Invalid, p.Locations.FirstOrDefault(), $"Persistent interaction member {p} must be a BindableReactiveProperty<T>.")); return; }
+                var info = "AppJson.Default." + JsonTypeName(pt.TypeArguments[0]);
+                capture.AppendLine($"  data.Write(\"{member}\", \"{p.Name}\", {member}.{p.Name}.Value, {info});");
+                restore.AppendLine($"  data.Read(\"{member}\", \"{p.Name}\", {member}.{p.Name}, {info});");
             }
             partial.AppendLine(" internal override System.IDisposable WatchParameters(System.Action changed) => Disposable.Combine(");
             partial.AppendLine(string.Join(",\n", props.Select(p => $"  {p.Name}.Skip(1).Subscribe(_ => changed())")) + ");");
@@ -105,6 +115,10 @@ public sealed class InteractionGraphGenerator : IIncrementalGenerator
             .AppendLine($" All = [{string.Join(", ", states.Select(s => s.Name))}]; }}");
         graph.AppendLine(" internal InteractionState[] All { get; } }");
         prefs.AppendLine(" internal bool IsValid => " + (checks.Count == 0 ? "true" : string.Join(" && ", checks)) + ";")
+            .AppendLine(" internal ToolSettings Snapshot() {")
+            .AppendLine("  var data = new ToolSettings();").Append(capture)
+            .AppendLine("  return data;").AppendLine(" }")
+            .AppendLine(" internal void Restore(ToolSettings data) {").Append(restore).AppendLine(" }")
             .AppendLine(" public void Dispose() {").Append(dispose).AppendLine(" } }");
         ctx.AddSource("InteractionGraph.g.cs", SourceText.From(graph.ToString(), Encoding.UTF8));
         ctx.AddSource("ToolPreferences.g.cs", SourceText.From(prefs.ToString(), Encoding.UTF8));

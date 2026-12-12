@@ -1,4 +1,5 @@
-<DataTemplate xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+<DataTemplate x:Class="Ciallo.GuiControl.ResizeDocumentToolProperties"
+              xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
               xmlns:t="using:Ciallo.Tool" xmlns:w="using:Ciallo.Widget" xmlns:loc="using:Ciallo.Localization"
               DataType="t:ResizeDocumentTool">
   <Design.PreviewWith><ContentControl Design.Width="310"><t:ResizeDocumentTool/></ContentControl></Design.PreviewWith>

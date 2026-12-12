@@ -1,21 +1,16 @@
 using System.Collections.Immutable;
 using System.Globalization;
-using System.Runtime.Serialization;
-using System.Text;
-using Avalonia.Controls;
-using Avalonia.Media;
-using Ciallo.Geometry;
-using Ciallo.Tool;
-using Ciallo.GuiControl;
-using Newtonsoft.Json;
-using Newtonsoft.Json.Converters;
 using System.Numerics;
+using System.Text.Json;
+using Avalonia.Controls;
+using Ciallo.Geometry;
+using Ciallo.GuiControl;
+using Ciallo.Tool;
 using ObservableCollections;
 using R3;
 
 namespace Ciallo.Data;
 
-[DataContract]
 public sealed class Preference : IDisposable
 {
     public const double MinimumUIScale = 0.1;
@@ -26,16 +21,14 @@ public sealed class Preference : IDisposable
     public BindableReactiveProperty<float> MouseWheelRotateFactor { get; } = new(MathF.PI / 36);
 
     internal InputMap InputMap { get; } = new();
-    [JsonProperty(ObjectCreationHandling = ObjectCreationHandling.Replace)]
-    private ShortcutSettingsData Shortcuts { get => InputMap.Snapshot(); set => InputMap.Restore(value); }
-    [DataMember] public ToolSelection ToolSelection { get; } = new();
-    [DataMember] internal ToolPreferences Tools { get; } = new();
-    [DataMember] internal ColorPickerPreferences ColorPicker { get; } = new();
-    [DataMember] internal MainWindowSettings MainWindow { get; } = new();
-    [DataMember] public double TimelineTrackHeaderFraction { get; set; } = 1d / 3;
-    [DataMember] public BindableReactiveProperty<string> Language { get; } = new("en");
-    [DataMember] public BindableReactiveProperty<double> UIScale { get; } = new(1);
-    [DataMember] public ObservableList<string> RecentFiles { get; } = [];
+    public ToolSelection ToolSelection { get; } = new();
+    internal ToolPreferences Tools { get; } = new();
+    internal ColorPickerPreferences ColorPicker { get; } = new();
+    internal MainWindowSettings MainWindow { get; } = new();
+    public double TimelineTrackHeaderFraction { get; set; } = 1d / 3;
+    public BindableReactiveProperty<string> Language { get; } = new("en");
+    public BindableReactiveProperty<double> UIScale { get; } = new(1);
+    public ObservableList<string> RecentFiles { get; } = [];
     internal void RememberProject(string path)
     {
         var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
@@ -44,21 +37,14 @@ public sealed class Preference : IDisposable
         RecentFiles.Insert(0, path);
     }
 
-    [DataMember] public BindableReactiveProperty<int> CommandHistoryLimit { get; } = new(50);
-    [DataMember] public BindableReactiveProperty<TimeSpan> RecoverySnapshotInterval { get; } = new(TimeSpan.FromMinutes(5));
-    [DataMember] public BindableReactiveProperty<int> RecoverySnapshotLimitPerDocument { get; } = new(24);
-    [DataMember] public BindableReactiveProperty<int> RecoverySnapshotAccountFileLimit { get; } = new(256);
-    [DataMember] public BindableReactiveProperty<long> RecoverySnapshotAccountByteLimit { get; } = new(2L * 1024 * 1024 * 1024);
-    [DataMember] public float StrokeWireframeRadius { get; set; } = 2;
-    [DataMember] public float StrokeDotRadius { get; set; } = 12;
-    [DataMember] public BindableReactiveProperty<ImmutableArray<Vector2>> PenPressureRemapCurve { get; } = new(MappingCurveFactory.Linear());
-
-    public static readonly JsonSerializerSettings JsonOptions = new()
-    {
-        Formatting = Formatting.Indented,
-        Converters = { ReactivePropertyConverter.Instance, new StringEnumConverter(),
-            new PreferenceColorConverter(), new RecentFilesConverter() }
-    };
+    public BindableReactiveProperty<int> CommandHistoryLimit { get; } = new(50);
+    public BindableReactiveProperty<TimeSpan> RecoverySnapshotInterval { get; } = new(TimeSpan.FromMinutes(5));
+    public BindableReactiveProperty<int> RecoverySnapshotLimitPerDocument { get; } = new(24);
+    public BindableReactiveProperty<int> RecoverySnapshotAccountFileLimit { get; } = new(256);
+    public BindableReactiveProperty<long> RecoverySnapshotAccountByteLimit { get; } = new(2L * 1024 * 1024 * 1024);
+    public float StrokeWireframeRadius { get; set; } = 2;
+    public float StrokeDotRadius { get; set; } = 12;
+    public BindableReactiveProperty<ImmutableArray<Vector2>> PenPressureRemapCurve { get; } = new(MappingCurveFactory.Linear());
 
     public bool TryLoad(string? path = null)
     {
@@ -78,19 +64,21 @@ public sealed class Preference : IDisposable
 
     public void PopulateFromJson(string content)
     {
-        // Validate an isolated copy first: malformed input must not reach live subscribers.
+        var settings = JsonSerializer.Deserialize(content, AppJson.Default.PreferenceSnapshot)
+            ?? throw new InvalidDataException("Expected preferences.");
+        // Validate the merged values before notifying any live tool or UI subscriber.
         using var candidate = new Preference();
-        JsonConvert.PopulateObject(JsonConvert.SerializeObject(this, JsonOptions), candidate, JsonOptions);
-        JsonConvert.PopulateObject(content, candidate, JsonOptions);
+        PreferenceSnapshot.Capture(this).Apply(candidate);
+        settings.Apply(candidate);
         candidate.Validate();
-        JsonConvert.PopulateObject(JsonConvert.SerializeObject(candidate, JsonOptions), this, JsonOptions);
+        settings.Apply(this);
     }
 
     public void Save(string? path = null)
     {
         Validate();
-        UserDataFiles.WriteAtomic(path ?? AppPaths.PreferenceFile,
-            Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(this, JsonOptions)));
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(PreferenceSnapshot.Capture(this), AppJson.Default.PreferenceSnapshot);
+        UserDataFiles.WriteAtomic(path ?? AppPaths.PreferenceFile, bytes);
     }
 
     private void Validate()
@@ -123,43 +111,12 @@ public sealed class Preference : IDisposable
     public void Dispose() => Disposable.Dispose(ToolSelection, Tools, ColorPicker, MouseWheelZoomFactor, MouseWheelRotateFactor, Language,
         UIScale, CommandHistoryLimit, RecoverySnapshotInterval, RecoverySnapshotLimitPerDocument,
         RecoverySnapshotAccountFileLimit, RecoverySnapshotAccountByteLimit, PenPressureRemapCurve);
-
-    private sealed class PreferenceColorConverter : JsonConverter
-    {
-        public override bool CanConvert(Type type) => type == typeof(Color) || type == typeof(Color?);
-        public override void WriteJson(JsonWriter writer, object? value, JsonSerializer serializer) =>
-            writer.WriteValue(value?.ToString());
-        public override object? ReadJson(JsonReader reader, Type type, object? existingValue, JsonSerializer serializer)
-        {
-            if (reader.TokenType == JsonToken.Null && type == typeof(Color?)) return null;
-            return reader.Value is string text && Color.TryParse(text, out var color)
-                ? color : throw new JsonSerializationException("Expected an RGBA color string.");
-        }
-    }
-
-    private sealed class RecentFilesConverter : JsonConverter<ObservableList<string>>
-    {
-        public override void WriteJson(JsonWriter writer, ObservableList<string>? value, JsonSerializer serializer) =>
-            serializer.Serialize(writer, value!.ToArray());
-
-        public override ObservableList<string> ReadJson(JsonReader reader, Type objectType,
-            ObservableList<string>? existingValue, bool hasExistingValue, JsonSerializer serializer)
-        {
-            var paths = serializer.Deserialize<string[]>(reader)
-                ?? throw new JsonSerializationException("Expected a recent files array.");
-            var list = existingValue ?? [];
-            list.Clear();
-            list.AddRange(paths);
-            return list;
-        }
-    }
 }
 
-[DataContract]
 internal sealed class MainWindowSettings
 {
-    [DataMember] public SavedWindowBounds? NormalBounds { get; set; }
-    [DataMember] public WindowState State { get; set; }
+    public SavedWindowBounds? NormalBounds { get; set; }
+    public WindowState State { get; set; }
 
     internal bool IsValid => Enum.IsDefined(State) && (NormalBounds == null || NormalBounds is { Width: > 0 and <= 100_000, Height: > 0 and <= 100_000 });
 }

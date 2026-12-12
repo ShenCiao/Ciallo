@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Avalonia.Media;
 using Avalonia.VisualTree;
 using Ciallo.GuiControl;
 using Ciallo.Widget;
@@ -28,6 +29,23 @@ public sealed class PreferenceTests
         Assert.Empty(changes);
         Assert.Equal(1.25, preference.UIScale.Value);
         Assert.Equal(["keep.ciallo"], preference.RecentFiles);
+    }
+
+    [Fact]
+    public void PartialToolSettingsUpdateTheBoundColorOnlyWhenSupplied()
+    {
+        using var preference = new Preference();
+        var tool = preference.Tools.VectorFill;
+        var changes = new List<Color?>();
+        using var subscription = tool.LayerBoundedAreaColor.Skip(1).Subscribe(changes.Add);
+
+        preference.PopulateFromJson("""{"Tools":{"VectorFill":{"LayerBoundedAreaColor":"#80336699"}}}""");
+        preference.PopulateFromJson("""{"Tools":{"VectorFill":{"MarkerRadius":23}}}""");
+        preference.PopulateFromJson("""{"Tools":{"VectorFill":{"LayerBoundedAreaColor":null}}}""");
+
+        Assert.Equal([Color.FromArgb(128, 51, 102, 153), null], changes);
+        Assert.Equal(23, tool.MarkerRadius.Value);
+        Assert.Null(tool.LayerBoundedAreaColor.Value);
     }
 
     [AvaloniaFact]

@@ -13,6 +13,9 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <AvaloniaAccessUnstablePrivateApis>true</AvaloniaAccessUnstablePrivateApis>
     <MSBuildWarningsAsMessages>$(MSBuildWarningsAsMessages);AVA3001</MSBuildWarningsAsMessages>
+    <EnableAotAnalyzer>true</EnableAotAnalyzer>
+    <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+    <EnableSingleFileAnalyzer>true</EnableSingleFileAnalyzer>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <DefaultItemExcludes>$(DefaultItemExcludes);Tests/**;artifacts/**;Geometry/Native/**;Rendering/Vulkan/AvaloniaPatch/**;InkStrokeModeler/**;SourceGeneration/**</DefaultItemExcludes>
   </PropertyGroup>
@@ -33,6 +36,7 @@
     <PackageReference Include="ScottPlot.Avalonia" Version="5.1.59" />
     <PackageReference Include="Dock.Avalonia" Version="12.1.5" />
     <PackageReference Include="Dock.Model.Avalonia" Version="12.1.5" />
+    <PackageReference Include="Dock.Serializer.SystemTextJson" Version="12.1.5" />
     <PackageReference Include="Dock.Avalonia.Themes.Fluent" Version="12.1.5" />
     <PackageReference Include="Tmds.DBus.Protocol" Version="0.94.1" />
     <PackageReference Include="Silk.NET.Vulkan" Version="2.23.0" />
@@ -54,7 +58,6 @@
     <PackageReference Include="Microsoft.Extensions.Caching.Memory" Version="10.0.8" />
     <PackageReference Include="Humanizer" Version="3.0.10" />
     <PackageReference Include="MessagePack" Version="3.1.9" />
-    <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
     <PackageReference Include="DuckDB.NET.Data.Full" Version="1.5.3" />
     <PackageReference Include="FFMpegCore" Version="5.5.0" />
   </ItemGroup>

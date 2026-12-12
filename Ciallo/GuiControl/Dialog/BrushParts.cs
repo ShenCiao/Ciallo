@@ -1,5 +1,6 @@
 using System.Numerics;
 using Avalonia.Markup.Xaml;
+using Ciallo.Data;
 using Ciallo.GuiBinding;
 
 namespace Ciallo.GuiControl;
@@ -18,12 +19,17 @@ internal static class BrushParts
 internal sealed class BrushFlagExtension(Enum flag) : MarkupExtension
 {
     public bool Inverted { get; set; }
-    public override object ProvideValue(IServiceProvider serviceProvider) => ForFlag((dynamic)flag, Inverted);
-
-    private static UndoPart ForFlag<T>(T flag, bool inverted) where T : struct, Enum
+    public override object ProvideValue(IServiceProvider serviceProvider) => flag switch
     {
-        int mask = Convert.ToInt32(flag);
-        return UndoPart.Create<T, bool>(bits => bits.HasFlag(flag) != inverted,
-            (bits, on) => (T)Enum.ToObject(typeof(T), on != inverted ? Convert.ToInt32(bits) | mask : Convert.ToInt32(bits) & ~mask));
-    }
+        BrushFlags mask => UndoPart.Create<BrushFlags, bool>(
+            bits => bits.HasFlag(mask) != Inverted,
+            (bits, on) => on != Inverted ? bits | mask : bits & ~mask),
+        StampFlags mask => UndoPart.Create<StampFlags, bool>(
+            bits => bits.HasFlag(mask) != Inverted,
+            (bits, on) => on != Inverted ? bits | mask : bits & ~mask),
+        FillBrushFlags mask => UndoPart.Create<FillBrushFlags, bool>(
+            bits => bits.HasFlag(mask) != Inverted,
+            (bits, on) => on != Inverted ? bits | mask : bits & ~mask),
+        _ => throw new NotSupportedException($"Unknown brush flags: {flag.GetType()}.")
+    };
 }

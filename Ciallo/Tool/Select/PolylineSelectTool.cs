@@ -25,7 +25,7 @@ internal sealed partial class PolylineSelectTool(Func<SelectionManager> getSelec
     [DataMember]
     public BindableReactiveProperty<SelectMode> Mode { get; } = new(SelectMode.RectTransform);
 
-    [DataMember(Name = "Centerline")]
+    [DataMember]
     public BindableReactiveProperty<bool> PickByPath { get; } = new(false);
 
     [DataMember]

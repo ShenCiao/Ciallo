@@ -1,12 +1,13 @@
+using System.Text.Json;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Platform.Storage;
+using Ciallo.Data;
 using Ciallo.Localization;
 using Ciallo.Widget;
-using Newtonsoft.Json;
 
 namespace Ciallo.GuiControl;
 
@@ -104,8 +105,7 @@ public partial class ShortcutSettingsWindow : EditorDialog
         {
             await using var stream = await file.OpenWriteAsync();
             stream.SetLength(0);
-            using var writer = new StreamWriter(stream);
-            await writer.WriteAsync(JsonConvert.SerializeObject(_map.Export(), Formatting.Indented));
+            await JsonSerializer.SerializeAsync(stream, _map.Export(), AppJson.Default.ShortcutProfile);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { await ShortcutDialogs.Message(this, ex.Message); }
     }
@@ -116,8 +116,8 @@ public partial class ShortcutSettingsWindow : EditorDialog
         try
         {
             await using var stream = await files[0].OpenReadAsync();
-            using var reader = new StreamReader(stream);
-            var profile = JsonConvert.DeserializeObject<ShortcutProfile>(await reader.ReadToEndAsync()) ?? throw new InvalidDataException(T("Invalid shortcut profile."));
+            var profile = await JsonSerializer.DeserializeAsync(stream, AppJson.Default.ShortcutProfile)
+                ?? throw new InvalidDataException(T("Invalid shortcut profile."));
             if (_map.Profiles.Contains(profile.Name, StringComparer.OrdinalIgnoreCase))
             {
                 if (await ProfileName(profile.Name + " (2)") is not { } name) return;

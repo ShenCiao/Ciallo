@@ -1,4 +1,6 @@
+using System.Collections.Immutable;
 using System.Globalization;
+using System.Numerics;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Data;
@@ -7,6 +9,7 @@ using Avalonia.Data.Converters;
 using Avalonia.Markup.Xaml;
 using Avalonia.Metadata;
 using Ciallo.Command;
+using Ciallo.Data;
 using R3;
 using static Avalonia.Markup.Xaml.MarkupExtensions.CompiledBindings.PropertyInfoAccessorFactory;
 
@@ -31,7 +34,6 @@ public sealed class UndoableExtension(CompiledBinding field) : MarkupExtension
     public CommitPolicy? Policy { get; set; }
     public IValueConverter? Converter { get; set; }
     public UndoPart? Part { get; set; }
-    public object? ValueOnEnable { get; set; }
 
     // Each use has its own source, even when multiple properties on one control use Undoable.
     private sealed class Site(Control owner, IValueConverter? converter) : StyledElement, IValueConverter
@@ -51,8 +53,6 @@ public sealed class UndoableExtension(CompiledBinding field) : MarkupExtension
 
     public override object ProvideValue(IServiceProvider serviceProvider)
     {
-        if (ValueOnEnable is not null && Part is not null)
-            throw new InvalidOperationException("ValueOnEnable and Part cannot be used on the same binding.");
         var target = (IProvideValueTarget)serviceProvider.GetService(typeof(IProvideValueTarget))!;
         var control = (Control)target.TargetObject!;
         var site = new Site(control, Converter);
@@ -66,23 +66,29 @@ public sealed class UndoableExtension(CompiledBinding field) : MarkupExtension
             .Property(ValueMember, (source, _) =>
             {
                 source.TryGetTarget(out var p);
-                // The nested binding erases T. Recover it once per source, not on each keystroke.
-                IPropertyInfo member = ValueOnEnable is { } initial
-                    ? ForPresence((dynamic)p!, initial, site, label, Policy ?? CommitPolicy.Separate)
-                    : Part?.Member(site.History, label, Policy) ?? ForField((dynamic)p!, site, label, Policy);
+                var member = Part?.Member(site.History, label, Policy) ?? WholeField(p!, site, label, Policy);
                 return CreateInpcPropertyAccessor(source, member);
             }, acceptsNull: true).Build();
         return new CompiledBinding(path) { Source = site, Mode = BindingMode.TwoWay, Converter = site };
     }
 
-    private static IPropertyInfo ForPresence<T>(BindableReactiveProperty<T?> _, object initial, Site site, string label, CommitPolicy policy) where T : struct
-    {
-        var valueOnEnable = (T)DefaultValueConverter.Instance.Convert(initial, typeof(T), null, CultureInfo.InvariantCulture)!;
-        return UndoField.Member<T?, bool>(site.History, label, value => value.HasValue,
-            (value, on) => on ? value ?? valueOnEnable : null, policy);
-    }
-
     private static readonly ClrPropertyInfo ValueMember = new("Value", null, null, typeof(object));
-    private static IPropertyInfo ForField<T>(BindableReactiveProperty<T> _, Site site, string label, CommitPolicy? policy) =>
-        UndoField.Member<T, T>(site.History, label, v => v, (_, v) => v, policy);
+
+    // The compiled path yields the property object. Keep the command and Avalonia conversion typed,
+    // even for an empty image field, where inspecting the current value would lose its type.
+    private static IPropertyInfo WholeField(object property, Site site, string label, CommitPolicy? policy)
+    {
+        IPropertyInfo Member<T>() => UndoField.Member<T, T>(site.History, label, v => v, (_, v) => v, policy);
+        return property switch
+        {
+            BindableReactiveProperty<float> => Member<float>(),
+            BindableReactiveProperty<string> => Member<string>(),
+            BindableReactiveProperty<Vector4> => Member<Vector4>(),
+            BindableReactiveProperty<ImmutableArray<Vector2>> => Member<ImmutableArray<Vector2>>(),
+            BindableReactiveProperty<ImageTexture?> => Member<ImageTexture?>(),
+            BindableReactiveProperty<BrushRenderingType> => Member<BrushRenderingType>(),
+            BindableReactiveProperty<BlendMode> => Member<BlendMode>(),
+            _ => throw new NotSupportedException($"No undo binding for {property.GetType()}.")
+        };
+    }
 }

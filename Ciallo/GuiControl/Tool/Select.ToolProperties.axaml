@@ -1,4 +1,5 @@
-<DataTemplate xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+<DataTemplate x:Class="Ciallo.GuiControl.PolylineSelectToolProperties"
+              xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
               xmlns:local="using:Ciallo.GuiControl" xmlns:t="using:Ciallo.Tool" xmlns:loc="using:Ciallo.Localization" xmlns:w="using:Ciallo.Widget" DataType="t:PolylineSelectTool">
   <Design.PreviewWith>
     <ContentControl HorizontalContentAlignment="Stretch" Design.Width="310" Content="{x:Static local:PreviewSamples.SelectionTool}"/>

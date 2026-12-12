@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Text;
+using System.Xml;
 using System.Xml.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -12,39 +14,67 @@ namespace SourceGeneration;
 [Generator]
 public sealed class ToolTemplateGenerator : IIncrementalGenerator
 {
+    private static readonly DiagnosticDescriptor Invalid = new("CIALLO011", "Invalid tool property template",
+        "{0}: expected a DataTemplate with a unique qualified DataType and x:Class in Ciallo.GuiControl",
+        "ToolPanel", DiagnosticSeverity.Error, true);
+
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
-        var files = context.AdditionalTextsProvider.Where(f => f.Path.EndsWith(".ToolProperties.axaml", StringComparison.OrdinalIgnoreCase))
-            .Combine(context.AnalyzerConfigOptionsProvider).Select((pair, ct) => {
-                var file = pair.Left;
-                pair.Right.GlobalOptions.TryGetValue("build_property.ProjectDir", out var rootPath);
-                var path = rootPath == null ? null : new Uri(rootPath).MakeRelativeUri(new Uri(file.Path)).ToString();
-                string? target = null;
+        var templates = context.AdditionalTextsProvider
+            .Where(file => file.Path.EndsWith(".ToolProperties.axaml", StringComparison.OrdinalIgnoreCase))
+            .Select((file, token) =>
+            {
+                XName? target = null;
+                string? name = null;
                 try
                 {
-                    var root = XDocument.Parse(file.GetText(ct)!.ToString()).Root!;
-                    var name = ((string?)root.Attribute("DataType"))?.Split(':');
-                    if (root.Name.LocalName == "DataTemplate" && name?.Length == 2)
-                        target = root.GetNamespaceOfPrefix(name[0])?.NamespaceName + ":" + name[1];
+                    var root = XElement.Parse(file.GetText(token)!.ToString());
+                    var type = ((string?)root.Attribute("DataType"))?.Split(':');
+                    if (root.Name.LocalName == "DataTemplate" && type?.Length == 2 &&
+                        type[0].Length > 0 && type[1].Length > 0)
+                        target = root.GetNamespaceOfPrefix(type[0])?.GetName(type[1]);
+                    name = (string?)root.Attribute(XName.Get("Class", "http://schemas.microsoft.com/winfx/2006/xaml"));
                 }
-                catch (System.Xml.XmlException) { /* Avalonia reports the XML parse error with line information. */ }
-                return (Path: path, Target: target);
-            }).Collect();
-        context.RegisterSourceOutput(files, (ctx, items) => {
-            var seen = new HashSet<string>();
-            var uris = new List<string>();
-            foreach (var item in items.OrderBy(i => i.Path, StringComparer.Ordinal))
-            {
-                if (item.Target == null || string.IsNullOrEmpty(item.Path) || !seen.Add(item.Target))
+                catch (XmlException) { /* Avalonia reports malformed AXAML with line information. */ }
+                return (File: Path.GetFileName(file.Path), Target: target, Class: name);
+            });
+
+        context.RegisterSourceOutput(templates.Collect(), (ctx, items) =>
+        {
+            const string prefix = "Ciallo.GuiControl.";
+            var targets = new HashSet<XName>();
+            var names = new HashSet<string>(StringComparer.Ordinal);
+            var source = new StringBuilder("""
+                using Avalonia.Controls.Templates;
+                using Avalonia.Markup.Xaml;
+                using Avalonia.Markup.Xaml.Templates;
+                namespace Ciallo.GuiControl;
+                internal static class ToolPropertyTemplates
                 {
-                    ctx.ReportDiagnostic(Diagnostic.Create(new DiagnosticDescriptor("CIALLO011", "Invalid tool property template",
-                        "{0}: expected a standalone DataTemplate with a unique qualified DataType (found '{1}')", "ToolPanel", DiagnosticSeverity.Error, true),
-                        Location.None, item.Path, item.Target));
+                    internal static void Register(DataTemplates templates)
+                    {
+                """).AppendLine();
+            var classes = new StringBuilder();
+            foreach (var item in items.OrderBy(t => t.Class, StringComparer.Ordinal))
+            {
+                var name = item.Class?.StartsWith(prefix, StringComparison.Ordinal) == true
+                    ? item.Class.Substring(prefix.Length) : null;
+                if (name == null || !SyntaxFacts.IsValidIdentifier(name) || !names.Add(name) ||
+                    item.Target == null || !targets.Add(item.Target))
+                {
+                    ctx.ReportDiagnostic(Diagnostic.Create(Invalid, Location.None, item.File));
                     continue;
                 }
-                uris.Add(SymbolDisplay.FormatLiteral("avares://Ciallo/" + item.Path!.Replace('\\', '/'), true));
+                source.AppendLine($"        templates.Add(new {name}());");
+                classes.AppendLine($$"""
+                    internal sealed partial class {{name}} : DataTemplate
+                    {
+                        public {{name}}() => AvaloniaXamlLoader.Load(this);
+                    }
+                    """);
             }
-            ctx.AddSource("ToolPropertyTemplates.g.cs", SourceText.From("namespace Ciallo.GuiControl; internal static partial class ToolPropertyTemplates { private static string[] Sources => [" + string.Join(",", uris) + "]; }", Encoding.UTF8));
+            source.AppendLine("    }").AppendLine("}").Append(classes);
+            ctx.AddSource("ToolPropertyTemplates.g.cs", SourceText.From(source.ToString(), Encoding.UTF8));
         });
     }
 }

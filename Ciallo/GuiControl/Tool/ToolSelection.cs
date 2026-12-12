@@ -1,5 +1,4 @@
 using System.Collections.Immutable;
-using System.Runtime.Serialization;
 using Ciallo.Data;
 using Ciallo.Tool;
 using Frent;
@@ -10,12 +9,11 @@ namespace Ciallo.GuiControl;
 public enum RepairChoice { GapRepair, Trim }
 public enum BucketOutput { Polygon, Marker }
 
-[DataContract]
 public sealed class ToolSelection : IDisposable
 {
-    [DataMember] public BindableReactiveProperty<ToolButtonId> Selected { get; } = new(ToolButtonId.PaintStroke);
-    [DataMember] public BindableReactiveProperty<RepairChoice> Repair { get; } = new(RepairChoice.GapRepair);
-    [DataMember] public BindableReactiveProperty<BucketOutput> Bucket { get; } = new(BucketOutput.Polygon);
+    public BindableReactiveProperty<ToolButtonId> Selected { get; } = new(ToolButtonId.PaintStroke);
+    public BindableReactiveProperty<RepairChoice> Repair { get; } = new(RepairChoice.GapRepair);
+    public BindableReactiveProperty<BucketOutput> Bucket { get; } = new(BucketOutput.Polygon);
     internal ReactiveProperty<ToolButton?> Temporary { get; } = new(null);
     internal ToolButton ActiveButton => Temporary.Value ?? ToolButton.All.Single(b => b.Id == Selected.Value);
     internal void Select(ToolButton button)

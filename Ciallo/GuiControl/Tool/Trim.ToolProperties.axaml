@@ -1,4 +1,5 @@
-<DataTemplate xmlns="https://github.com/avaloniaui" xmlns:loc="using:Ciallo.Localization" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+<DataTemplate x:Class="Ciallo.GuiControl.TrimToolProperties"
+              xmlns="https://github.com/avaloniaui" xmlns:loc="using:Ciallo.Localization" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
               xmlns:t="using:Ciallo.Tool" xmlns:local="using:Ciallo.GuiControl" DataType="t:TrimTool">
   <Design.PreviewWith>
     <ContentControl HorizontalContentAlignment="Stretch" Design.Width="310">

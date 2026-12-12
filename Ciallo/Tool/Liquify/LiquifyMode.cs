@@ -1,6 +1,5 @@
 namespace Ciallo.Tool;
 
-// Saved tool preferences store these as integers.
 public enum LiquifyMode
 {
     Push = 0,

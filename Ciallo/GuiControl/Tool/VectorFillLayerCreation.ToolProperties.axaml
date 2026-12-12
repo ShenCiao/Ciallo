@@ -1,4 +1,5 @@
-<DataTemplate xmlns="https://github.com/avaloniaui" xmlns:loc="using:Ciallo.Localization"
+<DataTemplate x:Class="Ciallo.GuiControl.VectorFillLayerCreationToolProperties"
+              xmlns="https://github.com/avaloniaui" xmlns:loc="using:Ciallo.Localization"
               xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
               xmlns:t="using:Ciallo.Tool" xmlns:local="using:Ciallo.GuiControl" xmlns:w="using:Ciallo.Widget"
               DataType="t:VectorFillLayerCreationTool">

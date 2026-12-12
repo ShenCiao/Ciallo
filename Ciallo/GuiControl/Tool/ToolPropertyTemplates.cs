@@ -1,20 +1,9 @@
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using Avalonia.LogicalTree;
-using Avalonia.Markup.Xaml;
 using Ciallo.Tool;
 
 namespace Ciallo.GuiControl;
-
-internal static partial class ToolPropertyTemplates
-{
-    internal static void Register(DataTemplates templates)
-    {
-        foreach (var path in Sources)
-            templates.Add((IDataTemplate)AvaloniaXamlLoader.Load(new Uri(path)));
-    }
-
-}
 
 // One slot per presentation site. The wrapper owns visibility so the AXAML root can still bind its own IsVisible.
 internal class ToolPropertyPages : Grid

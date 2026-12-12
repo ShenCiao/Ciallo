@@ -8,9 +8,9 @@ index 984e420..d09bf3c 100644
          {
 -            (waitFullRender ? batch.Rendered : batch.Processed).Wait();
 +            var completion = waitFullRender ? batch.Rendered : batch.Processed;
-+            // Only target destruction waits for Processed. Leave synchronous paints and
-+            // the normal render loop alone; the HWND must outlive renderer disposal.
-+            if (!waitFullRender && OperatingSystem.IsWindows() && !completion.IsCompleted)
++            // DXGI may send to the UI thread during either a synchronous paint/resize
++            // or target retirement. Do not dispatch queued input or dispatcher jobs.
++            if (OperatingSystem.IsWindows() && !completion.IsCompleted)
 +                Win32CompositionWait.WaitForSentMessages(completion);
 +            completion.Wait();
          }

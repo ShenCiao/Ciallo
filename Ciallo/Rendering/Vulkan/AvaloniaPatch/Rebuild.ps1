@@ -43,7 +43,7 @@ if ($Component -in 'Win32Composition','All') {
     git -C $source -c core.autocrlf=false apply "$win/window-disposal.patch"
     Copy-Item -LiteralPath "$win/Win32CompositionWait.cs" -Destination "$source/src/Avalonia.Base/Media/Win32CompositionWait.cs"
     dotnet build "$source/src/Avalonia.Base/Avalonia.Base.csproj" -c Release -p:AvsSkipBuildingLegacyTargetFrameworks=true `
-        -p:DisableSourceLink=true -p:FileVersion=12.1.5.1 "-p:CustomAfterMicrosoftCommonTargets=$win/BasePackaging.targets"
+        -p:DisableSourceLink=true -p:FileVersion=12.1.5.2 "-p:CustomAfterMicrosoftCommonTargets=$win/BasePackaging.targets"
     dotnet pack "$win/Win32Composition.nuspec" "-p:upstream=$source" -o "$repo/packages"
 }
 if ($Component -in 'WindowBackground','All') {
@@ -53,9 +53,10 @@ if ($Component -in 'WindowBackground','All') {
     git -C $source -c core.autocrlf=false apply "$background/dxgi-window-retirement.patch"
     git -C $source -c core.autocrlf=false apply "$background/dx11-validation.patch"
     git -C $source -c core.autocrlf=false apply "$background/dxgi-resize.patch"
+    git -C $source -c core.autocrlf=false apply "$background/dx11-submission.patch"
     foreach ($backend in 'Windows/Avalonia.Win32','Avalonia.X11') {
         $name = Split-Path $backend -Leaf
-        $revision = if ($name -eq 'Avalonia.Win32') { 6 } else { 1 }
+        $revision = if ($name -eq 'Avalonia.Win32') { 7 } else { 1 }
         dotnet build "$source/src/$backend/$name.csproj" -c Release "-p:PackageId=Ciallo.Build.$name" -p:AvsSkipBuildingLegacyTargetFrameworks=true `
             -p:DisableSourceLink=true "-p:FileVersion=12.1.5.$revision" "-p:Upstream=$source" "-p:CustomAfterMicrosoftCommonTargets=$background/BackendPackaging.targets"
     }

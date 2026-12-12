@@ -11,14 +11,14 @@ internal static unsafe partial class Win32CompositionWait
 
     internal static void WaitForSentMessages(Task completion)
     {
-        // A Win32 Vulkan present on another HWND can synchronously call the window
+        // A present on the rendering thread can synchronously call the window
         // thread. Dispatch sent messages only: no queued input, timers or dispatcher jobs.
         var wait = ((IAsyncResult)completion).AsyncWaitHandle;
         var handle = wait.SafeWaitHandle.DangerousGetHandle();
         for (;;)
         {
             uint result = MsgWaitForMultipleObjectsEx(1, &handle, uint.MaxValue, QsSendMessage, MwmoInputAvailable);
-            if (result == 0) break; // The compositor processed the disposal batch.
+            if (result == 0) break;
             if (result == uint.MaxValue) throw new Win32Exception(Marshal.GetLastPInvokeError());
             PeekMessageW(out _, 0, 0, 0, QsSendMessage << 16); // PM_QS_SENDMESSAGE | PM_NOREMOVE
         }

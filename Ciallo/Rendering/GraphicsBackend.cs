@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Metal;
 using Avalonia.Platform;
+using Avalonia.Rendering;
 using Avalonia.Vulkan;
 using Ciallo.Rendering.Metal;
 using Ciallo.Rendering.Vulkan;
@@ -24,35 +25,29 @@ internal static class GraphicsBackend
 
     // Completes only after Skia has successfully created its context on this device.
     public static Task<SharedGraphicsDevice> Device => Ready.Task;
-    internal static void BindDx11(nint device)
+
+    // Called by the compositor when it first targets each editor HWND.
+    internal static Dx11GraphicsDevice BindDx11(nint device)
     {
-        var gpu = new Dx11GraphicsDevice(device);
-        if (Ready.TrySetResult(gpu))
+        if (Ready.Task.IsCompleted)
         {
-            Diagnostics.Dx11Validation.Current?.AttachDevice(gpu.Native);
-            Diagnostics.AppLog.DeviceReady(gpu, "Shared");
-        }
-        else
-        {
-            gpu.Dispose();
             Debug.Assert(Ready.Task.Result.DeviceHandle == device);
+            return (Dx11GraphicsDevice)Ready.Task.Result;
         }
+        var submission = (Dx11SubmissionThread)AvaloniaLocator.Current.GetRequiredService<IRenderTimer>();
+        Debug.Assert(submission.CheckAccess());
+        var gpu = new Dx11GraphicsDevice(device, submission);
+        Diagnostics.Dx11Validation.Current?.AttachDevice(gpu.Native);
+        Ready.SetResult(gpu);
+        Diagnostics.AppLog.DeviceReady(gpu, "Shared");
+        return gpu;
     }
 
     public static AppBuilder UseCialloGraphics(this AppBuilder builder)
     {
         if (OperatingSystem.IsWindows())
-        {
-            UseWindowsDx11 = true;
-            Diagnostics.AppLog.DeviceStarting("D3D11 (Skia/ANGLE)", "Ciallo");
-            var skia = builder.RenderingSubsystemInitializer!;
-            return builder.UseRenderingSubsystem(() => { skia(); AvaloniaGraphicsBridge.Install(_ => { }, e => Diagnostics.AppLog.Failed(e, Serilog.Log.Logger, "Graphics.Context")); }, builder.RenderingSubsystemName!).With(new Win32PlatformOptions
-            {
-                RenderingMode = [Win32RenderingMode.AngleEgl],
-                CompositionMode = [Win32CompositionMode.LowLatencyDxgiSwapChain],
-                GraphicsAdapterSelectionCallback = SelectWindowsAdapter
-            });
-        }
+            return UseDx11(builder);
+
         Diagnostics.AppLog.DeviceStarting(OperatingSystem.IsMacOS() ? "Metal" : "Vulkan", "Shared");
         if (OperatingSystem.IsMacOS() && RuntimeInformation.ProcessArchitecture != Architecture.Arm64)
             throw new PlatformNotSupportedException("Ciallo requires a native ARM64 process on an Apple Silicon Mac.");
@@ -81,6 +76,25 @@ internal static class GraphicsBackend
             {
                 RenderingMode = [AvaloniaNativeRenderingMode.Metal]
             });
+    }
+
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    private static AppBuilder UseDx11(AppBuilder builder)
+    {
+        UseWindowsDx11 = true;
+        Diagnostics.AppLog.DeviceStarting("D3D11 (Skia/ANGLE)", "Ciallo");
+        var skia = builder.RenderingSubsystemInitializer!;
+        return builder.UseRenderingSubsystem(() =>
+        {
+            skia();
+            AvaloniaLocator.CurrentMutable.Bind<IRenderTimer>().ToConstant(new Dx11SubmissionThread());
+            AvaloniaGraphicsBridge.Install(_ => { }, e => Diagnostics.AppLog.Failed(e, Serilog.Log.Logger, "Graphics.Context"));
+        }, builder.RenderingSubsystemName!).With(new Win32PlatformOptions
+        {
+            RenderingMode = [Win32RenderingMode.AngleEgl],
+            CompositionMode = [Win32CompositionMode.LowLatencyDxgiSwapChain],
+            GraphicsAdapterSelectionCallback = SelectWindowsAdapter
+        });
     }
 
     [System.Runtime.Versioning.SupportedOSPlatform("windows")]

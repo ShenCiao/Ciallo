@@ -9,7 +9,7 @@ namespace Ciallo.Data;
 public sealed class ImageTexture : IImage
 {
     internal static Action<ImageTexture>? QueueUpload { private get; set; }
-    private readonly object _materialization = new();
+    private readonly object _bitmapLock = new();
     private byte[]? _pixels;
     private CanvasSubmission? _viewport;
     private Func<byte[]>? _readback;
@@ -57,18 +57,22 @@ public sealed class ImageTexture : IImage
         }
         context.Custom(new DrawTexture(this, source, destination));
     }
-    internal void PrepareDx11(Func<CanvasSubmission,byte[]> render)
+    // First materialization is serialized by the ANGLE submission thread.
+    internal void PrepareDx11(Func<CanvasSubmission, byte[]> render)
     {
-        lock (_materialization)
-        {
-            if (_viewport is not { } frame) return; // Already materialized, or constructed from RGBA bytes.
-            Volatile.Write(ref _pixels, render(frame));
-            _viewport = null;
-        }
+        if (_viewport is not { } frame) return;
+        Volatile.Write(ref _pixels, render(frame));
+        _viewport = null;
     }
+
     internal Avalonia.Media.Imaging.Bitmap WindowsBitmap
     {
-        get { lock (_materialization) return _uiBitmap ??= CreateUiBitmap(_pixels ?? ReadPixels()); }
+        get
+        {
+            // ReadPixels can wait for the compositor, which can itself request this bitmap.
+            var pixels = Volatile.Read(ref _pixels) ?? ReadPixels();
+            lock (_bitmapLock) return _uiBitmap ??= CreateUiBitmap(pixels);
+        }
     }
     private Avalonia.Media.Imaging.Bitmap? _uiBitmap;
     private unsafe Avalonia.Media.Imaging.Bitmap CreateUiBitmap(byte[] rgba)

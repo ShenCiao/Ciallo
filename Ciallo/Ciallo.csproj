@@ -19,9 +19,9 @@
   <ItemGroup>
     <!-- Avalonia 12.1.5 window presentation and first-frame scheduling; see Rendering/Vulkan/AvaloniaPatch. -->
     <PackageReference Include="Ciallo.Avalonia.Vulkan" GeneratePathProperty="true" Version="[12.1.5-ciallo.4]" />
-    <!-- Runtime-only fix for native window teardown; other platforms use upstream Avalonia.Base. -->
-    <PackageReference Include="Ciallo.Avalonia.Win32Composition" Version="[12.1.5-ciallo.1]" />
-    <PackageReference Include="Ciallo.Avalonia.WindowBackground" Version="[12.1.5-ciallo.6]" />
+    <!-- Runtime-only fix for synchronous compositor waits; other platforms use upstream Avalonia.Base. -->
+    <PackageReference Include="Ciallo.Avalonia.Win32Composition" Version="[12.1.5-ciallo.2]" />
+    <PackageReference Include="Ciallo.Avalonia.WindowBackground" Version="[12.1.5-ciallo.7]" />
     <PackageReference Include="Avalonia.Desktop" Version="12.1.5" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.5" />
     <PackageReference Include="Serilog" Version="4.4.0" />
@@ -69,6 +69,7 @@
     <EmbeddedResource Include="Rendering/Shaders/dx11/*.cso" LogicalName="Ciallo.Dx11.%(Filename).cso" />
     <EmbeddedResource Include="Rendering/Shaders/*.spv" LogicalName="Ciallo.Shaders.%(Filename).spv" />
     <EmbeddedResource Include="Rendering/Shaders/*.metal" LogicalName="Ciallo.Shaders.%(Filename).metal" />
+    <Compile Include="Rendering/Vulkan/AvaloniaPatch/Win32Composition/Win32CompositionWait.cs" />
     <InternalsVisibleTo Include="Ciallo.Tests" />
     <ProjectReference Include="InkStrokeModeler/InkStrokeModeler.csproj" />
     <ProjectReference Include="SourceGeneration/SourceGeneration.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />

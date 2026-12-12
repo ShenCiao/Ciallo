@@ -1,6 +1,8 @@
 # 渲染设备与画布接入约束
 
-Windows 桌面主窗口由 Ciallo 持有唯一的 DXGI 交换链。Avalonia/Skia 通过 ANGLE 在同一个 D3D11 设备上绘制 GUI；画布线程在交换链有空位后读取最新发布的视图，用最近完成的 GUI 纹理和当前画布一起绘制最后一遍，然后 `Present(0, ALLOW_TEARING)`。有可见画布时连续呈现；没有画布时跟随 GUI 更新，最小化时暂停。鼠标和笔输入仍由 UI 线程分发，不等待导航红框或滑块完成重绘。弹窗和浮动工具面板仍由 Avalonia 呈现。
+Windows 每个主窗口由 Ciallo 持有一条 DXGI 交换链。Avalonia/Skia 通过 ANGLE 在共享 D3D11 设备上绘制 GUI。画布线程先等交换链有空位，再取最新视图和平移输入，用私有 deferred context 录制画布和最近完成的 GUI 纹理的合成命令。进程内只有一条提交线程：它执行 Avalonia 渲染、管理交换链，并连续执行画布的 `ExecuteCommandList` 和 `Present(0, ALLOW_TEARING)`。
+
+画布可独立唤醒提交线程，不等下一次 GUI 刷新。每个窗口最多交出一帧，呈现调用返回后才开始下一轮。有可见画布时连续呈现；没有画布时跟随 GUI 更新，最小化时暂停。鼠标和笔输入仍由 UI 线程分发，不等待导航红框或滑块完成重绘。弹窗和浮动工具面板仍由 Avalonia 呈现。
 
 窗口要求支持窗口化 tearing，桌面合成器不保证显示每次提交。`--debug-info` 输出实际选中的适配器。Windows 桌面缩略图和导出复用该 D3D11 设备，独立命令行渲染仍使用 Vulkan。Linux 使用 Vulkan，macOS 使用 Metal。
 
@@ -59,19 +61,20 @@ Linux 显式设置包括 `DRI_PRIME`、`VK_LOADER_DEVICE_SELECT`、
 ## 设备共享和生命周期
 
 主画布必须等待 `GraphicsBackend.Device`，复用其中的 `ID3D11Device`／`VkDevice`／`MTLDevice`。
-该任务在 Skia 成功创建实际 GPU 上下文后完成，初始化失败时携带异常完成。
+Windows 在合成器首次创建主窗口渲染目标时发布 ANGLE 的设备；Vulkan 和 Metal 在 Skia 成功创建实际 GPU 上下文后发布设备。
 不得另建画布设备来替代 GUI 设备共享。
 
 Vulkan 和 Metal：图片导入或编辑产生最终的 `ImageTexture` 时，就应将该版本加入 GPU 上传队列。
 同一版本只上传一次，笔刷参数预览和笔画渲染共用这张纹理。
 Vulkan 双队列下，离屏预览与 Skia 在同一编辑器队列，交接不等待画布。纹理以后用作画布输入时，由实际绘制在 GPU 上等待编辑器上传时间线；整窗 UI 副本仍由独立的就绪信号交接。
 
+- D3D11 的 immediate context 只由提交线程使用。后台导出独立录制，提交线程执行命令及 `Map`／`Unmap`，导出线程拷贝像素并编码。冻结预览首次生成像素时也在提交线程执行，不得持有位图锁等它返回。
 - Vulkan instance 和 device 由应用创建，通过 `CustomSharedDevice` 交给 Avalonia。
 - Metal device 和 GUI command queue 由 Avalonia 创建并拥有，基础层借用其句柄。
-- 共享设备为进程生命周期，禁止在关闭画布、Dock 面板或浮动窗口时释放。Windows 主窗口销毁前，须保持消息循环运行，等其所有原生画布线程释放交换链并退出，包括已从 Dock 分离、仍在退出的画布。
+- 共享设备为进程生命周期，禁止在关闭画布、Dock 面板或浮动窗口时释放。Windows 主窗口销毁前，UI 保持消息循环运行，异步等录制线程结束；录制线程退出前由提交线程释放该窗口的交换链。
   当前没有设备热切换或设备丢失恢复；Vulkan 原生设备保留到进程终止，由操作系统回收。
   Avalonia 12.1.5 没有公开的 compositor 停止屏障，不得在 GUI 退出事件中提前销毁设备。
-- 使用共享 GUI queue 时必须持有 `AcquireQueue()` 返回的租约，提交后及时释放。
+- Vulkan 和 Metal 使用共享 GUI queue 时必须持有 `AcquireQueue()` 返回的租约，提交后及时释放。
   Vulkan 与 Avalonia 使用同一把可重入锁，Metal 使用 Avalonia 上下文的锁。
   GPU 资源访问仍需要正确的 barrier／semaphore；队列锁不替代 GPU 同步。
 
@@ -84,7 +87,9 @@ Skia 上下文创建行为。
 Windows 保留进程生命周期内的高精度计时策略，包括空闲、遮挡和最小化期间。
 设备选择不能替代计时策略。GUI 目标是当前屏幕刷新率上限，不通过每帧强制布局请求刷新。
 
-Windows 桌面进程请求 HighQoS 和 `AboveNormal` 进程优先级。UI／输入线程请求 MMCSS `Games`／`AVRT_PRIORITY_CRITICAL` 和 `THREAD_PRIORITY_TIME_CRITICAL`。DX11 主画布的绘制与呈现线程单独请求 `AboveNormal` 线程优先级，不注册 MMCSS。
+Windows 桌面进程请求 HighQoS 和 `AboveNormal` 进程优先级。UI／输入线程请求 MMCSS `Games`／`AVRT_PRIORITY_CRITICAL` 和 `THREAD_PRIORITY_TIME_CRITICAL`。DX11 的画布录制线程和共享提交线程都请求 `AboveNormal` 线程优先级，不注册 MMCSS。
+
+`Ciallo-Dx11` 事件按窗口句柄和帧号配对。`WaitCapacity → CapacityReady` 是采样前的背压；`Recorded → Execute` 是录制完成后等待提交的时间，可与 `GuiBegin → GuiEnd`、`MapBegin → MapEnd` 对照。`Sample → PresentReturned` 包含录制、交接与呈现调用，不含采样前的输入等待，也不代表像素已经显示。
 
 Vulkan 保持设备内队列优先级 `1.0`。所选队列族报告支持全局优先级 `High` 时请求 `High`，否则使用默认 `Medium`。驱动返回 `VK_ERROR_NOT_PERMITTED`／`VK_ERROR_INITIALIZATION_FAILED`
 时，在同一 GPU 上用默认优先级重试一次；其他设备创建错误直接失败。

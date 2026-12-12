@@ -2,9 +2,9 @@
 <package>
   <metadata>
     <id>Ciallo.Avalonia.Win32Composition</id>
-    <version>12.1.5-ciallo.1</version>
+    <version>12.1.5-ciallo.2</version>
     <authors>AvaloniaUI; Ciallo contributors</authors>
-    <description>Avalonia 12.1.5: service sent Win32 messages while retiring a composition target.</description>
+    <description>Avalonia 12.1.5: service sent Win32 messages during synchronous compositor waits.</description>
     <license type="file">licence.md</license>
     <repository type="git" url="https://github.com/AvaloniaUI/Avalonia" commit="5825bf8c66fba0c11e67c980d8ece6444576bffa" />
     <dependencies><group targetFramework="net10.0"><dependency id="Avalonia" version="[12.1.5]" /></group></dependencies>

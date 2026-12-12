@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using Avalonia;
 using Ciallo.Data;
+using Ciallo.Diagnostics;
 using Vortice.Direct3D11;
 using Vortice.DXGI;
 
@@ -11,44 +12,46 @@ namespace Ciallo.Rendering;
 internal sealed class Dx11GraphicsDevice : SharedGraphicsDevice
 {
     internal readonly ID3D11Device Native;
+    internal readonly Dx11SubmissionThread Submission;
+    private readonly ID3D11DeviceContext _immediate;
 
-    private readonly ID3D11Multithread _queue;
-
-    public Dx11GraphicsDevice(nint device)
+    public Dx11GraphicsDevice(nint device, Dx11SubmissionThread submission)
     {
         Marshal.AddRef(device);
         Native = new(device);
-        _queue = Native.ImmediateContext.QueryInterface<ID3D11Multithread>();
+        Submission = submission;
+        _immediate = Native.ImmediateContext;
+        using var protection = _immediate.QueryInterface<ID3D11Multithread>();
+        protection.SetMultithreadProtected(true);
     }
 
     public override GraphicsApi Api => GraphicsApi.Direct3D11;
     public override string AdapterName => GraphicsBackend.WindowsAdapter;
     public override nint DeviceHandle => Native.NativePointer;
-    public override nint QueueHandle => Native.ImmediateContext.NativePointer;
+    public override nint QueueHandle => _immediate.NativePointer;
 
-    public override IDisposable AcquireQueue()
+    public override IDisposable AcquireQueue() =>
+        throw new NotSupportedException("D3D11 submissions run on the ANGLE thread, not under a queue lease.");
+
+    internal void Execute(ID3D11CommandList commands)
     {
-        _queue.Enter();
-        return R3.Disposable.Create(_queue.Leave);
+        System.Diagnostics.Debug.Assert(Submission.CheckAccess());
+        _immediate.ExecuteCommandList(commands, true); // Restore ANGLE's cached D3D state.
     }
 
-    public override void Dispose()
-    {
-        _queue.Dispose();
-        Native.Dispose();
-    }
+    public override void Dispose() => Native.Dispose();
 
     internal override FrameReadback CreateReadback(int width, int height) =>
         new Readback(this, width, height);
 
     internal override void Prepare(ImageTexture image) =>
-        image.PrepareDx11(frame =>
+        Submission.Invoke(() => image.PrepareDx11(frame =>
         {
             using var read = CreateReadback(image.Width, image.Height);
             var pixels = new byte[checked(image.Width * image.Height * 4)];
             read.Read(frame, pixels);
             return pixels;
-        });
+        }));
 
     private sealed class Readback(Dx11GraphicsDevice gpu, int width, int height)
         : FrameReadback(gpu)
@@ -72,10 +75,17 @@ internal sealed class Dx11GraphicsDevice : SharedGraphicsDevice
             var layers = _paint.Canvas(frame, frame.Camera);
             var output = _paint.ResolveOffscreen(layers, new(width, height));
             _paint.Context.CopyResource(_rgba, output.Texture);
-            var immediate = gpu.Native.ImmediateContext;
+            MappedSubresource data;
             using (var list = _paint.Context.FinishCommandList(false))
-                immediate.ExecuteCommandList(list, true);
-            var data = immediate.Map(_rgba, 0, MapMode.Read, Vortice.Direct3D11.MapFlags.None);
+                data = gpu.Submission.Invoke(() =>
+                {
+                    gpu.Execute(list);
+                    Dx11Trace.Mark(0, 0, Dx11Phase.MapBegin);
+                    var mapped = gpu._immediate.Map(_rgba, 0, MapMode.Read, Vortice.Direct3D11.MapFlags.None);
+                    Dx11Trace.Mark(0, 0, Dx11Phase.MapEnd);
+                    return mapped;
+                });
+            // Only this readback owns the staging texture. Copy on the caller, not the GUI thread.
             try
             {
                 for (int row = 0; row < height; row++)
@@ -86,7 +96,7 @@ internal sealed class Dx11GraphicsDevice : SharedGraphicsDevice
             }
             finally
             {
-                immediate.Unmap(_rgba, 0);
+                gpu.Submission.Invoke(() => gpu._immediate.Unmap(_rgba, 0));
             }
             _paint.Reclaim();
         }

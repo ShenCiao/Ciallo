@@ -1,11 +1,11 @@
 using System.Collections.Concurrent;
 using System.Numerics;
-using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Platform;
 using Avalonia.Platform.Surfaces;
 using Avalonia.Win32.DirectX;
+using Ciallo.Diagnostics;
 using Microsoft.Win32.SafeHandles;
 using Vortice.Direct3D11;
 using Vortice.DXGI;
@@ -28,7 +28,7 @@ internal sealed class Dx11Editor : IDirect3D11TexturePlatformSurface2
         _writing,
         _visible = true;
     private volatile bool _stopping;
-    private ID3D11Device _device = null!;
+    private Dx11GraphicsDevice _gpu = null!;
     private readonly Dx11Paint.Target?[] _gui = new Dx11Paint.Target?[3];
     private int _front = -1,
         _reading = -1;
@@ -111,15 +111,11 @@ internal sealed class Dx11Editor : IDirect3D11TexturePlatformSurface2
             if (!_started && !_stopping)
             {
                 _started = true;
-                Marshal.AddRef(device);
-                _device = new(device);
-                using var protection = _device.ImmediateContext.QueryInterface<ID3D11Multithread>();
-                protection.SetMultithreadProtected(true);
-                GraphicsBackend.BindDx11(device);
+                _gpu = GraphicsBackend.BindDx11(device);
                 new Thread(Run)
                 {
                     IsBackground = true,
-                    Name = "Ciallo DX11 editor",
+                    Name = "Ciallo DX11 recorder",
                     Priority = ThreadPriority.AboveNormal,
                 }.Start();
             }
@@ -180,7 +176,7 @@ internal sealed class Dx11Editor : IDirect3D11TexturePlatformSurface2
         if (_gui[slot]?.Size != info.Size)
         {
             _gui[slot]?.Dispose();
-            _gui[slot] = new(_device, info.Size, Format.B8G8R8A8_UNorm);
+            _gui[slot] = new(_gpu.Native, info.Size, Format.B8G8R8A8_UNorm);
         }
         return new Write(this, slot, _gui[slot]!, info.Scaling);
     }
@@ -223,37 +219,16 @@ internal sealed class Dx11Editor : IDirect3D11TexturePlatformSurface2
 
     private void PresentLoop()
     {
-        using var dxgi = _device.QueryInterface<IDXGIDevice>();
-        using var adapter = dxgi.GetAdapter();
-        using var factory = adapter.GetParent<IDXGIFactory2>();
-        const SwapChainFlags flags =
-            SwapChainFlags.AllowTearing | SwapChainFlags.FrameLatencyWaitableObject;
-        var desc = new SwapChainDescription1
-        {
-            Width = 1,
-            Height = 1,
-            Format = Format.B8G8R8A8_UNorm,
-            BufferCount = 2,
-            SampleDescription = new(1, 0),
-            BufferUsage = Usage.RenderTargetOutput,
-            SwapEffect = SwapEffect.FlipDiscard,
-            Scaling = Scaling.None,
-            AlphaMode = AlphaMode.Ignore,
-            Flags = flags,
-        };
-        using var chain = factory.CreateSwapChainForHwnd(_device, _hwnd, desc);
-        using var chain2 = chain.QueryInterface<IDXGISwapChain2>();
-        chain2.MaximumFrameLatency = 1;
-        factory.MakeWindowAssociation(_hwnd, WindowAssociationFlags.IgnoreAltEnter);
-        using var capacity = new EventWaitHandle(false, EventResetMode.AutoReset);
-        capacity.SafeWaitHandle = new SafeWaitHandle(chain2.FrameLatencyWaitableObject, true);
-        WaitHandle[] work = [_stop, _wake],
-            budget = [_stop, capacity];
-        using var paint = new Dx11Paint(_device);
-        ID3D11RenderTargetView? back = null;
-        PixelSize size = default;
+        var submission = _gpu.Submission;
+        var chain = submission.Invoke(() => new SwapChain(_gpu.Native, _hwnd));
         try
         {
+            using var paint = new Dx11Paint(_gpu.Native);
+            WaitHandle[] work = [_stop, _wake],
+                budget = [_stop, chain.Capacity];
+            ID3D11RenderTargetView? back = null;
+            PixelSize size = default;
+            long sequence = 0;
             while (true)
             {
                 bool ready;
@@ -269,8 +244,11 @@ internal sealed class Dx11Editor : IDirect3D11TexturePlatformSurface2
                         continue;
                 }
                 // Wait BEFORE sampling the scene/camera, never after recording an obsolete input sample.
+                long id = ++sequence;
+                Dx11Trace.Mark(_hwnd, id, Dx11Phase.WaitCapacity);
                 if (WaitHandle.WaitAny(budget) == 0)
                     break;
+                Dx11Trace.Mark(_hwnd, id, Dx11Phase.CapacityReady);
                 Dx11Paint.Target gui;
                 lock (_gate)
                 {
@@ -279,14 +257,10 @@ internal sealed class Dx11Editor : IDirect3D11TexturePlatformSurface2
                 }
                 if (gui.Size != size)
                 {
-                    back?.Dispose();
                     size = gui.Size;
-                    chain
-                        .ResizeBuffers(2, (uint)size.Width, (uint)size.Height, desc.Format, flags)
-                        .CheckError();
-                    using var tex = chain.GetBuffer<ID3D11Texture2D>(0);
-                    back = _device.CreateRenderTargetView(tex);
+                    back = submission.Invoke(() => chain.Resize(size));
                 }
+                Dx11Trace.Mark(_hwnd, id, Dx11Phase.Sample);
                 var views = Volatile.Read(ref _views);
                 if (views.Length == 0)
                     paint.Composite(back!, size, gui, null, default, default);
@@ -300,18 +274,87 @@ internal sealed class Dx11Editor : IDirect3D11TexturePlatformSurface2
                     );
                     paint.Composite(back!, size, gui, art, view.Origin, view.Clip, i > 0);
                 }
+                // Keep the command list and GUI slot alive until the owner has consumed both.
+                // Each recorder has at most one frame outstanding.
                 using (var cmds = paint.Context.FinishCommandList(false))
-                    _device.ImmediateContext.ExecuteCommandList(cmds, true);
-                // Same device and ordered immediate context: subsequent writes come after these GPU reads.
+                {
+                    Dx11Trace.Mark(_hwnd, id, Dx11Phase.Recorded);
+                    submission.Invoke(() =>
+                    {
+                        Dx11Trace.Mark(_hwnd, id, Dx11Phase.Execute);
+                        _gpu.Execute(cmds);
+                        Dx11Trace.Mark(_hwnd, id, Dx11Phase.Present);
+                        chain.Present();
+                        Dx11Trace.Mark(_hwnd, id, Dx11Phase.PresentReturned);
+                    });
+                }
                 lock (_gate)
                     _reading = -1;
-                chain.Present(0, PresentFlags.AllowTearing).CheckError();
                 paint.Reclaim();
             }
         }
         finally
         {
-            back?.Dispose();
+            submission.Invoke(chain.Dispose);
+        }
+    }
+
+    // Only the submission thread calls DXGI. The recorder waits on Capacity and borrows
+    // the RTV until the next resize, without holding a lock across the handoff.
+    private sealed class SwapChain : IDisposable
+    {
+        private const SwapChainFlags Flags =
+            SwapChainFlags.AllowTearing | SwapChainFlags.FrameLatencyWaitableObject;
+        private const Format BackBufferFormat = Format.B8G8R8A8_UNorm;
+        private readonly ID3D11Device _device;
+        private readonly IDXGISwapChain2 _chain;
+        private ID3D11RenderTargetView? _back;
+        public EventWaitHandle Capacity { get; }
+
+        public SwapChain(ID3D11Device device, nint hwnd)
+        {
+            _device = device;
+            using var dxgi = device.QueryInterface<IDXGIDevice>();
+            using var adapter = dxgi.GetAdapter();
+            using var factory = adapter.GetParent<IDXGIFactory2>();
+            var desc = new SwapChainDescription1
+            {
+                Width = 1,
+                Height = 1,
+                Format = BackBufferFormat,
+                BufferCount = 2,
+                SampleDescription = new(1, 0),
+                BufferUsage = Usage.RenderTargetOutput,
+                SwapEffect = SwapEffect.FlipDiscard,
+                Scaling = Scaling.None,
+                AlphaMode = AlphaMode.Ignore,
+                Flags = Flags,
+            };
+            using var chain = factory.CreateSwapChainForHwnd(device, hwnd, desc);
+            _chain = chain.QueryInterface<IDXGISwapChain2>();
+            _chain.MaximumFrameLatency = 1;
+            factory.MakeWindowAssociation(hwnd, WindowAssociationFlags.IgnoreAltEnter);
+            Capacity = new EventWaitHandle(false, EventResetMode.AutoReset)
+            {
+                SafeWaitHandle = new SafeWaitHandle(_chain.FrameLatencyWaitableObject, true),
+            };
+        }
+
+        public ID3D11RenderTargetView Resize(PixelSize size)
+        {
+            _back?.Dispose();
+            _chain.ResizeBuffers(2, (uint)size.Width, (uint)size.Height, BackBufferFormat, Flags).CheckError();
+            using var tex = _chain.GetBuffer<ID3D11Texture2D>(0);
+            return _back = _device.CreateRenderTargetView(tex);
+        }
+
+        public void Present() => _chain.Present(0, PresentFlags.AllowTearing).CheckError();
+
+        public void Dispose()
+        {
+            _back?.Dispose();
+            Capacity.Dispose();
+            _chain.Dispose();
         }
     }
 
@@ -322,8 +365,6 @@ internal sealed class Dx11Editor : IDirect3D11TexturePlatformSurface2
         {
             foreach (var t in _gui)
                 t?.Dispose();
-            if (_started)
-                _device.Dispose();
         }
     }
 }

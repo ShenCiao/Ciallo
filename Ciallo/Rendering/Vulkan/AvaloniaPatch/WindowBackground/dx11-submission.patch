@@ -1,0 +1,246 @@
+diff --git a/src/Windows/Avalonia.Win32/DirectX/DxgiConnection.cs b/src/Windows/Avalonia.Win32/DirectX/DxgiConnection.cs
+index c59b693..32bdfe5 100644
+--- a/src/Windows/Avalonia.Win32/DirectX/DxgiConnection.cs
++++ b/src/Windows/Avalonia.Win32/DirectX/DxgiConnection.cs
+@@ -1,93 +1,39 @@
+-﻿using System;
+-using System.Collections.Generic;
+-using System.Diagnostics;
+-using System.Runtime.InteropServices;
+-using System.Threading;
+-using System.Threading.Tasks;
++using System;
++using Avalonia.OpenGL.Egl;
+ using Avalonia.Platform;
+ using Avalonia.Platform.Surfaces;
+-using Avalonia.Logging;
+-using Avalonia.OpenGL.Egl;
+ using Avalonia.Rendering;
++using Avalonia.Win32.OpenGl.Angle;
+ 
+-using MicroCom.Runtime;
+-
+-using Windows.Win32;
+-using Windows.Win32.Graphics.Gdi;
++namespace Avalonia.Win32.DirectX;
+ 
+-using static Avalonia.Win32.DirectX.DirectXUnmanagedMethods;
+-using static Avalonia.Win32.Interop.UnmanagedMethods;
+-
+-namespace Avalonia.Win32.DirectX
++// The host timer owns the D3D11 submission thread, including when the compositor sleeps.
++internal sealed class DxgiConnection(IRenderTimer timer, D3D11AngleWin32PlatformGraphics graphics)
++    : IRenderTimer, IWindowsSurfaceFactory
+ {
+-    internal unsafe class DxgiConnection : IRenderTimer, IWindowsSurfaceFactory
+-    {
+-        public bool RunsInBackground => true;
+-        private volatile Action<TimeSpan>? _tick;
+-        private readonly AutoResetEvent _wakeEvent = new(false);
+-        private const string LogArea = "DXGI";
++    public bool RunsInBackground => timer.RunsInBackground;
+ 
+-        public Action<TimeSpan>? Tick
+-        {
+-            get => _tick;
+-            set { _tick = value; if (value != null) _wakeEvent.Set(); }
+-        }
+-
+-        public static bool TryCreateAndRegister()
+-        {
+-            try
+-            {
+-                TryCreateAndRegisterCore();
+-                return true;
+-            }
+-            catch (Exception ex)
+-            {
+-                Logger.TryGet(LogEventLevel.Error, LogArea)
+-                    ?.Log(null, "Unable to establish Dxgi: {0}", ex);
+-                return false;
+-            }
+-        }
+-
+-        private void RunLoop()
++    public Action<TimeSpan>? Tick
++    {
++        get;
++        set
+         {
+-            var clock = Stopwatch.StartNew();
+-            while (true)
+-            {
+-                var tick = _tick;
+-                if (tick == null) _wakeEvent.WaitOne();
+-                else tick(clock.Elapsed);
+-            }
++            field = value;
++            // DefaultRenderLoop catches render exceptions. Check outside its catch, even if
++            // this tick stopped the timer, before another tick can retry the lost display.
++            timer.Tick = value is null ? null : value + CheckDevice;
+         }
++    }
+ 
+-        private static bool TryCreateAndRegisterCore()
+-        {
+-            var tcs = new TaskCompletionSource<bool>();
+-
+-            var thread = new System.Threading.Thread(() =>
+-            {
+-                try
+-                {
+-                    var connection = new DxgiConnection();
+-
+-                    AvaloniaLocator.CurrentMutable.Bind<IWindowsSurfaceFactory>().ToConstant(connection);
+-                    AvaloniaLocator.CurrentMutable.Bind<IRenderLoop>().ToConstant(RenderLoop.FromTimer(connection));
+-                    tcs.SetResult(true);
+-                    connection.RunLoop();
+-                }
+-                catch (Exception ex)
+-                {
+-                    tcs.SetException(ex);
+-                }
+-            });
+-            thread.IsBackground = true;
+-            thread.SetApartmentState(System.Threading.ApartmentState.STA);
+-            thread.Name = "DxgiRenderTimerLoop";
+-            thread.Start();
+-            // block until 
+-            return tcs.Task.Result;
+-        }
++    private void CheckDevice(TimeSpan elapsed) => graphics.ThrowIfUnavailable();
+ 
+-        public bool RequiresNoRedirectionBitmap => false;
+-        public IPlatformRenderSurface CreateSurface(EglGlPlatformSurface.IEglWindowGlPlatformSurfaceInfo info) => new DxgiSwapchainWindow(this, info);
++    public static void Register(D3D11AngleWin32PlatformGraphics graphics)
++    {
++        var connection = new DxgiConnection(AvaloniaLocator.Current.GetRequiredService<IRenderTimer>(), graphics);
++        AvaloniaLocator.CurrentMutable.Bind<IWindowsSurfaceFactory>().ToConstant(connection);
++        AvaloniaLocator.CurrentMutable.Bind<IRenderLoop>().ToConstant(RenderLoop.FromTimer(connection));
+     }
++
++    public bool RequiresNoRedirectionBitmap => false;
++    public IPlatformRenderSurface CreateSurface(EglGlPlatformSurface.IEglWindowGlPlatformSurfaceInfo info) => new DxgiSwapchainWindow(this, info);
+ }
+diff --git a/src/Windows/Avalonia.Win32/OpenGl/Angle/AngleWin32EglDisplay.cs b/src/Windows/Avalonia.Win32/OpenGl/Angle/AngleWin32EglDisplay.cs
+index 223138c..99219b4 100644
+--- a/src/Windows/Avalonia.Win32/OpenGl/Angle/AngleWin32EglDisplay.cs
++++ b/src/Windows/Avalonia.Win32/OpenGl/Angle/AngleWin32EglDisplay.cs
+@@ -19,6 +19,9 @@ namespace Avalonia.Win32.OpenGl.Angle
+     internal class AngleWin32EglDisplay : EglDisplay
+     {
+         private readonly bool _flexibleSurfaceSupported;
++        // Borrowed from the display's cleanup closure; query the original device even after EGL loss.
++        private ID3D11Device? _d3d11Device;
++        internal int DeviceRemovedReason => _d3d11Device!.DeviceRemovedReason;
+ 
+         protected override bool DisplayLockIsSharedWithContexts => true;
+ 
+@@ -173,7 +176,7 @@ void Cleanup()
+ 
+                 var rv = new AngleWin32EglDisplay(display, egl,
+                     GetDisplayOptions(egl, () => d3dDevice.DeviceRemovedReason != 0, Cleanup),
+-                    AngleOptions.PlatformApi.DirectX11);
++                    AngleOptions.PlatformApi.DirectX11) { _d3d11Device = d3dDevice };
+                 success = true;
+                 return rv;
+             }
+diff --git a/src/Windows/Avalonia.Win32/OpenGl/Angle/D3D11AngleWin32PlatformGraphics.cs b/src/Windows/Avalonia.Win32/OpenGl/Angle/D3D11AngleWin32PlatformGraphics.cs
+index 421ce04..b602c6d 100644
+--- a/src/Windows/Avalonia.Win32/OpenGl/Angle/D3D11AngleWin32PlatformGraphics.cs
++++ b/src/Windows/Avalonia.Win32/OpenGl/Angle/D3D11AngleWin32PlatformGraphics.cs
+@@ -1,7 +1,7 @@
+ ﻿using System;
+ using System.Collections.Generic;
+ using System.Linq;
+-using System.Threading;
++using System.Runtime.ExceptionServices;
+ using Avalonia.Logging;
+ using Avalonia.OpenGL;
+ using Avalonia.OpenGL.Angle;
+@@ -14,7 +14,7 @@ internal sealed class D3D11AngleWin32PlatformGraphics : IPlatformGraphics, IPlat
+ {
+     // One display owns one D3D11 device for the lifetime of this graphics platform.
+     private readonly AngleWin32EglDisplay _display;
+-
++    private ExceptionDispatchInfo? _creationFailure;
+ 
+     public D3D11AngleWin32PlatformGraphics(AngleWin32EglDisplay display)
+     {
+@@ -24,16 +24,33 @@ public D3D11AngleWin32PlatformGraphics(AngleWin32EglDisplay display)
+     public bool UsesSharedContext
+         => false;
+ 
++    internal void ThrowIfUnavailable()
++    {
++        if (_display.IsLost)
++            throw new OpenGlException($"Shared ANGLE display lost. D3D11 DeviceRemovedReason=0x{_display.DeviceRemovedReason:X8}");
++        _creationFailure?.Throw();
++    }
++
+     public IPlatformGraphicsContext CreateContext()
+     {
+-        return _display.CreateContext(new EglContextOptions
++        ThrowIfUnavailable();
++        try
+         {
+-            ExtraFeatures = new Dictionary<Type, Func<EglContext, object>>
++            return _display.CreateContext(new EglContextOptions
+             {
+-                [typeof(IGlPlatformSurfaceRenderTargetFactory)] = _ => new AngleD3DTextureFeature(),
+-                [typeof(IGlContextExternalObjectsFeature)] = context => new AngleExternalObjectsFeature(context)
+-            }
+-        });
++                ExtraFeatures = new Dictionary<Type, Func<EglContext, object>>
++                {
++                    [typeof(IGlPlatformSurfaceRenderTargetFactory)] = _ => new AngleD3DTextureFeature(),
++                    [typeof(IGlContextExternalObjectsFeature)] = context => new AngleExternalObjectsFeature(context)
++                }
++            });
++        }
++        catch (OpenGlException error)
++        {
++            // eglCreateContext can fail before the driver reports device removal.
++            _creationFailure = ExceptionDispatchInfo.Capture(error);
++            throw;
++        }
+     }
+ 
+     public IGlContext CreateContext(IEnumerable<GlVersion>? versions)
+diff --git a/src/Windows/Avalonia.Win32/Win32GlManager.cs b/src/Windows/Avalonia.Win32/Win32GlManager.cs
+index 16a9d02..4330af4 100644
+--- a/src/Windows/Avalonia.Win32/Win32GlManager.cs
++++ b/src/Windows/Avalonia.Win32/Win32GlManager.cs
+@@ -50,9 +50,9 @@ static class Win32GlManager
+             {
+                 var egl = AngleWin32PlatformGraphicsFactory.TryCreate(AvaloniaLocator.Current.GetService<AngleOptions>() ?? new());
+ 
+-                if (egl is D3D11AngleWin32PlatformGraphics)
++                if (egl is D3D11AngleWin32PlatformGraphics graphics)
+                 {
+-                    TryRegisterComposition(opts);
++                    TryRegisterComposition(opts, graphics);
+                     return egl;
+                 }
+             }
+@@ -76,7 +76,7 @@ static class Win32GlManager
+         throw new InvalidOperationException($"{nameof(Win32PlatformOptions)}.{nameof(Win32PlatformOptions.RenderingMode)} has a value of \"{string.Join(", ", opts.RenderingMode)}\", but no options were applied.");
+     }
+ 
+-    private static void TryRegisterComposition(Win32PlatformOptions opts)
++    private static void TryRegisterComposition(Win32PlatformOptions opts, D3D11AngleWin32PlatformGraphics graphics)
+     {
+         if (opts.CompositionMode is null || !opts.CompositionMode.Any())
+         {
+@@ -104,9 +104,9 @@ private static void TryRegisterComposition(Win32PlatformOptions opts)
+                 return;
+             }
+ 
+-            if (compositionMode == Win32CompositionMode.LowLatencyDxgiSwapChain
+-                && DxgiConnection.TryCreateAndRegister())
++            if (compositionMode == Win32CompositionMode.LowLatencyDxgiSwapChain)
+             {
++                DxgiConnection.Register(graphics);
+                 return;
+             }
+         }

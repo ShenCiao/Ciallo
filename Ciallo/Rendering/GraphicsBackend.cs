@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Metal;
 using Avalonia.Platform;
 using Avalonia.Rendering;
+using Avalonia.Rendering.Composition;
 using Avalonia.Vulkan;
 using Ciallo.Rendering.Metal;
 using Ciallo.Rendering.Vulkan;
@@ -45,6 +46,9 @@ internal static class GraphicsBackend
 
     public static AppBuilder UseCialloGraphics(this AppBuilder builder)
     {
+        builder.With(new SkiaOptions { MaxGpuResourceSizeBytes = 256L * 1024 * 1024 })
+            .With(new CompositionOptions { UseRegionDirtyRectClipping = true });
+
         if (OperatingSystem.IsWindows())
             return UseDx11(builder);
 

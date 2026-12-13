@@ -6,6 +6,19 @@ name: Ciallo Build
       - dev
       - main
   workflow_dispatch:
+    inputs:
+      aot_windows:
+        description: Use Native AOT instead of JIT for Windows x64.
+        type: boolean
+        default: false
+      aot_linux:
+        description: Use Native AOT instead of JIT for Linux x64.
+        type: boolean
+        default: false
+      aot_macos:
+        description: Use Native AOT instead of JIT for macOS arm64.
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -21,6 +34,10 @@ jobs:
     permissions:
       contents: read
     with:
-      checkout_ref: ${{ github.ref }}
+      checkout_ref: ${{ github.sha }}
+      check_aot: ${{ github.event_name == 'pull_request' }}
+      aot_windows: ${{ inputs.aot_windows || false }}
+      aot_linux: ${{ inputs.aot_linux || false }}
+      aot_macos: ${{ inputs.aot_macos || false }}
       sign_macos: false
     secrets: inherit

@@ -5,11 +5,17 @@ see the [Contributing Guide](../.github/CONTRIBUTING.md).
 
 ## Desktop packages
 
-`desktop-publish.yml` builds the exact requested SHA with the SDK in `Ciallo/global.json`. Packages are self-contained Release builds (JIT, no trimming or Native AOT): Windows x64 `Ciallo.exe`, Linux x64 `Ciallo`, and Apple Silicon `Ciallo.app`. The signed macOS workflow uses the existing Developer ID certificate, App Store Connect notary credentials and signing identity; unsigned macOS packages cannot be deployed to Steam.
+`desktop-publish.yml` builds the exact requested SHA with the SDK in `Ciallo/global.json`. Packages are self-contained Release builds: Windows x64 `Ciallo.exe`, Linux x64 `Ciallo`, and Apple Silicon `Ciallo.app`.
+
+**Ciallo Build**, **Ciallo Feature Test**, **Ciallo Development Build**, **Ciallo Publish Release** and **Manual Steam Deploy** (`build_ref`) have three independent checkboxes: `aot_windows`, `aot_linux`, `aot_macos`. Unchecked means untrimmed JIT. Checked means [Native AOT](native-aot.md), with no fallback to JIT if verification fails. The run summary and `desktop-build-metadata/build.json` record each package's runtime. Automatic hotfixes use JIT.
+
+Signed macOS packages use Developer ID signing, notarization and stapling in either mode. Only JIT packages request the JIT entitlement. Unsigned macOS packages cannot be deployed to Steam.
 
 ## Manual Steam Deploy
 
-For a Playtest deployment, run **Manual Steam Deploy** from the intended workflow branch. Choose `build_ref`, supply the exact application SHA, set `app_id=4103990` and `steam_branch=development`, and leave `dry_run` off. This updates Playtest testers, not the store application's default branch. `existing_run` reuses the signed packages and source metadata of a desktop packaging run. A dry run stages packages without uploading.
+For a Playtest deployment, run **Manual Steam Deploy** from the intended workflow branch. Choose `build_ref`, supply the exact application SHA, set `app_id=4103990` and `steam_branch=development`, and leave `dry_run` off. This updates Playtest testers, not the store application's default branch. A dry run stages packages without uploading.
+
+To deploy the exact signed packages from a dry run, select `existing_run`, supply its run ID and leave all three AOT boxes unchecked. This preserves the original runtimes, including AOT. To change a runtime, use `build_ref` and build again.
 
 ## Feature test builds
 

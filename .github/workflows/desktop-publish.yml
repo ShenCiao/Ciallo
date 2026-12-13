@@ -12,6 +12,22 @@ on:
         required: false
         default: ""
         type: string
+      aot_windows:
+        description: Use Native AOT instead of JIT for Windows x64.
+        type: boolean
+        default: false
+      aot_linux:
+        description: Use Native AOT instead of JIT for Linux x64.
+        type: boolean
+        default: false
+      aot_macos:
+        description: Use Native AOT instead of JIT for macOS arm64.
+        type: boolean
+        default: false
+      check_aot:
+        description: Also verify Native AOT on platforms packaged as JIT.
+        type: boolean
+        default: false
       sign_macos:
         description: Sign, notarize, staple, verify, and zip the macOS app for distribution.
         required: false
@@ -53,6 +69,7 @@ jobs:
     name: Validate version and SDK
     runs-on: ubuntu-24.04
     outputs:
+      runtimes: ${{ steps.packages.outputs.runtimes }}
       artifact_retention_days: ${{ steps.meta.outputs.artifact_retention_days }}
       head_sha: ${{ steps.meta.outputs.head_sha }}
       release_title: ${{ steps.meta.outputs.release_title }}
@@ -153,12 +170,23 @@ jobs:
           "Release ref: $env:RELEASE_REF"
           "Tag kind: $tagKind"
 
-      - name: Record artifact source
+      - name: Record artifact source and package runtimes
+        id: packages
         shell: pwsh
         env:
           SOURCE_SHA: ${{ steps.meta.outputs.head_sha }}
           VERSION: ${{ steps.meta.outputs.project_version }}
-        run: '@{ sha=$env:SOURCE_SHA; version=$env:VERSION } | ConvertTo-Json | Set-Content build.json'
+          WINDOWS: ${{ inputs.aot_windows && 'AOT' || 'JIT' }}
+          LINUX: ${{ inputs.aot_linux && 'AOT' || 'JIT' }}
+          MACOS: ${{ inputs.aot_macos && 'AOT' || 'JIT' }}
+        run: |
+          $runtimes = [ordered]@{ Windows=$env:WINDOWS; Linux=$env:LINUX; macOS=$env:MACOS }
+          @{ sha=$env:SOURCE_SHA; version=$env:VERSION; runtimes=$runtimes } | ConvertTo-Json | Set-Content build.json
+          "runtimes=$($runtimes | ConvertTo-Json -Compress)" >> $env:GITHUB_OUTPUT
+          "## Desktop packages ($env:SOURCE_SHA)" >> $env:GITHUB_STEP_SUMMARY
+          foreach ($entry in $runtimes.GetEnumerator()) {
+            "- $($entry.Key): $($entry.Value)" >> $env:GITHUB_STEP_SUMMARY
+          }
       - uses: actions/upload-artifact@v7
         with:
           name: desktop-build-metadata
@@ -173,10 +201,19 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: Windows, runner: windows-2022, rid: win-x64 }
-          - { name: Linux, runner: ubuntu-24.04, rid: linux-x64 }
-          # The .NET publish RID and Metal clang -arch both target Apple Silicon.
-          - { name: macOS, runner: macos-26-intel, rid: osx-arm64 }
+          - name: Windows
+            runner: windows-2022
+            rid: win-x64
+            runtime: ${{ fromJSON(needs.meta.outputs.runtimes).Windows }}
+          - name: Linux
+            runner: ubuntu-24.04
+            rid: linux-x64
+            runtime: ${{ fromJSON(needs.meta.outputs.runtimes).Linux }}
+          - name: macOS
+            # Native AOT checks execute the Apple Silicon binary on the runner.
+            runner: ${{ (inputs.aot_macos || inputs.check_aot) && 'macos-26' || 'macos-26-intel' }}
+            rid: osx-arm64
+            runtime: ${{ fromJSON(needs.meta.outputs.runtimes).macOS }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -185,9 +222,55 @@ jobs:
       - uses: actions/setup-dotnet@v5
         with:
           global-json-file: Ciallo/global.json
-      - name: Publish self-contained desktop application
+      - name: Publish self-contained JIT package
+        if: matrix.runtime == 'JIT'
         working-directory: Ciallo
         run: dotnet publish Ciallo.csproj -c Release -r ${{ matrix.rid }} --self-contained true -p:PublishTrimmed=false -p:PublishAot=false -o ../build/publish
+
+      - name: Install Linux Native AOT prerequisites
+        if: matrix.name == 'Linux' && (matrix.runtime == 'AOT' || inputs.check_aot)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang zlib1g-dev
+      - name: Publish Native AOT and run CLI smoke test
+        if: matrix.runtime == 'AOT' || inputs.check_aot
+        id: native
+        working-directory: Ciallo
+        shell: pwsh
+        env:
+          DOTNET_CLI_UI_LANGUAGE: en-US
+          RID: ${{ matrix.rid }}
+          OUTPUT_DIR: ${{ matrix.runtime == 'AOT' && '../build/publish' || '../build/aot-check' }}
+        run: |
+          dotnet publish Ciallo.csproj -c Release -r $env:RID --self-contained true `
+            -p:PublishAot=true -p:TrimmerSingleWarn=false -p:CopyOutputSymbolsToPublishDirectory=false `
+            --artifacts-path ../build/aot --tl:off -clp:NoSummary -o $env:OUTPUT_DIR 2>&1 | Tee-Object ../aot.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $exe = if ($IsWindows) { 'Ciallo.exe' } else { 'Ciallo' }
+          & "$env:OUTPUT_DIR/$exe" --help | Out-Host
+          exit $LASTEXITCODE
+      # A manual build_ref may predate the workflow's warning policy.
+      - name: Load warning policy from the workflow commit
+        if: steps.native.outcome == 'success' && github.sha != needs.meta.outputs.head_sha
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.sha }}
+          path: ci-policy
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+      - name: Check Native AOT warnings
+        if: steps.native.outcome == 'success'
+        working-directory: ${{ github.sha == needs.meta.outputs.head_sha && '.' || 'ci-policy' }}
+        shell: pwsh
+        run: ./.github/scripts/check-aot-warnings.ps1 -Log "$env:GITHUB_WORKSPACE/aot.log" -Rid ${{ matrix.rid }}
+      - name: Upload Native AOT diagnostics
+        if: ${{ !cancelled() && (steps.native.outcome == 'success' || steps.native.outcome == 'failure') }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: aot-log-${{ matrix.rid }}
+          path: aot.log
+          retention-days: ${{ needs.meta.outputs.artifact_retention_days }}
+
       - name: Package Windows
         if: matrix.name == 'Windows'
         shell: pwsh
@@ -247,6 +330,7 @@ jobs:
         shell: bash
         env:
           IDENTITY: ${{ vars.MACOS_CODESIGN_IDENTITY }}
+          RUNTIME: ${{ matrix.runtime }}
         run: |
           set -euo pipefail
           app=build/macos/Ciallo.app
@@ -254,7 +338,8 @@ jobs:
           while IFS= read -r -d '' binary; do
             case "$(file -b "$binary")" in *Mach-O*) "${sign[@]}" "$binary" ;; esac
           done < <(find "$app/Contents/MacOS" -type f ! -path "$app/Contents/MacOS/Ciallo" -print0)
-          "${sign[@]}" --entitlements .github/packaging/jit.entitlements "$app"
+          if [[ "$RUNTIME" == JIT ]]; then sign+=(--entitlements .github/packaging/jit.entitlements); fi
+          "${sign[@]}" "$app"
       - name: Notarize, staple, verify, and package macOS app
         if: matrix.name == 'macOS' && inputs.sign_macos
         timeout-minutes: 20

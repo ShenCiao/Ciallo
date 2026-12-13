@@ -18,6 +18,18 @@ on:
       build_ref:
         description: Branch, tag, or SHA for build_ref mode. Empty builds the branch used to run this workflow.
         required: false
+      aot_windows:
+        description: Use Native AOT instead of JIT for Windows x64 (build_ref only).
+        type: boolean
+        default: false
+      aot_linux:
+        description: Use Native AOT instead of JIT for Linux x64 (build_ref only).
+        type: boolean
+        default: false
+      aot_macos:
+        description: Use Native AOT instead of JIT for macOS arm64 (build_ref only).
+        type: boolean
+        default: false
       run_id:
         description: Run id for existing_run mode.
         required: false
@@ -49,6 +61,9 @@ jobs:
       contents: read
     with:
       checkout_ref: ${{ inputs.build_ref || github.ref_name }}
+      aot_windows: ${{ inputs.aot_windows }}
+      aot_linux: ${{ inputs.aot_linux }}
+      aot_macos: ${{ inputs.aot_macos }}
       sign_macos: true
     secrets: inherit
 
@@ -72,6 +87,11 @@ jobs:
       source_label: ${{ steps.meta.outputs.source_label }}
       download_run_id: ${{ steps.meta.outputs.download_run_id }}
     steps:
+      - name: Reject runtime overrides for prebuilt packages
+        if: inputs.source_mode == 'existing_run' && (inputs.aot_windows || inputs.aot_linux || inputs.aot_macos)
+        run: |
+          echo '::error::existing_run preserves the original runtimes. Clear the AOT checkboxes or use build_ref to rebuild.'
+          exit 1
       - name: Resolve source metadata
         id: meta
         env:
@@ -113,6 +133,9 @@ jobs:
             gh run download "$RUN_ID" -R "$REPO" -n desktop-build-metadata -D "$meta_dir"
             sha="$(jq -er '.sha' "$meta_dir/build.json")"
             version="$(jq -er '.version' "$meta_dir/build.json")"
+            echo "## Reused desktop packages (run $RUN_ID)" >> "$GITHUB_STEP_SUMMARY"
+            jq -r '.runtimes | if . then to_entries[] | "- \(.key): \(.value)" else "Runtimes not recorded by this run." end' \
+              "$meta_dir/build.json" >> "$GITHUB_STEP_SUMMARY"
           fi
 
           short_sha="${sha:0:7}"

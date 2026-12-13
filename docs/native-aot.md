@@ -1,6 +1,14 @@
 # Native AOT
 
-Desktop distributions are self-contained JIT builds. The packaging workflow disables trimming and Native AOT. See [releases](releases.md).
+Desktop packages default to self-contained JIT. Select Native AOT independently for Windows x64, Linux x64 and macOS arm64 in the [packaging workflows](releases.md#desktop-packages).
+
+## CI checks
+
+Pull requests to `dev` and `main` build JIT packages and verify Native AOT separately on each platform. Manual workflows verify only the platforms selected for AOT. Each AOT job publishes from fresh intermediates, runs the linked executable with `--help` and checks the publish log before packaging. This verifies command-line startup, not graphics, document I/O or signing.
+
+The [warning baseline](../.github/scripts/aot-warnings.txt) is a shared upper bound, initially measured on Windows. The [check](../.github/scripts/check-aot-warnings.ps1) compares full IL diagnostics without the trailing project path. A missing diagnostic is allowed; a new or changed message or an extra occurrence fails the job. The baseline tracks regressions, **not** approval of the open items below. Linux and macOS still need their first runner validation.
+
+For a failure, download `aot-log-<rid>` and review the caller and target. Fix application warnings. Before changing the baseline for a dependency, document the assessment here. Do not copy a failed build's entire log into the baseline.
 
 ## Windows x64 status
 
@@ -8,7 +16,7 @@ The Release Native AOT executable passes manual checks for project open/save/reo
 
 ### Publish warnings
 
-A full `win-x64` publish at `0c292c57` reports 16 IL warnings, all in dependencies. Review new or changed warnings by method, not just count. Use a fresh artifacts directory for the review: an incremental publish can skip native compilation and print no IL warnings.
+A full `win-x64` publish reports 16 IL warnings, all in dependencies.
 
 | Dependency | Warnings | Assessment |
 | --- | --- | --- |
@@ -39,5 +47,7 @@ Run from `Ciallo/`. The desktop build checks AOT, trimming and single-file compa
 dotnet test Tests/Ciallo.Tests.csproj -c Release
 dotnet publish Ciallo.csproj -c Release -r win-x64 -p:PublishAot=true -p:TrimmerSingleWarn=false --artifacts-path ../artifacts/aot --output ../artifacts/aot/win-x64
 ```
+
+For a warning review, use a fresh `--artifacts-path` and `--tl:off`. An incremental publish may skip native compilation and print no IL diagnostics.
 
 The second command is a local check, not a release build. Use the target platform's native toolchain (on Windows, Visual Studio's Desktop development with C++ workload). A clean application build does not verify native dependencies. Check the linked executable on each target: open a document, edit and undo a stroke, reopen a saved document, then restart with a floating panel and custom brush settings.

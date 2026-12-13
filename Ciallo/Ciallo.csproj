@@ -34,10 +34,10 @@
     <PackageReference Include="Ciallo.Geometry.Native" Version="[$(CialloGeometryVersion)]" />
     <PackageReference Include="Svg.Controls.Avalonia" Version="12.0.0.17" />
     <PackageReference Include="ScottPlot.Avalonia" Version="5.1.59" />
-    <PackageReference Include="Dock.Avalonia" Version="12.1.5" />
-    <PackageReference Include="Dock.Model.Avalonia" Version="12.1.5" />
-    <PackageReference Include="Dock.Serializer.SystemTextJson" Version="12.1.5" />
-    <PackageReference Include="Dock.Avalonia.Themes.Fluent" Version="12.1.5" />
+    <PackageReference Include="Dock.Avalonia" Version="12.2.0" />
+    <PackageReference Include="Dock.Model.Avalonia" Version="12.2.0" />
+    <PackageReference Include="Dock.Serializer.SystemTextJson" Version="12.2.0" />
+    <PackageReference Include="Dock.Avalonia.Themes.Fluent" Version="12.2.0" />
     <PackageReference Include="Tmds.DBus.Protocol" Version="0.94.1" />
     <PackageReference Include="Silk.NET.Vulkan" Version="2.23.0" />
     <PackageReference Include="Silk.NET.Vulkan.Extensions.EXT" Version="2.23.0" />

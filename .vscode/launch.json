@@ -40,6 +40,15 @@
       "justMyCode": true
     },
     {
+      "name": "Native AOT (win-x64)",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "preLaunchTask": "publish: Native AOT (win-x64)",
+      "program": "${workspaceFolder}/artifacts/aot/win-x64/Ciallo.exe",
+      "cwd": "${workspaceFolder}/artifacts/aot/win-x64",
+      "args": ["--debug-info"]
+    },
+    {
       "name": "Attach",
       "type": "coreclr",
       "request": "attach",

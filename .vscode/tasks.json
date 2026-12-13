@@ -41,6 +41,23 @@
       "group": "build"
     },
     {
+      "label": "publish: Native AOT (win-x64)",
+      "type": "process",
+      "command": "dotnet",
+      "args": [
+        "publish",
+        "Ciallo.csproj",
+        "-c", "Release",
+        "-r", "win-x64",
+        "-p:PublishAot=true",
+        "-p:TrimmerSingleWarn=false",
+        "--artifacts-path", "../artifacts/aot",
+        "--output", "../artifacts/aot/win-x64"
+      ],
+      "problemMatcher": "$msCompile",
+      "group": "build"
+    },
+    {
       "label": "test",
       "type": "process",
       "command": "dotnet",

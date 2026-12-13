@@ -2,6 +2,7 @@
   "recommendations": [
     "ms-dotnettools.csharp",
     "ms-dotnettools.csdevkit",
+    "ms-vscode.cpptools",
     "AvaloniaTeam.vscode-avalonia"
   ]
 }

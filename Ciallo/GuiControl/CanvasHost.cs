@@ -112,12 +112,26 @@ internal class CanvasHost : Decorator
         _area = null;
         EndLayoutPause();
     }
+    // Temporary test C: sample the same 2-second figure eight directly on the recorder.
+    private Func<CanvasCamera, CanvasCamera>? _figureEight;
+    internal void SetFigureEight(bool enabled)
+    {
+        var start = System.Diagnostics.Stopwatch.GetTimestamp();
+        _figureEight = enabled ? camera =>
+        {
+            double t = System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalSeconds * Math.PI;
+            return camera.Pan(new((float)(220 * Math.Sin(t)), (float)(110 * Math.Sin(2 * t))));
+        } : null;
+        Present();
+    }
+
     protected void Present()
     {
         if (_pauses != 0 || _area is not { Size.Width: > 0, Size.Height: > 0 }) return;
         var view = Viewport!.Submission;
         _handler?.Update(view);
-        _dx11?.Update(this, view, _canvasOrigin, _area.Value.Visible, MousePanAnchor is { } pan ? CanvasPointerRouting.SamplePanAtDraw(_windowHandle, _canvasOrigin + pan) : null);
+        _dx11?.Update(this, view, _canvasOrigin, _area.Value.Visible,
+            _figureEight ?? (MousePanAnchor is { } pan ? CanvasPointerRouting.SamplePanAtDraw(_windowHandle, _canvasOrigin + pan) : null));
         if (Presenter != null)
         {
             var origin = _canvasOrigin;

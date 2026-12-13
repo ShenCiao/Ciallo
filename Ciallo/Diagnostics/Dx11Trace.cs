@@ -22,5 +22,5 @@ internal sealed class Dx11Trace : EventSource
 internal enum Dx11Phase : long
 {
     WaitCapacity, CapacityReady, Sample, Recorded, Execute, Present, PresentReturned,
-    GuiBegin, GuiEnd, MapBegin, MapEnd,
+    GuiBegin, GuiEnd, MapBegin, MapEnd, GuiDrawBegin, GuiDrawEnd,
 }

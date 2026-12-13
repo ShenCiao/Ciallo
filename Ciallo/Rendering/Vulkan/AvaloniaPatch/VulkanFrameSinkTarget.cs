@@ -7,8 +7,11 @@ using Avalonia.Vulkan.UnmanagedInterop;
 namespace Avalonia.Vulkan;
 
 /// <summary>Opt a native window out of WSI. The compositor retains and incrementally updates one backing image.</summary>
-public interface IVulkanFrameSink : INativePlatformHandleSurface
+public interface IVulkanFrameSink : INativePlatformHandleSurface, IVulkanRenderTargetPlatformSurface
 {
+    IVulkanRenderTarget IVulkanRenderTargetPlatformSurface.CreateRenderTarget(IVulkanPlatformGraphicsContext context) =>
+        new VulkanFrameSinkTarget(context, this);
+
     /// <summary>Borrow the completed drawing on the device's main queue, not a CPU-completion notification.
     /// Enqueue any reads on that queue before returning, restoring ImageInfo.Layout. Never retain the source handle.</summary>
     void OnFrameRendered(VulkanImageInfo image);

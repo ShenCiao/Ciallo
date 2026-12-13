@@ -62,6 +62,12 @@ internal sealed class Dx11SubmissionThread : IRenderTimer
 
     public bool CheckAccess() => Thread.CurrentThread == _owner;
 
+    internal void Enqueue(Action work)
+    {
+        _pending.Enqueue(work);
+        _wake.Set();
+    }
+
     public void Invoke(Action action) => Invoke(() => { action(); return true; });
 
     public T Invoke<T>(Func<T> action)
@@ -71,12 +77,11 @@ internal sealed class Dx11SubmissionThread : IRenderTimer
             return action();
 
         var result = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
-        _pending.Enqueue(() =>
+        Enqueue(() =>
         {
             try { result.SetResult(action()); }
             catch (Exception error) { result.SetException(error); }
         });
-        _wake.Set();
         if (Thread.CurrentThread == _ui && !result.Task.IsCompleted)
             Win32CompositionWait.WaitForSentMessages(result.Task);
         return result.Task.GetAwaiter().GetResult();

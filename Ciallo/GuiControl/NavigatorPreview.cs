@@ -15,7 +15,7 @@ internal sealed class NavigatorPreview : Grid, IDisposable
 {
     private readonly Canvas _guideLayer = new() { IsHitTestVisible = false };
     private readonly MatrixTransform _placement = new();
-    private readonly Rectangle _outline = new() { Stroke = Brushes.Red, StrokeThickness = 1, RenderTransformOrigin = RelativePoint.TopLeft };
+    private readonly Rectangle _outline = new() { Classes = { "viewOutline" }, StrokeThickness = 1, RenderTransformOrigin = RelativePoint.TopLeft };
     private DocumentCanvas? _canvas;
     private NavigatorThumbnail _thumbnail = null!;
     private IPointer? _drag;

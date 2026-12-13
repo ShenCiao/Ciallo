@@ -1,5 +1,7 @@
 using System.Collections.Concurrent;
 using System.Numerics;
+using System.Runtime.CompilerServices;
+using System.Runtime.ExceptionServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Platform;
@@ -33,7 +35,7 @@ internal sealed class Dx11Editor : IDirect3D11TexturePlatformSurface2
     private int _front = -1,
         _reading = -1;
 
-    private sealed record View(
+    private readonly record struct View(
         object Owner,
         CanvasSubmission Submission,
         Vector2 Origin,
@@ -83,12 +85,13 @@ internal sealed class Dx11Editor : IDirect3D11TexturePlatformSurface2
         Func<CanvasCamera, CanvasCamera>? latePan
     )
     {
-        var v = new View(owner, submission, origin, clip, latePan);
         var prev = _views;
-        int index = Array.FindIndex(prev, x => x.Owner == owner);
-        View[] next = index < 0 ? [.. prev, v] : (View[])prev.Clone();
-        if (index >= 0)
-            next[index] = v;
+        int index = 0;
+        while (index < prev.Length && prev[index].Owner != owner)
+            index++;
+        var next = new View[Math.Max(prev.Length, index + 1)];
+        prev.CopyTo(next, 0);
+        next[index] = new(owner, submission, origin, clip, latePan);
         Volatile.Write(ref _views, next);
         if (!_stopping)
             _wake.Set();
@@ -156,6 +159,7 @@ internal sealed class Dx11Editor : IDirect3D11TexturePlatformSurface2
                 if (owner._closed)
                     owner.ReleaseGui();
             }
+            Dx11Trace.Mark(owner._hwnd, 0, Dx11Phase.GuiDrawEnd);
         }
     }
 
@@ -172,6 +176,7 @@ internal sealed class Dx11Editor : IDirect3D11TexturePlatformSurface2
                 slot++;
             _writing = true;
         }
+        Dx11Trace.Mark(_hwnd, 0, Dx11Phase.GuiDrawBegin);
         // No reader can acquire this slot before Write.Dispose publishes it.
         if (_gui[slot]?.Size != info.Size)
         {
@@ -217,6 +222,8 @@ internal sealed class Dx11Editor : IDirect3D11TexturePlatformSurface2
         }
     }
 
+    // JIT this long-lived loop up front: on-stack replacement stalls the recorder mid-frame.
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private void PresentLoop()
     {
         var submission = _gpu.Submission;
@@ -228,7 +235,28 @@ internal sealed class Dx11Editor : IDirect3D11TexturePlatformSurface2
                 budget = [_stop, chain.Capacity];
             ID3D11RenderTargetView? back = null;
             PixelSize size = default;
-            long sequence = 0;
+            // One outstanding frame per recorder: reuse the callback and its completion signal.
+            using var returned = new AutoResetEvent(false);
+            ExceptionDispatchInfo? failure = null;
+            ID3D11CommandList commands = null!;
+            long id = 0;
+            Action submit = () =>
+            {
+                try
+                {
+                    Dx11Trace.Mark(_hwnd, id, Dx11Phase.Execute);
+                    _gpu.Execute(commands);
+                    Dx11Trace.Mark(_hwnd, id, Dx11Phase.Present);
+                    chain.Present();
+                    Dx11Trace.Mark(_hwnd, id, Dx11Phase.PresentReturned);
+                }
+                catch (Exception error)
+                {
+                    failure = ExceptionDispatchInfo.Capture(error);
+                }
+                returned.Set();
+            };
+
             while (true)
             {
                 bool ready;
@@ -244,7 +272,7 @@ internal sealed class Dx11Editor : IDirect3D11TexturePlatformSurface2
                         continue;
                 }
                 // Wait BEFORE sampling the scene/camera, never after recording an obsolete input sample.
-                long id = ++sequence;
+                ++id;
                 Dx11Trace.Mark(_hwnd, id, Dx11Phase.WaitCapacity);
                 if (WaitHandle.WaitAny(budget) == 0)
                     break;
@@ -266,7 +294,7 @@ internal sealed class Dx11Editor : IDirect3D11TexturePlatformSurface2
                     paint.Composite(back!, size, gui, null, default, default);
                 for (int i = 0; i < views.Length; i++)
                 {
-                    var view = views[i];
+                    ref readonly var view = ref views[i];
                     var frame = view.Submission;
                     var art = paint.Canvas(
                         frame,
@@ -275,18 +303,12 @@ internal sealed class Dx11Editor : IDirect3D11TexturePlatformSurface2
                     paint.Composite(back!, size, gui, art, view.Origin, view.Clip, i > 0);
                 }
                 // Keep the command list and GUI slot alive until the owner has consumed both.
-                // Each recorder has at most one frame outstanding.
-                using (var cmds = paint.Context.FinishCommandList(false))
+                using (commands = paint.Context.FinishCommandList(false))
                 {
                     Dx11Trace.Mark(_hwnd, id, Dx11Phase.Recorded);
-                    submission.Invoke(() =>
-                    {
-                        Dx11Trace.Mark(_hwnd, id, Dx11Phase.Execute);
-                        _gpu.Execute(cmds);
-                        Dx11Trace.Mark(_hwnd, id, Dx11Phase.Present);
-                        chain.Present();
-                        Dx11Trace.Mark(_hwnd, id, Dx11Phase.PresentReturned);
-                    });
+                    submission.Enqueue(submit);
+                    returned.WaitOne();
+                    failure?.Throw();
                 }
                 lock (_gate)
                     _reading = -1;

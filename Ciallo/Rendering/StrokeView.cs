@@ -105,7 +105,11 @@ internal sealed class StrokeMesh : RenderResource, IInstanceSource<Segment>
     {
         if (_prepared.Length < count) Array.Resize(ref _prepared, Math.Max(count, 2 * _prepared.Length));
     }
-    private void PublishInstances(int count) => Set(new(default, default, default, _prepared.AsMemory(0, count)), false);
+    private void PublishInstances(int count)
+    {
+        if (count == 0) Clear();
+        else Set(new(default, default, default, _prepared.AsMemory(0, count)), false);
+    }
     public void Clear()
     {
         if (Samples.Capacity != 0) Set(default, false);

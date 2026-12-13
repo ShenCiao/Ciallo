@@ -3,6 +3,9 @@
              x:Class="Ciallo.GuiControl.NavigatorPanel" ClipToBounds="True" Padding="{DynamicResource NavigatorPanelPadding}">
   <Design.Width>320</Design.Width><Design.Height>320</Design.Height>
   <UserControl.Styles>
+    <Style Selector="Rectangle.viewOutline">
+      <Setter Property="Stroke" Value="{DynamicResource UI.HighlightBrush}"/>
+    </Style>
     <Style Selector="WrapPanel.toolbar">
       <Setter Property="ItemSpacing" Value="4"/><Setter Property="LineSpacing" Value="4"/>
     </Style>
@@ -20,7 +23,7 @@
       <!-- Design-only paper and viewport outline; no live canvas or GPU texture. -->
       <Viewbox IsVisible="{x:Static Design.IsDesignMode}" IsHitTestVisible="False">
         <Border Width="192" Height="108" Background="White">
-          <Border Margin="28,18,42,12" BorderBrush="Red" BorderThickness="1"/>
+          <Border Margin="28,18,42,12" BorderBrush="{DynamicResource UI.HighlightBrush}" BorderThickness="1"/>
         </Border>
       </Viewbox>
     </local:NavigatorPreview>

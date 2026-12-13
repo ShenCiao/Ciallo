@@ -1,8 +1,10 @@
 # 渲染设备与画布接入约束
 
+渲染系统的设计与优化完全不考虑省电性。
+
 Windows 每个主窗口由 Ciallo 持有一条 DXGI 交换链。Avalonia/Skia 通过 ANGLE 在共享 D3D11 设备上绘制 GUI。画布线程先等交换链有空位，再取最新视图和平移输入，用私有 deferred context 录制画布和最近完成的 GUI 纹理的合成命令。进程内只有一条提交线程：它执行 Avalonia 渲染、管理交换链，并连续执行画布的 `ExecuteCommandList` 和 `Present(0, ALLOW_TEARING)`。
 
-画布可独立唤醒提交线程，不等下一次 GUI 刷新。每个窗口最多交出一帧，呈现调用返回后才开始下一轮。有可见画布时连续呈现；没有画布时跟随 GUI 更新，最小化时暂停。鼠标和笔输入仍由 UI 线程分发，不等待导航红框或滑块完成重绘。弹窗和浮动工具面板仍由 Avalonia 呈现。
+画布可独立唤醒提交线程，不等下一次 GUI 刷新。每个窗口最多交出一帧，呈现调用返回后才开始下一轮。有可见画布时连续呈现；没有画布时跟随 GUI 更新，最小化时暂停。鼠标和笔输入仍由 UI 线程分发，不等待导航视口框或滑块完成重绘。弹窗和浮动工具面板仍由 Avalonia 呈现。
 
 窗口要求支持窗口化 tearing，桌面合成器不保证显示每次提交。`--debug-info` 输出实际选中的适配器。Windows 桌面缩略图和导出复用该 D3D11 设备，独立命令行渲染仍使用 Vulkan。Linux 使用 Vulkan，macOS 使用 Metal。
 
@@ -12,11 +14,13 @@ Windows 每个主窗口由 Ciallo 持有一条 DXGI 交换链。Avalonia/Skia �
 
 ## 导航器
 
-默认在右侧，图层在其下方。「窗口」菜单可重新打开面板或重置停靠布局。红框表示主画布的可见范围；框内拖动平移，框外单击定位。缩略图始终正向，只显示文档和纸色，不显示工具、选区或洋葱皮。
+默认在右侧，图层在其下方。「窗口」菜单可重新打开面板或重置停靠布局。高亮框表示主画布的可见范围；框内拖动平移，框外单击定位。缩略图始终正向，只显示文档和纸色，不显示工具、选区或洋葱皮。
 
 底部的百分比和角度控制主视图。`1:1` 是一个文档像素对应一个物理屏幕像素；适合画布会居中并保留旋转、镜像。视图操作不进入撤销历史；纸色是文档设置，可撤销。
 
-导航图按预览区的物理尺寸等比渲染，长边不超过 4096 像素。提交、撤销、重做时更新；停靠尺寸变化期间缩放旧图，停稳后补足分辨率。移动相机只更新独立的红框，不重绘底图；拖动时间头不逐帧生成导航图。面板不可见时不取图，重新显示时补上最新的命令版本。
+导航图按预览区的物理尺寸等比渲染，长边不超过 4096 像素。提交、撤销、重做时更新；停靠尺寸变化期间缩放旧图，停稳后补足分辨率。移动相机和拖动时间头不会重新生成导航底图。面板不可见时不取图，重新显示时补上最新的命令版本。
+
+Windows 主窗口中的导航视口框由 Avalonia 绘制。平移时只改变视口框的位置，不更新缩放和旋转控件。视口框移到新的物理像素位置会触发 GUI 纹理更新，画布合成仍可使用上一张已完成的 GUI 纹理。
 
 ## 工具绘图约定
 
@@ -73,7 +77,7 @@ Vulkan 双队列下，离屏预览与 Skia 在同一编辑器队列，交接不�
 - Metal device 和 GUI command queue 由 Avalonia 创建并拥有，基础层借用其句柄。
 - 共享设备为进程生命周期，禁止在关闭画布、Dock 面板或浮动窗口时释放。Windows 主窗口销毁前，UI 保持消息循环运行，异步等录制线程结束；录制线程退出前由提交线程释放该窗口的交换链。
   当前没有设备热切换或设备丢失恢复；Vulkan 原生设备保留到进程终止，由操作系统回收。
-  Avalonia 12.1.5 没有公开的 compositor 停止屏障，不得在 GUI 退出事件中提前销毁设备。
+  Avalonia 12.2.1 没有公开的 compositor 停止屏障，不得在 GUI 退出事件中提前销毁设备。
 - Vulkan 和 Metal 使用共享 GUI queue 时必须持有 `AcquireQueue()` 返回的租约，提交后及时释放。
   Vulkan 与 Avalonia 使用同一把可重入锁，Metal 使用 Avalonia 上下文的锁。
   GPU 资源访问仍需要正确的 barrier／semaphore；队列锁不替代 GPU 同步。
@@ -84,12 +88,17 @@ Skia 上下文创建行为。
 
 ## 帧调度和原生表面
 
+混合显卡笔记本上，渲染设备和驱动屏幕的设备可能不同。即使画布已由独显渲染，交给核显输出仍可能延长交换链等待。对比呈现性能时应同时记录渲染适配器、目标屏幕的输出适配器和刷新率。独显直连由机器的显示连接方式决定，不由交换链选择。
+
 Windows 保留进程生命周期内的高精度计时策略，包括空闲、遮挡和最小化期间。
-设备选择不能替代计时策略。GUI 目标是当前屏幕刷新率上限，不通过每帧强制布局请求刷新。
+Windows 的 Avalonia 合成器按需唤醒，处理完界面更新后还会继续回调几次。回调不一定绘制，频率也不受屏幕刷新率限制。画布提交不主动触发 GUI 重绘。
 
 Windows 桌面进程请求 HighQoS 和 `AboveNormal` 进程优先级。UI／输入线程请求 MMCSS `Games`／`AVRT_PRIORITY_CRITICAL` 和 `THREAD_PRIORITY_TIME_CRITICAL`。DX11 的画布录制线程和共享提交线程都请求 `AboveNormal` 线程优先级，不注册 MMCSS。
 
-`Ciallo-Dx11` 事件按窗口句柄和帧号配对。`WaitCapacity → CapacityReady` 是采样前的背压；`Recorded → Execute` 是录制完成后等待提交的时间，可与 `GuiBegin → GuiEnd`、`MapBegin → MapEnd` 对照。`Sample → PresentReturned` 包含录制、交接与呈现调用，不含采样前的输入等待，也不代表像素已经显示。
+用 `Ciallo-Dx11` 事件区分画布等待和 GUI 绘制：
+
+- 画布按窗口句柄和帧号配对。`WaitCapacity → CapacityReady` 是采样前从开始等待交换链空位到录制线程恢复执行的时间，可能包含线程调度和 GC 暂停；`Recorded → Execute` 是录制完成后等待提交的时间。`Sample → PresentReturned` 包含录制、交接与呈现调用，不含采样前的输入等待，也不代表像素已经显示。
+- 提交线程上的 `GuiBegin → GuiEnd` 覆盖整个 Avalonia 回调。统计主窗口 GUI 纹理实际写入次数时，用该窗口的 `GuiDrawBegin → GuiDrawEnd`，按时间顺序配对，不对应某一帧画布。`MapBegin → MapEnd` 是离屏回读映射。这些区间都是线程上的耗时，不是 GPU 执行时间。
 
 Vulkan 保持设备内队列优先级 `1.0`。所选队列族报告支持全局优先级 `High` 时请求 `High`，否则使用默认 `Medium`。驱动返回 `VK_ERROR_NOT_PERMITTED`／`VK_ERROR_INITIALIZATION_FAILED`
 时，在同一 GPU 上用默认优先级重试一次；其他设备创建错误直接失败。
@@ -120,6 +129,6 @@ Windows 和 Linux 的 GPU 时间来自 Vulkan 时间戳，CPU 时间覆盖更新
 - [Vulkan loader 设备选择](https://github.com/KhronosGroup/Vulkan-Loader/blob/main/docs/LoaderInterfaceArchitecture.md)
 - [Mesa 选卡环境变量](https://docs.mesa3d.org/envvars.html#envvar-DRI_PRIME)
 - [NVIDIA PRIME Vulkan 选卡](https://download.nvidia.com/XFree86/Linux-x86_64/570.124.04/README/primerenderoffload.html)
-- [Avalonia Vulkan 共享设备](https://github.com/AvaloniaUI/Avalonia/blob/5825bf8c66fba0c11e67c980d8ece6444576bffa/src/Avalonia.Vulkan/VulkanPlatformGraphics.cs)
-- [Avalonia Metal 设备](https://github.com/AvaloniaUI/Avalonia/blob/5825bf8c66fba0c11e67c980d8ece6444576bffa/src/Avalonia.Native/Metal.cs)
-- [Skia 上下文创建](https://github.com/AvaloniaUI/Avalonia/blob/5825bf8c66fba0c11e67c980d8ece6444576bffa/src/Skia/Avalonia.Skia/PlatformRenderInterface.cs)
+- [Avalonia Vulkan 共享设备](https://github.com/AvaloniaUI/Avalonia/blob/f82550b9cd828c89a362de308cf57e433b6f147f/src/Avalonia.Vulkan/VulkanPlatformGraphics.cs)
+- [Avalonia Metal 设备](https://github.com/AvaloniaUI/Avalonia/blob/f82550b9cd828c89a362de308cf57e433b6f147f/src/Avalonia.Native/Metal.cs)
+- [Skia 上下文创建](https://github.com/AvaloniaUI/Avalonia/blob/f82550b9cd828c89a362de308cf57e433b6f147f/src/Skia/Avalonia.Skia/PlatformRenderInterface.cs)

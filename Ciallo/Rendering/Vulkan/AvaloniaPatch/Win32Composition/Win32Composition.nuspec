@@ -2,12 +2,12 @@
 <package>
   <metadata>
     <id>Ciallo.Avalonia.Win32Composition</id>
-    <version>12.1.5-ciallo.2</version>
+    <version>12.2.1-ciallo.1</version>
     <authors>AvaloniaUI; Ciallo contributors</authors>
-    <description>Avalonia 12.1.5: service sent Win32 messages during synchronous compositor waits.</description>
+    <description>Avalonia 12.2.1: service sent Win32 messages during synchronous compositor waits.</description>
     <license type="file">licence.md</license>
-    <repository type="git" url="https://github.com/AvaloniaUI/Avalonia" commit="5825bf8c66fba0c11e67c980d8ece6444576bffa" />
-    <dependencies><group targetFramework="net10.0"><dependency id="Avalonia" version="[12.1.5]" /></group></dependencies>
+    <repository type="git" url="https://github.com/AvaloniaUI/Avalonia" commit="f82550b9cd828c89a362de308cf57e433b6f147f" />
+    <dependencies><group targetFramework="net10.0"><dependency id="Avalonia" version="[12.2.1]" /></group></dependencies>
   </metadata>
   <files>
     <file src="$upstream$/src/Avalonia.Base/bin/Release/net10.0/Avalonia.Base.dll" target="runtimes/win/lib/net10.0" />

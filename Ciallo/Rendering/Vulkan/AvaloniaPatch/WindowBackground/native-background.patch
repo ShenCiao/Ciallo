@@ -8,7 +8,7 @@
  using Avalonia.Collections.Pooled;
  using Avalonia.Controls;
  using Avalonia.Controls.Platform;
-@@ -729,15 +730,63 @@
+@@ -731,15 +732,63 @@
              CreateDropTarget(inputRoot);
          }
  
@@ -93,7 +93,7 @@
          public XVisualInfo? TransparentVisualInfo { get; }
          public bool HasXim { get; }
          public bool HasXSync { get; }
-@@ -49,6 +50,7 @@
+@@ -50,6 +51,7 @@
              Display = display;
              DeferredDisplay = deferredDisplay;
              DefaultScreen = XDefaultScreen(display);
@@ -103,7 +103,7 @@
              DefaultCursor = XCreateFontCursor(display, CursorFontShape.XC_left_ptr);
 --- a/src/Avalonia.X11/XLib.cs
 +++ b/src/Avalonia.X11/XLib.cs
-@@ -218,6 +218,12 @@
+@@ -244,6 +244,12 @@
  
          [DllImport(libX11)]
          public static extern IntPtr XDefaultVisual(IntPtr display, int screen_number);
@@ -118,7 +118,7 @@
          public static extern uint XDefaultDepth(IntPtr display, int screen_number);
 --- a/src/Avalonia.X11/X11Window.cs
 +++ b/src/Avalonia.X11/X11Window.cs
-@@ -39,6 +39,8 @@
+@@ -40,6 +40,8 @@
          private readonly bool _popup;
          private readonly bool _overrideRedirect;
          private readonly X11Info _x11;
@@ -126,8 +126,8 @@
 +        private bool _hasMapBackground;
          private XConfigureEvent? _configure;
          private PixelPoint? _configurePoint;
-         private bool _triggeredExpose;
-@@ -144,6 +146,7 @@
+         // Serial of the last XConfigureWindow request whose size we applied to _realSize ourselves (see Resize).
+@@ -148,6 +150,7 @@
              else if (glfeature == null)
                  visualInfo = _x11.TransparentVisualInfo;
  
@@ -135,7 +135,7 @@
              var visual = IntPtr.Zero;
              var depth = 24;
              if (visualInfo != null)
-@@ -1293,8 +1296,36 @@
+@@ -1320,8 +1323,36 @@
              }
          }
  

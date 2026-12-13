@@ -67,7 +67,11 @@
   </NativeMenu.Menu>
   <LayoutTransformControl x:Name="UIScaleRoot" LayoutTransform="{StaticResource WindowContentTransform}">
     <DockPanel>
-      <NativeMenuBar x:Name="EditorMenuBar" DockPanel.Dock="Top" Background="{DynamicResource UI.InteractionColor}"/>
+      <DockPanel DockPanel.Dock="Top" Background="{DynamicResource UI.InteractionBrush}">
+        <ToggleButton DockPanel.Dock="Right" x:Name="FigureEight" Content="C · 八字测试" Focusable="False"
+                      IsEnabled="{Binding #CialloWindow.CanEditDocument.Value}" Click="ToggleFigureEight"/>
+        <NativeMenuBar x:Name="EditorMenuBar"/>
+      </DockPanel>
       
       <Decorator x:Name="DockSlot" Padding="{DynamicResource MainWindowWorkspacePadding}">
         <local:DefaultDockLayout/>

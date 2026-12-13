@@ -109,6 +109,8 @@ public partial class MainWindow
     private async void ShowAbout(object? sender, EventArgs e) => await ShortcutDialogs.Message(this, $"Ciallo v{AppVersion.Release}\n\n{Localizer.Current["AboutDescription"]}");
     private async void CopyBugReport(object? sender, EventArgs e) => await MenuHelp.CopyReport(this);
     private async void OpenLogFolder(object? sender, EventArgs e) => await Launcher.LaunchDirectoryInfoAsync(new(Diagnostics.AppLog.DirectoryPath));
+    private void ToggleFigureEight(object? sender, Avalonia.Interactivity.RoutedEventArgs e) =>
+        ToolRouting.CurrentCanvas!.SetFigureEight(FigureEight.IsChecked == true);
     private void TraceRendering(object? sender, EventArgs e)
     {
         var viewport = ToolRouting.CurrentCanvas?.Viewport;

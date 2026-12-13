@@ -51,7 +51,7 @@
 **先验证 D3D11；保留现有画布接口，不先写通用 RHI，也不直接移植到 D3D12。** 对比同一件事：用户正在画一笔，Ciallo 必须令预览、提交、撤销后的画面及时进入同一个可见窗口。
 
 - **现有 Vulkan：** 能画、能导出，代价是 Windows 快路径由 Ciallo 自管交换链，并在两条队列间交接界面纹理。保留它作对照。更便宜的对照是把现有 Vulkan 画布交由 Avalonia 呈现，绕开自管窗口合成；这仍是 Vulkan，须实测笔迹延迟，不能当作故障已修好。
-- **D3D11：** 先让 Ciallo 画到 GPU 纹理，Avalonia 独自负责窗口呈现，不把每帧像素读回 CPU。[本项目所用 Avalonia 12.1.5 的官方样例](https://github.com/AvaloniaUI/Avalonia/tree/12.1.5/samples/GpuInterop/D3DDemo) 给出了 D3D11 共享纹理入口，并非只改一个后端选项。当前 Windows 初始化显式选择 Vulkan，还把 Skia 上下文按 Vulkan 读取。原型必须验证替换这条路径，尤其是混合显卡时使用同一适配器、纹理何时交给谁和何时可以复用。
+- **D3D11：** 先让 Ciallo 画到 GPU 纹理，Avalonia 独自负责窗口呈现，不把每帧像素读回 CPU。[本项目所用 Avalonia 12.2.1 的官方样例](https://github.com/AvaloniaUI/Avalonia/tree/12.2.1/samples/GpuInterop/D3DDemo) 给出了 D3D11 共享纹理入口，并非只改一个后端选项。当前 Windows 初始化显式选择 Vulkan，还把 Skia 上下文按 Vulkan 读取。原型必须验证替换这条路径，尤其是混合显卡时使用同一适配器、纹理何时交给谁和何时可以复用。
 - **D3D12 / 通用 RHI：** [D3D12 让应用自己管理更多同步与资源寿命](https://learn.microsoft.com/en-us/windows/win32/direct3d12/important-changes-from-directx-11-to-directx-12)。这是新后端的维护成本，不是对旧故障的归因。D3D11 的主要代价是多维护一个后端、shader 变体和平台互操作。只有实际画布测出 D3D11 的提交瓶颈，再考虑 D3D12；若目标是合并 Windows、Linux/Vulkan 和 macOS/Metal 三套实现，再用同一段真实画布评估成熟 RHI。换底层库本身并不能解决谁负责呈现。
 
 **切换门槛：** 用同一份文档在真实停靠画布画一笔，看预览、提交、撤销；拖动调整窗口大小，核对半透明笔迹的混合、颜色与 PNG 输出，并和现有路径比较输入到呈现的延迟。确认窗口合成只有一个所有者、交接不经过 CPU 像素拷贝，再扩大移植。通过这项验收说明这条路线能用，不反过来证明旧问题一定是驱动造成的。

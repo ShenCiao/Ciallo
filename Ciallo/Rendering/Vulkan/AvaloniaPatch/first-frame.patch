@@ -1,16 +1,13 @@
 --- a/src/Avalonia.Vulkan/Interop/VulkanDisplay.cs
 +++ b/src/Avalonia.Vulkan/Interop/VulkanDisplay.cs
-@@ -1,6 +1,8 @@
- using System;
+@@ -2,4 +2,6 @@ using System;
  using System.Linq;
  using System.Threading;
 +using System.Threading.Tasks;
 +using Avalonia.Threading;
+ using Avalonia.Logging;
  using Avalonia.Vulkan.UnmanagedInterop;
- // ReSharper disable FieldCanBeMadeReadOnly.Local
- // ReSharper disable IdentifierTypo
-@@ -16,40 +18,34 @@
-     private bool _suboptimal;
+@@ -17,7 +19,6 @@ internal class VulkanDisplay : IDisposable
      private uint _nextImage;
      private VulkanKhrSurface? _surface;
 -    private VkSurfaceFormatKHR _surfaceFormat;
@@ -19,10 +16,9 @@
 +    private VkSwapchainCreateInfoKHR? _firstCreateInfo;
      private readonly IVulkanKhrSurfacePlatformSurface _platformSurface;
      private VkImage[] _swapchainImages = Array.Empty<VkImage>();
-     private VkImageView[] _swapchainImageViews = Array.Empty<VkImageView>();
-     public VulkanCommandBufferPool CommandBufferPool { get; private set; }
+@@ -28,29 +29,24 @@ internal class VulkanDisplay : IDisposable
      public PixelSize Size { get; private set; }
- 
+
 -    private VulkanDisplay(IVulkanPlatformGraphicsContext context, VulkanKhrSurface surface, VkSwapchainKHR swapchain,
 -        VkExtent2D swapchainExtent, IVulkanKhrSurfacePlatformSurface platformSurface)
 +    private VulkanDisplay(IVulkanPlatformGraphicsContext context, VulkanKhrSurface surface,
@@ -38,8 +34,12 @@
          _imageAvailable = new VulkanSemaphore(_context);
          CommandBufferPool = new VulkanCommandBufferPool(_context);
 -        CreateSwapchainImages();
--    }
--
++        if (OperatingSystem.IsWindows())
++            _firstCreateInfo = info;
++        else
++            InstallSwapchain(CreateSwapchain(context.DeviceApi, context.DeviceHandle, info));
+     }
+
 -    internal VkSurfaceFormatKHR SurfaceFormat
 -    {
 -        get
@@ -49,41 +49,28 @@
 -            return _surfaceFormat;
 -        }
 -    }
--
++    internal VkSurfaceFormatKHR SurfaceFormat { get; private set; }
+
 -    private static unsafe VkSwapchainKHR CreateSwapchain(IVulkanPlatformGraphicsContext context,
 -        VulkanKhrSurface surface, out VkExtent2D swapchainExtent, VulkanDisplay? oldDisplay = null)
-+        if (OperatingSystem.IsWindows())
-+            _firstCreateInfo = info;
-+        else
-+            InstallSwapchain(CreateSwapchain(context.DeviceApi, context.DeviceHandle, info));
-+    }
-+
-+    internal VkSurfaceFormatKHR SurfaceFormat { get; }
-+
 +    private static unsafe VkSwapchainCreateInfoKHR DescribeSwapchain(IVulkanPlatformGraphicsContext context,
 +        VulkanKhrSurface surface, VkSwapchainKHR previous = default)
      {
          while (!surface.CanSurfacePresent())
-             Thread.Sleep(16);
-@@ -81,6 +77,7 @@
-             || capabilities.currentTransform.HasAllFlags(VkSurfaceTransformFlagsKHR
+@@ -84,4 +80,5 @@ internal class VulkanDisplay : IDisposable
                  .VK_SURFACE_TRANSFORM_ROTATE_270_BIT_KHR);
- 
+
 +        VkExtent2D swapchainExtent;
          if (capabilities.currentExtent.width != uint.MaxValue) 
              swapchainExtent = capabilities.currentExtent;
-         else
-@@ -106,7 +103,7 @@
-         else
+@@ -109,5 +106,5 @@ internal class VulkanDisplay : IDisposable
              presentMode = VkPresentModeKHR.VK_PRESENT_MODE_IMMEDIATE_KHR;
- 
+
 -        var swapchainCreateInfo = new VkSwapchainCreateInfoKHR
 +        return new VkSwapchainCreateInfoKHR
          {
              sType = VkStructureType.VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR,
-             surface = surface.Handle,
-@@ -127,12 +124,39 @@
-                 : VkCompositeAlphaFlagsKHR.VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR,
+@@ -130,12 +127,39 @@ internal class VulkanDisplay : IDisposable
              presentMode = presentMode,
              clipped = 1,
 -            oldSwapchain = oldDisplay?._swapchain ?? default
@@ -98,8 +85,8 @@
              out var swapchain).ThrowOnError("vkCreateSwapchainKHR");
 -        oldDisplay?.DestroySwapchain();
          return swapchain;
-+    }
-+
+     }
+
 +    // The drawing session owns the job and joins it before its first acquire. The worker
 +    // only calls WSI with a by-value, pointer-free descriptor; it never accesses a queue,
 +    // Skia, or another surface. Do not wait on the HWND thread: WSI can send it messages.
@@ -122,11 +109,11 @@
 +        _swapchain = next;
 +        _firstCreateInfo = null;
 +        CreateSwapchainImages();
-     }
- 
++    }
++
      private void DestroySwapchain()
-@@ -145,8 +169,8 @@
-     internal static VulkanDisplay CreateDisplay(IVulkanPlatformGraphicsContext context, IVulkanKhrSurfacePlatformSurface surface)
+     {
+@@ -148,6 +172,6 @@ internal class VulkanDisplay : IDisposable
      {
          var khrSurface = new VulkanKhrSurface(context, surface);
 -        var swapchain = CreateSwapchain(context, khrSurface, out var extent);
@@ -134,82 +121,78 @@
 +        var info = DescribeSwapchain(context, khrSurface);
 +        return new VulkanDisplay(context, khrSurface, surface, info);
      }
- 
-     private void DestroyCurrentImageViews()
-@@ -166,7 +190,6 @@
+
+@@ -168,6 +192,4 @@ internal class VulkanDisplay : IDisposable
      private unsafe void CreateSwapchainImages()
      {
-         DestroyCurrentImageViews();
+-        DestroyCurrentImageViews();
 -        Size = new PixelSize((int)_swapchainExtent.width, (int)_swapchainExtent.height);
          uint imageCount = 0;
          _context.DeviceApi.GetSwapchainImagesKHR(_context.DeviceHandle, _swapchain, ref imageCount, null)
-             .ThrowOnError("vkGetSwapchainImagesKHR");
-@@ -211,9 +234,9 @@
-             return;
-         }
-         _context.DeviceApi.DeviceWaitIdle(_context.DeviceHandle);
+@@ -217,5 +239,6 @@ internal class VulkanDisplay : IDisposable
 -        _swapchain = CreateSwapchain(_context, _surface, out var extent, this);
 -        _swapchainExtent = extent;
 -        CreateSwapchainImages();
 +        var info = DescribeSwapchain(_context, _surface, _swapchain);
 +        Size = new PixelSize((int)info.imageExtent.width, (int)info.imageExtent.height);
++        SurfaceFormat = new() { format = info.imageFormat, colorSpace = info.imageColorSpace };
 +        InstallSwapchain(CreateSwapchain(_context.DeviceApi, _context.DeviceHandle, info));
+         _isSwapchainDirty = false;
      }
- 
+@@ -223,9 +246,9 @@ internal class VulkanDisplay : IDisposable
      private void RecreateSurface()
-@@ -236,8 +259,10 @@
-         return false;
+     {
++        _context.DeviceApi.DeviceWaitIdle(_context.DeviceHandle);
++        DestroyCurrentImageViews();
++        DestroySwapchain();
+         _surface?.Dispose();
+-        _surface = null;
+-        _surfaceFormat = new VkSurfaceFormatKHR(); // set to VK_FORMAT_UNDEFINED so the actual value will be read again in the SurfaceFormat getter because the new surface can have a different format
+         _surface = new VulkanKhrSurface(_context, _platformSurface);
+-        DestroySwapchain();
+         RecreateSwapchain();
+         _isSurfaceLost = false;
+@@ -247,6 +270,8 @@ internal class VulkanDisplay : IDisposable
      }
- 
+
 -    public VulkanCommandBuffer StartPresentation()
--    {
 +    public VulkanCommandBuffer StartPresentation(Task<VkSwapchainKHR>? firstSwapchain)
-+    {
+     {
 +        if (firstSwapchain != null)
 +            InstallSwapchain(firstSwapchain.GetAwaiter().GetResult());
          _nextImage = 0;
          while (true)
-         {
 --- a/src/Avalonia.Vulkan/VulkanKhrSurfaceRenderTarget.cs
 +++ b/src/Avalonia.Vulkan/VulkanKhrSurfaceRenderTarget.cs
-@@ -1,4 +1,5 @@
+@@ -1,3 +1,4 @@
  using System;
 +using System.Threading.Tasks;
  using Avalonia.Platform;
  using Avalonia.Vulkan.Interop;
- using Avalonia.Vulkan.UnmanagedInterop;
-@@ -56,7 +57,8 @@
-         _display.CommandBufferPool.FreeUsedCommandBuffers();
-         if (_display.EnsureSwapchainAvailable() || _image == null)
-         {
--            DestroyImage();
-+            if (_image != null)
-+                DestroyImage();
-             CreateImage();
-         }
-         else
-@@ -70,6 +72,7 @@
-     {
+@@ -59,5 +60,6 @@ internal class VulkanKhrRenderTarget : IVulkanRenderTarget
+             if (_display.EnsureSwapchainAvailable() || _image == null)
+             {
+-                DestroyImage();
++                if (_image != null)
++                    DestroyImage();
+                 CreateImage();
+             }
+@@ -80,4 +82,5 @@ internal class VulkanKhrRenderTarget : IVulkanRenderTarget
          private readonly VulkanImage _image;
          private readonly IDisposable _dispose;
 +        private readonly Task<VkSwapchainKHR>? _firstSwapchain;
- 
+
          public RenderingSession(VulkanDisplay display, VulkanImage image, bool isRgba, double scaling,
-             IDisposable dispose)
-@@ -79,6 +82,7 @@
-             Display = display;
+@@ -89,4 +92,5 @@ internal class VulkanKhrRenderTarget : IVulkanRenderTarget
              IsRgba = isRgba;
              Scaling = scaling;
 +            _firstSwapchain = display.BeginFirstSwapchain();
          }
- 
-         public VulkanDisplay Display { get; }
-@@ -93,7 +97,7 @@
-         {
+
+@@ -103,5 +107,5 @@ internal class VulkanKhrRenderTarget : IVulkanRenderTarget
              try
              {
 -                var commandBuffer = Display.StartPresentation();
 +                var commandBuffer = Display.StartPresentation(_firstSwapchain);
                  Display.BlitImageToCurrentImage(commandBuffer, _image);
                  Display.EndPresentation(commandBuffer);
-             }

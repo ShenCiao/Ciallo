@@ -30,10 +30,7 @@ A full `win-x64` publish reports 16 IL warnings, all in dependencies.
 
 When assigning a component ID, [Frent's `EnsureTypeInit`](https://github.com/itsBuggingMe/Frent/blob/189532826c235fc240665204498cf5006ed3967e/Frent/Core/Component.cs#L245-L257) forces a static constructor only for `IComponentBase` types absent from its generated update map. `Component.RegisterComponent<T>()` registers a storage factory, not a map entry.
 
-Frent registers `LayerTreeNode` in the map at module startup. Its init and destroy callbacks are both present. The Release assembly contains two groups of `IComponentBase` types outside the startup map:
-
-- Fifteen project components implement `IDestroyable` through [ProjectComponentGenerator](../Ciallo/SourceGeneration/ProjectComponentGenerator.cs). They have no static constructor. A module initializer registers their destroy callbacks directly.
-- The private [BrushPrefab.SampleAssets](../Ciallo/Prefab/BrushPrefab.cs) registers itself in a generated static constructor. `AttachSample` constructs it directly before `Entity.Add`, so registration does not depend on Frent forcing initialization.
+Frent registers `LayerTreeNode` in the map at module startup. Its init and destroy callbacks are both present. The `IComponentBase` types outside the startup map are project components that implement `IDestroyable` through [ProjectComponentGenerator](../Ciallo/SourceGeneration/ProjectComponentGenerator.cs). They have no static constructor. A module initializer registers their destroy callbacks directly.
 
 Recheck IL2059 if the generators change or a component relies on its static constructor running before any instance is created.
 

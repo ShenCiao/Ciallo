@@ -17,11 +17,10 @@ public sealed class StrokeBrushPrefab(string name = "", StrokeBrushSetting? sour
     {
         var material = new StrokeMaterial(settings);
         target.Add(material);
-        var lifetime = new CompositeDisposable();
         const int sampleCount = 128;
         var radiusSource = radius;
         var stroke = new StrokeView(material);
-        color.Subscribe(c => stroke.ShapeColor = c).AddTo(lifetime);
+        color.Subscribe(c => stroke.ShapeColor = c).AddTo(target);
         var pressures = new float[sampleCount]; var points = new Vector2[sampleCount]; var radii = new float[sampleCount];
         for(int i=0; i<sampleCount; i++) pressures[i] = MathF.Max(0,MathF.Sin(MathF.PI*i/(sampleCount-1)));
         settings.IndependentRadius.CombineLatest(radiusSource, (own,global) => own ?? global)
@@ -35,8 +34,8 @@ public sealed class StrokeBrushPrefab(string name = "", StrokeBrushSetting? sour
                 float margin = radii.Max()+2, halfWidth=128-MathF.Max(16,margin), amplitude=MathF.Min(24,48-margin);
                 for (int i=0; i<sampleCount; i++) { float t=2f*i/(sampleCount-1)-1; points[i]=new(t*halfWidth,amplitude*MathF.Sin(t*MathF.PI)); }
                 stroke.SetGeometry((IReadOnlyList<Vector2>)points,radii,pressures);
-            }).AddTo(lifetime);
-        AttachSample(target, lifetime,
+            }).AddTo(target);
+        AttachSample(target,
             new ColorRectView { Min = new(-128,-48), Max = new(0,48), Color = Vector4.One },
             new ColorRectView { Min = new(0,-48), Max = new(128,48), Color = new(.5f,.5f,.5f,1) }, stroke);
     }

@@ -13,11 +13,10 @@ public sealed class FillBrushPrefab(string name = "") : BrushPrefab
         var settings = target.Get<FillBrushSetting>();
         var material = new FillMaterial(settings);
         target.Add(material);
-        var lifetime = new CompositeDisposable();
         var fill = new PolygonFillView(material);
         fill.SetTriangles([new(-128,-48), new(128,-48), new(128,48), new(-128,48)], [0,1,2,0,2,3]);
-        document.Get<ColorManager>().CurrentColor.Subscribe(c => fill.ShapeColor = c).AddTo(lifetime);
-        AttachSample(target, lifetime, fill, new MarkerSwatch(settings));
+        document.Get<ColorManager>().CurrentColor.Subscribe(c => fill.ShapeColor = c).AddTo(target);
+        AttachSample(target, fill, new MarkerSwatch(settings));
     }
 
     private static readonly Lazy<ImageTexture> DefaultMarker = new(() =>

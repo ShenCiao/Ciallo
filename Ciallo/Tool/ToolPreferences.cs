@@ -11,6 +11,6 @@ public enum BucketOutput { Polygon, Marker }
 internal sealed partial class ToolPreferences
 {
     [DataMember] public BindableReactiveProperty<ToolId> SelectedTool { get; } = new(ToolId.PaintStroke);
-    [DataMember] public BindableReactiveProperty<RepairChoice> RepairMethod { get; } = new(RepairChoice.GapRepair);
+    [DataMember] public BindableReactiveProperty<RepairChoice> RepairMethod { get; } = new(RepairChoice.Trim);
     [DataMember] public BindableReactiveProperty<BucketOutput> BucketOutput { get; } = new(Ciallo.Tool.BucketOutput.Polygon);
 }

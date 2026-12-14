@@ -13,8 +13,8 @@
     <w:PropertyRow x:Name="RepairRow" IsVisible="{Binding ., Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static t:ToolId.TopologyRepair}}" Header="{loc:Tr RepairMethod}">
       <ComboBox SelectedValue="{Binding #Editor.Preferences.RepairMethod.Value, Mode=TwoWay}"
                 SelectedValueBinding="{Binding Tag, DataType={x:Type ComboBoxItem}}">
-        <ComboBoxItem Tag="{x:Static t:RepairChoice.GapRepair}" Content="{loc:Tr GapRepair}"/>
         <ComboBoxItem Tag="{x:Static t:RepairChoice.Trim}" Content="{loc:Tr Trim}"/>
+        <ComboBoxItem Tag="{x:Static t:RepairChoice.GapRepair}" Content="{loc:Tr GapRepair}"/>
       </ComboBox>
     </w:PropertyRow>
     <w:PropertyRow x:Name="BucketRow" IsVisible="{Binding ., Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static t:ToolId.BucketFill}}" Header="{loc:Tr Output}">

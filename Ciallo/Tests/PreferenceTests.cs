@@ -91,7 +91,7 @@ public sealed class PreferenceTests
         try
         {
             using var saved = new Preference();
-            saved.Tools.RepairMethod.Value = RepairChoice.Trim;
+            saved.Tools.RepairMethod.Value = RepairChoice.GapRepair;
             saved.Tools.PolylineSelect.PickByPath.Value = true;
             saved.Tools.PolylineSelect.PathRadiusPixels.Value = 8.5f;
             saved.Tools.VectorFill.LayerBoundedAreaColor.Value = null;
@@ -100,7 +100,7 @@ public sealed class PreferenceTests
 
             using var loaded = new Preference();
             Assert.True(loaded.TryLoad(path));
-            Assert.Equal(RepairChoice.Trim, loaded.Tools.RepairMethod.Value);
+            Assert.Equal(RepairChoice.GapRepair, loaded.Tools.RepairMethod.Value);
             Assert.True(loaded.Tools.PolylineSelect.PickByPath.Value);
             Assert.Equal(8.5f, loaded.Tools.PolylineSelect.PathRadiusPixels.Value);
             Assert.Null(loaded.Tools.VectorFill.LayerBoundedAreaColor.Value);

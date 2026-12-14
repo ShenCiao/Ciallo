@@ -1,6 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:local="using:Ciallo.GuiControl" xmlns:w="using:Ciallo.Widget"
+             xmlns:w="using:Ciallo.Widget"
              x:Class="Ciallo.GuiControl.ToolPanel" ClipToBounds="True">
   <Design.Width>60</Design.Width><Design.Height>400</Design.Height>
   <UserControl.Resources>
@@ -8,23 +8,26 @@
     <x:Double x:Key="ColumnSpacing">4</x:Double>
   </UserControl.Resources>
   <UserControl.Styles>
-    <Style Selector="ListBox#Buttons ListBoxItem" x:DataType="local:ToolButton">
-      <Setter Property="ToolTip.Tip" Value="{Binding Tip}"/>
-      <Setter Property="Margin" Value="0"/>
+    <Style Selector="Button.selected /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource UI.SelectedBrush}"/>
+    </Style>
+    <Style Selector="Button.selected:pointerover:not(:pressed):not(:disabled) /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource UI.SelectedHoverBrush}"/>
+    </Style>
+    <Style Selector="Button.selected:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource UI.SelectedPressedBrush}"/>
     </Style>
   </UserControl.Styles>
-  <ListBox Classes="toolPalette" x:Name="Buttons" ItemsSource="{x:Static local:ToolButton.All}" Padding="{DynamicResource ToolPanelPadding}" BorderThickness="0"
-           ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled"
-           Background="Transparent" SelectionMode="Single,AlwaysSelected">
-    <ListBox.ItemsPanel>
-      <ItemsPanelTemplate>
-        <WrapPanel ItemsAlignment="Center" VerticalAlignment="Top" ItemSpacing="{DynamicResource ColumnSpacing}" LineSpacing="{DynamicResource RowSpacing}"/>
-      </ItemsPanelTemplate>
-    </ListBox.ItemsPanel>
-    <ListBox.ItemTemplate>
-      <DataTemplate x:DataType="local:ToolButton">
-        <w:AppIcon Glyph="{Binding Icon}"/>
-      </DataTemplate>
-    </ListBox.ItemTemplate>
-  </ListBox>
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+    <WrapPanel Margin="{DynamicResource ToolPanelPadding}" ItemsAlignment="Center" VerticalAlignment="Top"
+               ItemSpacing="{DynamicResource ColumnSpacing}" LineSpacing="{DynamicResource RowSpacing}">
+      <Button x:Name="SelectButton" Classes="iconOnly"><w:AppIcon Glyph="cursor-default-outline"/></Button>
+      <Button x:Name="PaintStrokeButton" Classes="iconOnly"><w:AppIcon Glyph="brush"/></Button>
+      <Button x:Name="PaintFillButton" Classes="iconOnly"><w:AppIcon Glyph="lasso-fill"/></Button>
+      <Button x:Name="BucketFillButton" Classes="iconOnly"><w:AppIcon Glyph="bucket-fill-marker"/></Button>
+      <Button x:Name="LiquifyButton" Classes="iconOnly"><w:AppIcon Glyph="water-drop"/></Button>
+      <Button x:Name="TopologyRepairButton" Classes="iconOnly"><w:AppIcon Glyph="wrench"/></Button>
+      <Button x:Name="TemporaryButton" Classes="iconOnly selected" IsVisible="False"><w:AppIcon Glyph="cog"/></Button>
+    </WrapPanel>
+  </ScrollViewer>
 </UserControl>

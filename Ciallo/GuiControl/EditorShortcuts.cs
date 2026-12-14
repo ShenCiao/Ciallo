@@ -25,7 +25,7 @@ internal static class EditorShortcuts
             if (e.Handled || e.Source is not Visual source) return;
             var path = source.GetSelfAndVisualAncestors().ToArray();
             if (path.Any(v => v is TextBox or Menu or MenuItem)) return;
-            var canvas = ToolRouting.CurrentCanvas;
+            var canvas = ToolRouter.CurrentCanvas;
             var document = path.OfType<LayerPanel>().FirstOrDefault()?.Actions.Document
                 ?? path.OfType<TimelinePanel>().FirstOrDefault()?.A.Document ?? AppDocumentManager.WorkingDocument.CurrentValue;
             if (!document.IsNull && document.Get<SelectionManager>().IsPlayingOrScrubbing.Value) return;

@@ -43,7 +43,7 @@ internal static class GripGeometry
         if (grip == Grip.Move) return StandardCursorType.SizeAll;
         if (grip == Grip.Rotate) return StandardCursorType.Hand;
         var direction = Vector2.TransformNormal(grip.Direction(), transform);
-        var (right, down) = ToolRouting.CurrentCanvas!.Camera.Basis;
+        var (right, down) = ToolRouter.CurrentCanvas!.Camera.Basis;
         var angle = MathF.Atan2(Vector2.Dot(direction, down), Vector2.Dot(direction, right));
         return ((int)MathF.Round(angle / (MathF.PI / 4)) & 3) switch
         {

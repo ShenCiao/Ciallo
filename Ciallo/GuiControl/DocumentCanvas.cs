@@ -80,7 +80,7 @@ internal sealed partial class DocumentCanvas : CanvasHost, IDisposable
     }
     private void RefreshPointer()
     {
-        if (ToolRouting.CurrentCanvas == this && ViewSize.X > 0 && ViewSize.Y > 0)
+        if (ToolRouter.CurrentCanvas == this && ViewSize.X > 0 && ViewSize.Y > 0)
         {
             var pixel = _panPointer != null ? _dragPoint : InteractionManager.LatestCursor.Pixel;
             InteractionManager.RefreshViewport(pixel, Camera.ToDocument(pixel, ViewSize));
@@ -102,7 +102,7 @@ internal sealed partial class DocumentCanvas : CanvasHost, IDisposable
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
-        _inputBinding = ToolRouting.Attach(this);
+        _inputBinding = ToolRouter.Attach(this);
         InteractionManager.StateChanged += ToolChanged;
         ToolChanged();
         _inputWindow = TopLevel.GetTopLevel(this) as Window;

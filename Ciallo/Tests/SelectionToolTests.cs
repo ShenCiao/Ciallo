@@ -41,7 +41,7 @@ public sealed class SelectionToolTests
                 .AddShapeLayer(out Layer, Doc)
                 .SelectLayers([Layer])
                 .Commit();
-            _input = new(Doc, ToolButtonId.Select);
+            _input = new(Doc, ToolId.Select);
         }
 
         public Entity ShapeAt(Vector2 p) => Canvas.Picking.First(HitQuery.At(p, HitChannel.Document))?.Target is Entity e ? e : Entity.Null;
@@ -316,9 +316,9 @@ public sealed class SelectionToolTests
         Assert.Equal(otherLine, e.Canvas.Picking.First(query)!.Value.Target);
 
         using var other = new DocumentCanvas(e.Doc);
-        using var binding = ToolRouting.Attach(other);
+        using var binding = ToolRouter.Attach(other);
         other.SetCamera(new(default, 4));
-        Assert.True(ToolRouting.AcceptInput(other));
+        Assert.True(ToolRouter.AcceptInput(other));
         Assert.Equal(edited, e.Tool.Hover.Curve!.Points);
         Assert.Empty(e.Canvas.Scene.ForegroundViews);
         Assert.NotEmpty(other.Scene.ForegroundViews);
@@ -373,9 +373,9 @@ public sealed class SelectionToolTests
     {
         using var e = new Editor();
         var thick = e.Line(0, 40);
-        var preferences = Global.AppPreference.ToolSelection.Selected;
+        var preferences = Global.AppPreference.Tools.SelectedTool;
         var previous = preferences.Value;
-        preferences.Value = ToolButtonId.Select;
+        preferences.Value = ToolId.Select;
         using var canvas = new DocumentCanvas(e.Doc);
         var window = new Window
         {
@@ -416,8 +416,8 @@ public sealed class SelectionToolTests
         using var e = new Editor(); var line = e.Line(35, 3);
         CommandBuffer.Begin(e.Doc, "Polygon").AddFilledPolygon(out var fill,e.Layer)
             .SetSamples(fill,[new(-30,-30),new(30,-30),new(0,20)]).Commit();
-        var preference = Global.AppPreference.ToolSelection.Selected; var previous = preference.Value;
-        preference.Value = ToolButtonId.Select;
+        var preference = Global.AppPreference.Tools.SelectedTool; var previous = preference.Value;
+        preference.Value = ToolId.Select;
         using var canvas = new DocumentCanvas(e.Doc);
         var window = new Window { Width = 360, Height = 200, Content = canvas };
         try

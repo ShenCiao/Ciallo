@@ -21,9 +21,9 @@ public sealed class CanvasNavigationTests
     public void SpaceDragOwnsThePointerUntilButtonUpWithoutPaintingOrFinishingAnInterruptedZoom()
     {
         var doc = AppDocumentManager.Create("Pan");
-        var selected = Global.AppPreference.ToolSelection.Selected;
+        var selected = Global.AppPreference.Tools.SelectedTool;
         var previous = selected.Value;
-        selected.Value = ToolButtonId.PaintStroke;
+        selected.Value = ToolId.PaintStroke;
         var canvas = new DocumentCanvas(doc) { NavigationTransitionDuration = TimeSpan.FromSeconds(20) };
         var window = new Window { Width = 320, Height = 200, Content = canvas };
         try

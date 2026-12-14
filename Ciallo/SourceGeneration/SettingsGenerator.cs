@@ -25,10 +25,12 @@ public sealed class SettingsGenerator : IIncrementalGenerator
         context.RegisterSourceOutput(models, static (ctx, model) => Emit(ctx, model.Type, model.CopyOnly, model.RequireAll));
     }
 
-    internal static void Emit(SourceProductionContext ctx, INamedTypeSymbol type, bool copyOnly = false, bool requireAll = false)
+    internal static void Emit(SourceProductionContext ctx, INamedTypeSymbol type, bool copyOnly = false,
+        bool requireAll = false, params string[] generatedGroups)
     {
         var code = new SettingsCode();
-        var keys = new HashSet<string>();
+        // Roslyn only exposes the handwritten part of the model to other generators.
+        var keys = new HashSet<string>(generatedGroups);
         foreach (var member in type.GetMembers())
         {
             var attr = member.GetAttributes().FirstOrDefault(a => a.AttributeClass?.ToDisplayString() == DataMember);
@@ -59,6 +61,7 @@ public sealed class SettingsGenerator : IIncrementalGenerator
             else
                 code.Value(key, access, value);
         }
+        foreach (var group in generatedGroups) code.Group(group, group);
         code.Emit(ctx, type.ContainingNamespace.ToDisplayString(), type.Name, copyOnly, requireAll);
     }
 }

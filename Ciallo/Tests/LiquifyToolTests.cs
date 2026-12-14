@@ -27,7 +27,7 @@ public sealed class LiquifyToolTests
             .AddStroke(out var line, layer).SetSamples(line, [new(0, 0)], [2])
             .AddFilledPolygon(out var fill, layer).SetSamples(fill, [new(0, 0), new(60, 0), new(0, 60)])
             .SelectLayers([layer]).Commit();
-        using var input = new TestToolViewport(doc, ToolButtonId.Liquify);
+        using var input = new TestToolViewport(doc, ToolId.Liquify);
         using var other = new DocumentCanvas(doc);
         var tool = (LiquifyTool)InteractionManager.CurrentTool!;
         tool.Radius.Value = 5; tool.Strength.Value = 1; tool.Mode.Value = LiquifyMode.Push;
@@ -80,7 +80,7 @@ public sealed class LiquifyToolTests
         fill.Get<VectorFillLayerSetting>().ReferenceLayers.Add(edges);
         var map = await LayerStrokeTopologyTests.Settled(fill);
         var left = map.Locate(new(-4,0))!.Mesh; var right = map.Locate(new(4,0))!.Mesh;
-        using var input = new TestToolViewport(doc, ToolButtonId.Liquify);
+        using var input = new TestToolViewport(doc, ToolId.Liquify);
         using var other = new DocumentCanvas(doc);
         var tool = Assert.IsType<LiquifyTool>(InteractionManager.CurrentTool);
         tool.Mode.Value = mode; tool.Radius.Value = 80; tool.Strength.Value = 1; tool.RadialStrength.Value = -1;
@@ -124,7 +124,7 @@ public sealed class LiquifyToolTests
             .AddStroke(out var line, shapes).SetSamples(line, [new(0,0)], [2], [.5f])
             .AddVectorFillMarker(out var seed, fill).SetSamples(seed, [new(0,0)], [6], [.3f])
             .SelectLayers([shapes, fill]).Commit();
-        using var input = new TestToolViewport(doc, ToolButtonId.Liquify);
+        using var input = new TestToolViewport(doc, ToolId.Liquify);
         var tool = Assert.IsType<LiquifyTool>(InteractionManager.CurrentTool); tool.Mode.Value = mode;
         tool.Selection.SelectedShapes.Value = [seed];
         Press(0); Release(0); Assert.Equal(1, history.Count);
@@ -149,7 +149,7 @@ public sealed class LiquifyToolTests
             .SelectLayers([first, next]).Commit();
         var exposures = track.Get<FolderLayerSetting>().Exposures!;
         exposures.Add(1, first); exposures.Add(2, next);
-        using var input = new TestToolViewport(doc, ToolButtonId.Liquify);
+        using var input = new TestToolViewport(doc, ToolId.Liquify);
         var tool = (LiquifyTool)InteractionManager.CurrentTool!;
         tool.Radius.Value = 5; tool.Mode.Value = LiquifyMode.Thickness; tool.ThicknessStrength.Value = 1;
         tool.Selection.SelectedShapes.Value = [b];
@@ -183,7 +183,7 @@ public sealed class LiquifyToolTests
         var settings = brush.Get<StrokeBrushSetting>();
         settings.ActiveBrushFlags.Value |= BrushFlags.Pressure2Radius;
         settings.Pressure2RadiusCurve.Value = [new(0, .2f), new(.6f, .4f), new(1, 1)];
-        using var input = new TestToolViewport(doc, ToolButtonId.Liquify);
+        using var input = new TestToolViewport(doc, ToolId.Liquify);
         var tool = (LiquifyTool)InteractionManager.CurrentTool!;
         tool.Mode.Value = LiquifyMode.Pressure; tool.PressureStrength.Value = -1;
         tool.Radius.Value = 12; tool.SyncPressureToThickness.Value = true;

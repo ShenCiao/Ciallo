@@ -109,7 +109,7 @@ public class PaintMigrationTests
         var doc = AppDocumentManager.Create("Curve");
         try
         {
-            using var input = new TestToolViewport(doc, ToolButtonId.PaintStroke);
+            using var input = new TestToolViewport(doc, ToolId.PaintStroke);
             InteractionManager.States.PaintStrokeTool.Mode.Value = StrokeMode.Bezier;
             var layer = doc.Get<SelectionManager>().PrimaryLayer;
             ToolCursor At(float x, float y) =>
@@ -141,7 +141,7 @@ public class PaintMigrationTests
         try
         {
             var layer = doc.Get<SelectionManager>().PrimaryLayer;
-            using var input = new TestToolViewport(doc, ToolButtonId.PaintStroke);
+            using var input = new TestToolViewport(doc, ToolId.PaintStroke);
             var tool = InteractionManager.States.PaintStrokeTool;
             tool.SnapEnabled.Value = false;
             tool.SnapDistance.Value = 24;
@@ -169,15 +169,15 @@ public class PaintMigrationTests
     }
 
     [AvaloniaTheory]
-    [InlineData(ToolButtonId.PaintStroke)]
-    [InlineData(ToolButtonId.PaintFill)]
-    public void PolyCubicAnchorHistoryAndDisplayedShortcutsFollowTheSameGesture(ToolButtonId button)
+    [InlineData(ToolId.PaintStroke)]
+    [InlineData(ToolId.PaintFill)]
+    public void PolyCubicAnchorHistoryAndDisplayedShortcutsFollowTheSameGesture(ToolId toolId)
     {
         var doc = AppDocumentManager.Create("Path history");
         try
         {
-            using var input = new TestToolViewport(doc, button);
-            if (button == ToolButtonId.PaintFill) InteractionManager.States.PaintFillTool.Mode.Value = FillMode.PolyCubicBezier;
+            using var input = new TestToolViewport(doc, toolId);
+            if (toolId == ToolId.PaintFill) InteractionManager.States.PaintFillTool.Mode.Value = FillMode.PolyCubicBezier;
             else InteractionManager.States.PaintStrokeTool.Mode.Value = StrokeMode.PolyCubicBezier;
             using var panel = new ToolPropertyPanel(doc);
             var hints = panel.FindControl<ItemsControl>("Hints")!;
@@ -212,7 +212,7 @@ public class PaintMigrationTests
         var doc = AppDocumentManager.Create("Live taper");
         try
         {
-            using var input = new TestToolViewport(doc, ToolButtonId.PaintStroke);
+            using var input = new TestToolViewport(doc, ToolId.PaintStroke);
             var tool = InteractionManager.States.PaintStrokeTool;
             tool.Mode.Value = StrokeMode.Freehand;
             tool.PressureTaperStartEnabled.Value = false;
@@ -264,7 +264,7 @@ public class PaintMigrationTests
                     [1, 1, 1, 1, 1]
                 )
                 .Commit();
-            using var input = new TestToolViewport(doc, ToolButtonId.BucketFill);
+            using var input = new TestToolViewport(doc, ToolId.BucketFill);
             var c = new ToolCursor { Position = new(5, 12), Pixel = new(5, 12) };
             InteractionManager.DispatchMouseButton(MouseButton.Left, true, c);
             Assert.Equal(edge, Assert.Single(layer.Node().Children));
@@ -295,7 +295,7 @@ public class PaintMigrationTests
             foreach (var (lo, hi) in new[] { (0, 20), (5, 15) })
                 cmd.AddStroke(out var line, layer).SetSamples(line, [new(lo,lo), new(hi,lo), new(hi,hi), new(lo,hi), new(lo,lo)], [1,1,1,1,1]);
             cmd.Commit();
-            using var input = new TestToolViewport(doc, ToolButtonId.BucketFill);
+            using var input = new TestToolViewport(doc, ToolId.BucketFill);
             var tool = InteractionManager.States.BucketFillTool;
             tool.PlaceAtBottom.Value = true;
             tool.IgnoreHoles.Value = false;
@@ -320,15 +320,15 @@ public class PaintMigrationTests
     }
 
     [AvaloniaTheory]
-    [InlineData(ToolButtonId.PaintStroke)]
-    [InlineData(ToolButtonId.PaintFill)]
-    public void FreehandCaptureIsTransientAndCommitsOneUndoableShape(ToolButtonId button)
+    [InlineData(ToolId.PaintStroke)]
+    [InlineData(ToolId.PaintFill)]
+    public void FreehandCaptureIsTransientAndCommitsOneUndoableShape(ToolId toolId)
     {
         var doc = AppDocumentManager.Create("Paint");
         try
         {
             var layer = doc.Get<SelectionManager>().PrimaryLayer;
-            using var input = new TestToolViewport(doc, button);
+            using var input = new TestToolViewport(doc, toolId);
             var a = new ToolCursor
             {
                 Position = new(10, 10),
@@ -352,7 +352,7 @@ public class PaintMigrationTests
             var shape = Assert.Single(layer.Node().Children);
             var samples = shape.Get<SampledPolyline>();
             Assert.Equal(samples.Positions.Value.Length, samples.Pressures.Value.Length);
-            if (button == ToolButtonId.PaintFill)
+            if (toolId == ToolId.PaintFill)
                 Assert.Equal(samples.Positions.Value[0], samples.Positions.Value[^1]);
             else
                 Assert.Equal(

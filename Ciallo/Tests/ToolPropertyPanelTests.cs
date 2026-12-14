@@ -11,6 +11,7 @@ using Avalonia.VisualTree;
 using Ciallo.Command;
 using Ciallo.Data;
 using Ciallo.GuiControl;
+using Ciallo.Input;
 using Ciallo.Localization;
 using Ciallo.Tool;
 
@@ -26,7 +27,7 @@ public sealed class ToolPropertyPanelTests
         using var history = new CommandManager(doc); doc.Add(history);
         CommandBuffer.Begin(doc, "Stroke").AddShapeLayer(out var layer, doc).AddStroke(out var line, layer)
             .SetSamples(line, [new(1,0), new(15,0)], [2,2]).SelectLayers([layer]).Commit();
-        using var input = new TestToolViewport(doc, ToolButtonId.Liquify);
+        using var input = new TestToolViewport(doc, ToolId.Liquify);
         using var panel = new ToolPropertyPanel(doc); var window = new Window { Content = panel };
         try
         {
@@ -66,7 +67,7 @@ public sealed class ToolPropertyPanelTests
             var secondFlags = second.Get<FillBrushSetting>().ActiveBrushFlags;
             var original = firstFlags.Value;
             var other = secondFlags.Value;
-            using var input = new TestToolViewport(doc, ToolButtonId.PaintFill);
+            using var input = new TestToolViewport(doc, ToolId.PaintFill);
             using var panel = new ToolPropertyPanel(doc);
             var window = new Window { Content = panel };
             try
@@ -90,7 +91,7 @@ public sealed class ToolPropertyPanelTests
                 history.Undo();
                 Assert.Equal(original, firstFlags.Value);
                 Assert.Equal(other, secondFlags.Value);
-                Global.AppPreference.ToolSelection.Selected.Value = ToolButtonId.PaintStroke;
+                Global.AppPreference.Tools.SelectedTool.Value = ToolId.PaintStroke;
                 Assert.Empty(Gates());
             }
             finally { window.Close(); }
@@ -113,7 +114,7 @@ public sealed class ToolPropertyPanelTests
             var local = other.Get<StrokeBrushSetting>().IndependentRadius;
             local.Value = 18;
             int baseline = history.Count;
-            using var input = new TestToolViewport(doc, ToolButtonId.PaintStroke);
+            using var input = new TestToolViewport(doc, ToolId.PaintStroke);
             using var panel = new ToolPropertyPanel(doc);
             var window = new Window { Content = panel };
             try
@@ -160,6 +161,58 @@ public sealed class ToolPropertyPanelTests
     }
 
     [AvaloniaFact]
+    public void TemporaryToolKeepsTheSavedChoiceAndExitsDirectlyToTheRequestedMode()
+    {
+        using var world = DataWorld.CreateEmpty(); var doc = world.Document;
+        using var history = new CommandManager(doc); doc.Add(history);
+        CommandBuffer.Begin(doc, "Setup").AddShapeLayer(out var layer, doc).SelectLayers([layer]).Commit();
+        using var input = new TestToolViewport(doc, ToolId.PaintStroke);
+        using var tools = new ToolPanel();
+        using var panel = new ToolPropertyPanel(doc);
+        var window = new Window { Content = new StackPanel { Children = { tools, panel } } };
+        var map = Global.AppPreference.InputMap; var saved = map.Snapshot();
+        var changes = new List<InteractionScope?>();
+        void Record() => changes.Add(InteractionManager.CurrentTool);
+        try
+        {
+            window.Show(); Dispatcher.UIThread.RunJobs();
+            ToolRouter.Select(TemporaryTools.ResizeDocument);
+            Assert.True(tools.TemporaryButton.IsVisible);
+            Assert.DoesNotContain("selected", tools.PaintStrokeButton.Classes);
+            Assert.Equal(Localizer.Current["Resize document"], panel.ToolTitle.Text);
+            Assert.Equal(ToolId.PaintStroke, Global.AppPreference.Tools.SelectedTool.Value);
+            InteractionManager.DispatchMouseButton(MouseButton.Left, true, new() { Position = doc.Get<DocumentSetting>().ArtboardBounds.Value.Center });
+            Assert.True(InteractionManager.IsCapturing);
+            tools.LiquifyButton.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            Assert.True(tools.TemporaryButton.IsVisible);
+            Assert.DoesNotContain("selected", tools.LiquifyButton.Classes);
+            InteractionManager.Cancel();
+
+            map.Bind(AppHotkeys.Tools.Trim, [new(Key.F8)]);
+            Assert.Contains("F8", (string)ToolTip.GetTip(tools.TopologyRepairButton)!);
+            InteractionManager.StateChanged += Record;
+            ToolShortcuts.Handle(new() { Key = Key.F8, RoutedEvent = InputElement.KeyDownEvent });
+            ToolShortcuts.Handle(new() { Key = Key.F8, RoutedEvent = InputElement.KeyUpEvent });
+            Assert.IsType<TrimTool>(Assert.Single(changes));
+            Assert.Equal(Localizer.Current["TopologyRepair"], panel.ToolTitle.Text);
+            Assert.True(panel.Selector.IsVisible);
+            Assert.False(tools.TemporaryButton.IsVisible);
+            Assert.Contains("selected", tools.TopologyRepairButton.Classes);
+
+            ToolRouter.Select(TemporaryTools.ResizeDocument);
+            Assert.False(panel.Selector.IsVisible);
+            tools.LiquifyButton.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            Assert.IsType<LiquifyTool>(InteractionManager.CurrentTool);
+            Assert.False(panel.Selector.IsVisible);
+        }
+        finally
+        {
+            InteractionManager.StateChanged -= Record;
+            map.Restore(saved); window.Close();
+        }
+    }
+
+    [AvaloniaFact]
     public async Task RepairSelectorSurvivesMissingLayersAndCancelsTheOutgoingSubstate()
     {
         using var world = DataWorld.CreateEmpty(); var doc = world.Document;
@@ -168,7 +221,7 @@ public sealed class ToolPropertyPanelTests
             .SetSamples(line,[new(-10,0),new(10,0)],[1,1]).Commit();
         var layers = doc.Get<SelectionManager>().SelectedLayers;
         layers.Value = [];
-        using var input = new TestToolViewport(doc, ToolButtonId.TopologyRepair);
+        using var input = new TestToolViewport(doc, ToolId.TopologyRepair);
         using var panel = new ToolPropertyPanel(doc);
         var window = new Window { Content = panel };
         try
@@ -179,7 +232,7 @@ public sealed class ToolPropertyPanelTests
                 .Any(text => text.IsEffectivelyVisible && text.Text == Localizer.Current[key]);
             void Choose(RepairChoice choice) => selector.SelectedItem = selector.Items.OfType<ComboBoxItem>().Single(item => Equals(item.Tag, choice));
             Choose(RepairChoice.Trim);
-            Assert.Equal(RepairChoice.Trim, Global.AppPreference.ToolSelection.Repair.Value);
+            Assert.Equal(RepairChoice.Trim, Global.AppPreference.Tools.RepairMethod.Value);
             Assert.Null(InteractionManager.CurrentTool);
             layers.Value = [layer]; await LayerStrokeTopologyTests.Settled(layer); Dispatcher.UIThread.RunJobs();
             Assert.True(Shows("TrimDrag"));

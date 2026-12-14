@@ -34,15 +34,15 @@ public sealed class TrimToolTests
         doc.Add(new DocumentView(doc));
         using var other = new DocumentCanvas(doc);
         using var canvas = new DocumentCanvas(doc);
-        var saved = Global.AppPreference.ToolSelection.Selected.Value;
-        var savedRepair = Global.AppPreference.ToolSelection.Repair.Value;
+        var saved = Global.AppPreference.Tools.SelectedTool.Value;
+        var savedRepair = Global.AppPreference.Tools.RepairMethod.Value;
         var views = new Grid { ColumnDefinitions = new("*,*"), Children = { canvas, other } };
         Grid.SetColumn(other, 1);
         var window = new Window { Width = 400, Height = 160, Content = views };
         try
         {
-            Global.AppPreference.ToolSelection.Selected.Value = ToolButtonId.TopologyRepair;
-            Global.AppPreference.ToolSelection.Repair.Value = RepairChoice.Trim;
+            Global.AppPreference.Tools.SelectedTool.Value = ToolId.TopologyRepair;
+            Global.AppPreference.Tools.RepairMethod.Value = RepairChoice.Trim;
             window.Show(); Dispatcher.UIThread.RunJobs();
             await LayerStrokeTopologyTests.Settled(fill);
             canvas.SetCamera(new CanvasCamera(default, 1));
@@ -68,13 +68,13 @@ public sealed class TrimToolTests
             Assert.Equal(ownerSample, InteractionManager.LatestCursor);
             Assert.True(InteractionManager.IsCapturing);
             Assert.Equal(1, history.Count);
-            Global.AppPreference.ToolSelection.Repair.Value = RepairChoice.GapRepair;
+            Global.AppPreference.Tools.RepairMethod.Value = RepairChoice.GapRepair;
             Assert.IsType<GapBridgeTool>(InteractionManager.CurrentTool);
             Assert.Empty(canvas.Scene.ForegroundViews);
             Assert.False(canvas.Scene.HasLayerEdits);
             window.MouseUp(b, MouseButton.Left);
             Assert.Equal(1, history.Count);
-            Global.AppPreference.ToolSelection.Repair.Value = RepairChoice.Trim;
+            Global.AppPreference.Tools.RepairMethod.Value = RepairChoice.Trim;
             window.MouseDown(a, MouseButton.Left);
             window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
             Assert.Empty(canvas.Scene.ForegroundViews);
@@ -94,7 +94,7 @@ public sealed class TrimToolTests
             Assert.IsType<TrimTool>(InteractionManager.CurrentTool);
             Assert.False(InteractionManager.IsCapturing);
             Assert.Equal(1, history.Count);
-            Global.AppPreference.ToolSelection.Selected.Value = ToolButtonId.TopologyRepair;
+            Global.AppPreference.Tools.SelectedTool.Value = ToolId.TopologyRepair;
             window.MouseDown(a, MouseButton.Left);
             window.MouseUp(b, MouseButton.Left); // Release is the only sample crossing the stroke.
             Assert.Empty(canvas.Scene.ForegroundViews);
@@ -129,7 +129,7 @@ public sealed class TrimToolTests
             Assert.NotEqual(passiveCamera, other.Camera);
             Assert.IsType<TrimTool>(InteractionManager.CurrentTool);
         }
-        finally { window.Close(); Global.AppPreference.ToolSelection.Selected.Value = saved; Global.AppPreference.ToolSelection.Repair.Value = savedRepair; }
+        finally { window.Close(); Global.AppPreference.Tools.SelectedTool.Value = saved; Global.AppPreference.Tools.RepairMethod.Value = savedRepair; }
     }
 
     [AvaloniaFact]
@@ -142,7 +142,7 @@ public sealed class TrimToolTests
             .AddStroke(out var crossed, layer).SetSamples(crossed, [new(-10, 0), new(10, 0)], [1, 1])
             .AddStroke(out var untouched, layer).SetSamples(untouched, [new(-10, 20), new(10, 20)], [1, 1])
             .SelectLayers([layer]).Commit();
-        using var input = new TestToolViewport(doc, ToolButtonId.TopologyRepair, RepairChoice.Trim);
+        using var input = new TestToolViewport(doc, ToolId.TopologyRepair, RepairChoice.Trim);
         await LayerStrokeTopologyTests.Settled(layer);
         input.Canvas.Viewport!.Size = new(100, 100); input.Canvas.SetCamera(new(default, 1));
         var start = new ToolCursor { Position = new(0, -6), Pixel = new(50, 44) };
@@ -166,7 +166,7 @@ public sealed class TrimToolTests
         using var history = new CommandManager(doc); doc.Add(history);
         CommandBuffer.Begin(doc, "Setup").AddShapeLayer(out var layer, doc).AddStroke(out var line, layer)
             .SetSamples(line,[new(-10,0),new(10,0)],[1,1]).SelectLayers([layer]).Commit();
-        using var input = new TestToolViewport(doc, ToolButtonId.TopologyRepair, RepairChoice.Trim);
+        using var input = new TestToolViewport(doc, ToolId.TopologyRepair, RepairChoice.Trim);
         await LayerStrokeTopologyTests.Settled(layer);
         InteractionManager.DispatchMouseButton(MouseButton.Left, true, new() { Position = new(0,-5) });
         Assert.True(InteractionManager.IsCapturing);

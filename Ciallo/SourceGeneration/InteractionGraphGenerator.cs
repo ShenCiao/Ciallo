@@ -21,7 +21,9 @@ public sealed class InteractionGraphGenerator : IIncrementalGenerator
     {
         var states = context.SyntaxProvider.ForAttributeWithMetadataName(Register, static (n, _) => n is ClassDeclarationSyntax,
             static (ctx, _) => (INamedTypeSymbol)ctx.TargetSymbol).Collect();
-        context.RegisterSourceOutput(states, Emit);
+        var preferences = context.CompilationProvider.Select(static (compilation, _) =>
+            compilation.GetTypeByMetadataName("Ciallo.Tool.ToolPreferences")!);
+        context.RegisterSourceOutput(states.Combine(preferences), static (ctx, input) => Emit(ctx, input.Left, input.Right));
     }
 
     static bool Has(ISymbol s, string attr) => s.GetAttributes().Any(a => a.AttributeClass?.ToDisplayString() == attr);
@@ -29,7 +31,22 @@ public sealed class InteractionGraphGenerator : IIncrementalGenerator
     static string TypeName(ISymbol s) => s.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
     static string PreferenceName(INamedTypeSymbol s) => s.Name.EndsWith("Tool", StringComparison.Ordinal) ? s.Name.Substring(0, s.Name.Length - 4) : s.Name;
 
-    static void Emit(SourceProductionContext ctx, ImmutableArray<INamedTypeSymbol> input)
+    static IEnumerable<(string Name, ITypeSymbol ValueType)> Parameters(SourceProductionContext ctx, INamedTypeSymbol owner)
+    {
+        foreach (var p in owner.GetMembers().Where(m => Has(m, SettingsGenerator.DataMember)))
+        {
+            if (p is not (IPropertySymbol or IFieldSymbol) || TypeOf(p) is not INamedTypeSymbol pt ||
+                pt.OriginalDefinition.ToDisplayString() != "R3.BindableReactiveProperty<T>")
+            {
+                ctx.ReportDiagnostic(Diagnostic.Create(Invalid, p.Locations.FirstOrDefault(),
+                    $"Persistent interaction member {p} must be a BindableReactiveProperty<T>."));
+                continue;
+            }
+            yield return (p.Name, pt.TypeArguments[0]);
+        }
+    }
+
+    static void Emit(SourceProductionContext ctx, ImmutableArray<INamedTypeSymbol> input, INamedTypeSymbol preferences)
     {
         var states = input.OrderBy(s => s.Name, StringComparer.Ordinal).ToArray();
         var duplicate = states.GroupBy(s => s.Name).FirstOrDefault(g => g.Count() > 1);
@@ -43,12 +60,17 @@ public sealed class InteractionGraphGenerator : IIncrementalGenerator
         var graph = new StringBuilder("#nullable enable\nnamespace Ciallo.Tool;\ninternal sealed partial class InteractionGraph {\n");
         var setup = new StringBuilder();
         var prefs = new StringBuilder("#nullable enable\nnamespace Ciallo.Tool;\ninternal sealed partial class ToolPreferences : System.IDisposable {\n");
-        var toolSettings = new SettingsCode();
+        var groups = new List<string>();
         var checks = new List<string>(); var dispose = new StringBuilder();
+        foreach (var (name, valueType) in Parameters(ctx, preferences))
+        {
+            if (valueType.TypeKind == TypeKind.Enum) checks.Add($"System.Enum.IsDefined({name}.Value)");
+            dispose.AppendLine($" {name}.Dispose();");
+        }
         foreach (var s in states)
         {
             var type = TypeName(s); var member = PreferenceName(s);
-            var props = s.GetMembers().Where(m => Has(m, SettingsGenerator.DataMember)).ToArray();
+            var props = Parameters(ctx, s).ToArray();
             graph.AppendLine($" internal {type} {s.Name} {{ get; }}");
             setup.AppendLine(props.Length == 0 ? $" {s.Name} = new {type}();" : $" {s.Name} = preferences.{member};");
             if (s.AllInterfaces.Any(i => i.ToDisplayString() == "Ciallo.Tool.ILayerDependent"))
@@ -64,13 +86,8 @@ public sealed class InteractionGraphGenerator : IIncrementalGenerator
             prefs.AppendLine($" internal {type} {member} {{ get; }} = new();");
             checks.Add(member + ".IsValid");
             var partial = new StringBuilder($"#nullable enable\nusing R3;\nnamespace {s.ContainingNamespace.ToDisplayString()};\npartial class {s.Name} {{\n");
-            foreach (var p in props)
-            {
-                if (p is not (IPropertySymbol or IFieldSymbol) || TypeOf(p) is not INamedTypeSymbol pt || pt.OriginalDefinition.ToDisplayString() != "R3.BindableReactiveProperty<T>")
-                { ctx.ReportDiagnostic(Diagnostic.Create(Invalid, p.Locations.FirstOrDefault(), $"Persistent interaction member {p} must be a BindableReactiveProperty<T>.")); return; }
-            }
             SettingsGenerator.Emit(ctx, s);
-            toolSettings.Group(member, member);
+            groups.Add(member);
             partial.AppendLine(" internal override System.IDisposable WatchParameters(System.Action changed) => Disposable.Combine(");
             partial.AppendLine(string.Join(",\n", props.Select(p => $"  {p.Name}.Skip(1).Subscribe(_ => changed())")) + ");");
             partial.AppendLine(" internal void DisposeOwnedPreferences() {");
@@ -111,7 +128,7 @@ public sealed class InteractionGraphGenerator : IIncrementalGenerator
         prefs.AppendLine(" internal bool IsValid => " + (checks.Count == 0 ? "true" : string.Join(" && ", checks)) + ";")
             .AppendLine(" public void Dispose() {").Append(dispose).AppendLine(" } }");
         ctx.AddSource("InteractionGraph.g.cs", SourceText.From(graph.ToString(), Encoding.UTF8));
-        toolSettings.Emit(ctx, "Ciallo.Tool", "ToolPreferences");
+        SettingsGenerator.Emit(ctx, preferences, generatedGroups: groups.ToArray());
         ctx.AddSource("ToolPreferences.g.cs", SourceText.From(prefs.ToString(), Encoding.UTF8));
     }
 }

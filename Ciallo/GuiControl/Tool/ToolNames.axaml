@@ -1,0 +1,11 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:t="using:Ciallo.Tool" xmlns:local="using:Ciallo.GuiControl">
+  <x:String x:Key="{x:Static t:ToolId.Select}">Selection</x:String>
+  <x:String x:Key="{x:Static t:ToolId.PaintStroke}">Paint brush</x:String>
+  <x:String x:Key="{x:Static t:ToolId.PaintFill}">Paint fill</x:String>
+  <x:String x:Key="{x:Static t:ToolId.BucketFill}">Bucket fill</x:String>
+  <x:String x:Key="{x:Static t:ToolId.Liquify}">Liquify</x:String>
+  <x:String x:Key="{x:Static t:ToolId.TopologyRepair}">TopologyRepair</x:String>
+  <x:String x:Key="{x:Static local:TemporaryTools.ResizeDocument}">Resize document</x:String>
+</ResourceDictionary>

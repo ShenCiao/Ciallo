@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Ciallo.Localization;
 using Ciallo.Tool;
 using R3;
 
@@ -6,39 +7,53 @@ namespace Ciallo.GuiControl;
 
 public partial class ToolPanel : UserControl, IDisposable
 {
-    private readonly ToolSelection _selection = ToolRouting.Selection;
+    private readonly Dictionary<ToolId, Button> _buttons = [];
     private readonly IDisposable _selectionBinding;
-    private ToolButton? _shownTemporary;
-    private bool _refreshing;
+
     public ToolPanel()
     {
         InitializeComponent();
-        DataContext = _selection;
         if (Design.IsDesignMode)
         {
-            Buttons.SelectedItem = ToolButton.All.Single(b => b.Id == ToolButtonId.PaintStroke);
+            PaintStrokeButton.Classes.Add("selected");
             _selectionBinding = Disposable.Empty;
             return;
         }
-        Buttons.SelectionChanged += (_, _) =>
+        Connect(SelectButton, ToolId.Select);
+        Connect(PaintStrokeButton, ToolId.PaintStroke);
+        Connect(PaintFillButton, ToolId.PaintFill);
+        Connect(BucketFillButton, ToolId.BucketFill);
+        Connect(LiquifyButton, ToolId.Liquify);
+        Connect(TopologyRepairButton, ToolId.TopologyRepair);
+        _selectionBinding = ToolRouter.ActiveTool.Subscribe(active =>
         {
-            if (_refreshing || Buttons.SelectedItem is not ToolButton button) return;
-            _selection.Select(button);
-            if (!ReferenceEquals(Buttons.SelectedItem, _selection.ActiveButton)) Refresh();
-        };
-        _selectionBinding = _selection.ButtonChanged.Subscribe(_ => Refresh());
-        Refresh();
+            foreach (var (id, button) in _buttons) button.Classes.Set("selected", active.Id == id);
+            TemporaryButton.IsVisible = active.Temporary != null;
+            if (active.Temporary != null) ToolTip.SetTip(TemporaryButton, ToolNames.Get(active.Temporary));
+        });
+        AppPreference.InputMap.Changed += RefreshTips;
+        Localizer.Current.PropertyChanged += OnLanguageChanged;
+        RefreshTips();
     }
-    private void Refresh()
+
+    private void Connect(Button button, ToolId id)
     {
-        _refreshing = true;
-        if (_shownTemporary != _selection.Temporary.Value)
-        {
-            _shownTemporary = _selection.Temporary.Value;
-            Buttons.ItemsSource = _shownTemporary == null ? ToolButton.All : [.. ToolButton.All, _shownTemporary];
-        }
-        Buttons.SelectedItem = _selection.ActiveButton;
-        _refreshing = false;
+        _buttons.Add(id, button);
+        button.Click += (_, _) => ToolRouter.Select(id);
     }
-    public void Dispose() => _selectionBinding.Dispose();
+
+    private void RefreshTips()
+    {
+        foreach (var (id, button) in _buttons) ToolTip.SetTip(button, ToolShortcuts.Tip(id));
+        if (ToolRouter.ActiveTool.CurrentValue.Temporary is { } temp) ToolTip.SetTip(TemporaryButton, ToolNames.Get(temp));
+    }
+
+    private void OnLanguageChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e) => RefreshTips();
+
+    public void Dispose()
+    {
+        _selectionBinding.Dispose();
+        AppPreference.InputMap.Changed -= RefreshTips;
+        Localizer.Current.PropertyChanged -= OnLanguageChanged;
+    }
 }

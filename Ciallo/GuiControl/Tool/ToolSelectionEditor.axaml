@@ -1,26 +1,24 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:loc="using:Ciallo.Localization"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:t="using:Ciallo.Tool" xmlns:local="using:Ciallo.GuiControl" xmlns:w="using:Ciallo.Widget"
-             x:Class="Ciallo.GuiControl.ToolSelectionEditor" x:DataType="local:ToolSelection">
-  <Design.DataContext><x:Static Member="local:PreviewSamples.RepairTool"/></Design.DataContext>
+             xmlns:t="using:Ciallo.Tool" xmlns:w="using:Ciallo.Widget"
+             x:Class="Ciallo.GuiControl.ToolSelectionEditor" x:Name="Editor" x:DataType="t:ToolId">
+  <Design.DataContext><x:Static Member="t:ToolId.TopologyRepair"/></Design.DataContext>
   <UserControl.IsVisible>
-    <MultiBinding Converter="{x:Static BoolConverters.And}">
-      <Binding Path="Temporary.Value" Converter="{x:Static ObjectConverters.IsNull}"/>
-      <MultiBinding Converter="{x:Static BoolConverters.Or}">
-        <Binding Path="IsVisible" ElementName="RepairRow"/><Binding Path="IsVisible" ElementName="BucketRow"/>
-      </MultiBinding>
+    <MultiBinding Converter="{x:Static BoolConverters.Or}">
+      <Binding Path="IsVisible" ElementName="RepairRow"/>
+      <Binding Path="IsVisible" ElementName="BucketRow"/>
     </MultiBinding>
   </UserControl.IsVisible>
   <StackPanel>
-    <w:PropertyRow x:Name="RepairRow" IsVisible="{Binding Settings.Selected.Value, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static t:ToolButtonId.TopologyRepair}}" Header="{loc:Tr RepairMethod}">
-      <ComboBox SelectedValue="{Binding Settings.Repair.Value, Mode=TwoWay}"
+    <w:PropertyRow x:Name="RepairRow" IsVisible="{Binding ., Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static t:ToolId.TopologyRepair}}" Header="{loc:Tr RepairMethod}">
+      <ComboBox SelectedValue="{Binding #Editor.Preferences.RepairMethod.Value, Mode=TwoWay}"
                 SelectedValueBinding="{Binding Tag, DataType={x:Type ComboBoxItem}}">
         <ComboBoxItem Tag="{x:Static t:RepairChoice.GapRepair}" Content="{loc:Tr GapRepair}"/>
         <ComboBoxItem Tag="{x:Static t:RepairChoice.Trim}" Content="{loc:Tr Trim}"/>
       </ComboBox>
     </w:PropertyRow>
-    <w:PropertyRow x:Name="BucketRow" IsVisible="{Binding Settings.Selected.Value, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static t:ToolButtonId.BucketFill}}" Header="{loc:Tr Output}">
-      <ComboBox SelectedValue="{Binding Settings.Bucket.Value, Mode=TwoWay}"
+    <w:PropertyRow x:Name="BucketRow" IsVisible="{Binding ., Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static t:ToolId.BucketFill}}" Header="{loc:Tr Output}">
+      <ComboBox SelectedValue="{Binding #Editor.Preferences.BucketOutput.Value, Mode=TwoWay}"
                 SelectedValueBinding="{Binding Tag, DataType={x:Type ComboBoxItem}}">
         <ComboBoxItem Tag="{x:Static t:BucketOutput.Polygon}" Content="{loc:Tr Polygon}"/>
         <ComboBoxItem Tag="{x:Static t:BucketOutput.Marker}" Content="{loc:Tr Marker}"/>

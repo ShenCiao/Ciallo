@@ -26,7 +26,7 @@
           </DataTemplate></ItemsControl.ItemTemplate>
         </ItemsControl>
       </StackPanel>
-      <local:ToolSelectionEditor/>
+      <local:ToolSelectionEditor x:Name="Selector"/>
       <local:ToolPropertyPages x:Name="Options"/>
     </StackPanel>
   </ScrollViewer>

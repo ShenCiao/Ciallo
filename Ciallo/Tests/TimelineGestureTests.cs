@@ -261,7 +261,7 @@ public sealed class TimelineGestureTests
                 .Set(local.Get<CommonLayerSetting>().Name, "First cel only").Commit();
             a.Select(local, true);
             a.Begin("Stroke").AddStroke(out var line, ink).SetSamples(line, [new(10, 10)], [5]).Commit();
-            using var input = new TestToolViewport(doc, ToolButtonId.Select);
+            using var input = new TestToolViewport(doc, ToolId.Select);
             var tool = Assert.IsType<PolylineSelectTool>(InteractionManager.CurrentTool);
             tool.Shapes = [line];
             using var panel = new ToolPropertyPanel(doc);

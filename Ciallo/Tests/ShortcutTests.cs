@@ -59,8 +59,8 @@ public sealed class ShortcutTests
     public void FloatingPanelRoutesToActiveToolBeforeDocumentButDoesNotStealFromText()
     {
         var prefs = Global.AppPreference; var map = prefs.InputMap; var saved = map.Snapshot();
-        var previousTool = prefs.ToolSelection.Selected.Value;
-        prefs.ToolSelection.Selected.Value = ToolButtonId.PaintStroke;
+        var previousTool = prefs.Tools.SelectedTool.Value;
+        prefs.Tools.SelectedTool.Value = ToolId.PaintStroke;
         var doc = AppDocumentManager.Create("Shortcuts");
         var history = doc.Get<CommandManager>();
         var frame = doc.Get<SelectionManager>().CurrentFrame;
@@ -102,7 +102,7 @@ public sealed class ShortcutTests
         finally
         {
             floating?.Close(); AppDocumentManager.Close(); main.Close(); map.Restore(saved);
-            prefs.ToolSelection.Selected.Value = previousTool; brush.SnapEnabled.Value = snap;
+            prefs.Tools.SelectedTool.Value = previousTool; brush.SnapEnabled.Value = snap;
         }
     }
 

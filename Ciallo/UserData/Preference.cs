@@ -24,7 +24,6 @@ public sealed partial class Preference : IDisposable
 
     internal InputMap InputMap { get; } = new();
     [DataMember] internal ShortcutSettingsData Shortcuts { get => InputMap.Snapshot(); set => InputMap.Restore(value); }
-    [DataMember] public ToolSelectionSettings ToolSelection { get; } = new();
     [DataMember] internal ToolPreferences Tools { get; } = new();
     [DataMember] internal ColorPickerPreferences ColorPicker { get; } = new();
     [DataMember] internal MainWindowSettings MainWindow { get; } = new();
@@ -86,7 +85,7 @@ public sealed partial class Preference : IDisposable
 
     private void Validate()
     {
-        if (!ToolSelection.IsValid || !Tools.IsValid || !SupportedLanguages.Contains(Language.Value) ||
+        if (!Tools.IsValid || !SupportedLanguages.Contains(Language.Value) ||
             !double.IsFinite(UIScale.Value) || UIScale.Value is < MinimumUIScale or > 2 ||
             !MainWindow.IsValid || !ColorPicker.IsValid || TimelineTrackHeaderFraction is not (> 0 and < 1) ||
             RecentFiles.Any(string.IsNullOrWhiteSpace) || CommandHistoryLimit.Value < 0 ||
@@ -111,7 +110,7 @@ public sealed partial class Preference : IDisposable
         return "en";
     }
 
-    public void Dispose() => Disposable.Dispose(ToolSelection, Tools, ColorPicker, MouseWheelZoomFactor, MouseWheelRotateFactor, Language,
+    public void Dispose() => Disposable.Dispose(Tools, ColorPicker, MouseWheelZoomFactor, MouseWheelRotateFactor, Language,
         UIScale, CommandHistoryLimit, RecoverySnapshotInterval, RecoverySnapshotLimitPerDocument,
         RecoverySnapshotAccountFileLimit, RecoverySnapshotAccountByteLimit, PenPressureRemapCurve);
 }

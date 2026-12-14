@@ -613,7 +613,7 @@ public sealed class ColorPickerTests : IDisposable
             fill.FillColor.Value = new(.41f, .2f, .17f, .731234f);
             var history = doc.Get<CommandManager>();
             var translucent = new Vector4(.12345678f, .654321f, .311567f, .04f);
-            using var input = new TestToolViewport(doc, ToolButtonId.PaintFill);
+            using var input = new TestToolViewport(doc, ToolId.PaintFill);
             using var panel = new ToolPropertyPanel(doc);
             var window = new Window { Content = panel };
             try
@@ -635,7 +635,7 @@ public sealed class ColorPickerTests : IDisposable
                 history.Undo();
                 Assert.Equal(new Vector4(.41f, .2f, .17f, .731234f), fill.FillColor.Value);
 
-                Global.AppPreference.ToolSelection.Selected.Value = ToolButtonId.PaintStroke;
+                Global.AppPreference.Tools.SelectedTool.Value = ToolId.PaintStroke;
                 stroke.ActiveBrushFlags.Value = BrushFlags.UseShapeRgb;
                 ColorPickerButton StrokePicker()
                 {

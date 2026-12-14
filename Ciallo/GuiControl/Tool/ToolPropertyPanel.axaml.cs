@@ -7,21 +7,20 @@ namespace Ciallo.GuiControl;
 
 public partial class ToolPropertyPanel : UserControl, IDisposable
 {
-    private readonly ToolSelection _selection = ToolRouting.Selection;
     private readonly Entity _document;
     private readonly Dictionary<bool, DocumentBrushOptions> _brushes = [];
 
-    public ToolPropertyPanel() : this(ToolRouting.CurrentCanvas?.Document ?? Entity.Null) { }
+    public ToolPropertyPanel() : this(ToolRouter.CurrentCanvas?.Document ?? Entity.Null) { }
 
     internal ToolPropertyPanel(Entity document)
     {
         _document = document;
         InitializeComponent();
         ToolPropertyTemplates.Register(Options.DataTemplates);
-        DataContext = _selection;
         if (Design.IsDesignMode)
         {
-            ToolTitle.Text = ToolButton.All.Single(b => b.Id == ToolButtonId.PaintStroke).Title;
+            ToolTitle.Text = ToolNames.Get(ToolId.PaintStroke);
+            Selector.IsVisible = false;
             Status.IsVisible = HintSection.IsVisible = false;
             Options.Show(new PaintStrokeTool());
             return;
@@ -33,15 +32,16 @@ public partial class ToolPropertyPanel : UserControl, IDisposable
     }
     private void Refresh()
     {
-        bool hasInput = ToolRouting.CurrentCanvas?.Document == _document;
-        IsEnabled = hasInput && !ToolRouting.IsPlayingOrScrubbing;
+        bool hasInput = ToolRouter.CurrentCanvas?.Document == _document;
+        IsEnabled = hasInput && !ToolRouter.IsPlayingOrScrubbing;
         if (!hasInput) Options.Show(null);
         else if (IsEnabled) ShowProperties();
     }
     private void ShowProperties()
     {
-        var button = _selection.ActiveButton;
-        ToolTitle.Text = button.Title;
+        var active = ToolRouter.ActiveTool.CurrentValue;
+        ToolTitle.Text = ToolNames.Get(active.Temporary is { } temp ? temp : active.Id!.Value);
+        Selector.DataContext = active.Id;
         var current = InteractionManager.CurrentTool;
         Options.Show(current);
         Status.Text = current == null ? Localizer.Current["Not available on the selected layers."] : null;

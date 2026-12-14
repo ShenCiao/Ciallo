@@ -20,11 +20,9 @@ public sealed class ResizeDocumentTests
         using var history = new CommandManager(doc); doc.Add(history);
         var saved = doc.Get<DocumentSetting>().ArtboardBounds;
         var initial = saved.Value = new(new(20, 40), new(420, 240));
-        using var input = new TestToolViewport(doc, ToolButtonId.PaintStroke);
+        using var input = new TestToolViewport(doc, ToolId.PaintStroke);
         using var other = new DocumentCanvas(doc);
-        var selected = ToolRouting.Selection;
-        var stroke = selected.ActiveButton;
-        selected.Select(ToolButton.ResizeDocument);
+        ToolRouter.Select(TemporaryTools.ResizeDocument);
         var tool = Assert.IsType<ResizeDocumentTool>(InteractionManager.CurrentTool);
         tool.LockRatio.Value = false;
         var commands = doc.Get<DocumentView>().Version;
@@ -40,7 +38,7 @@ public sealed class ResizeDocumentTests
         Assert.Equal(initial, saved.Value);
         Assert.Equal(resized.Size, tool.Size);
         Assert.Same(commands, input.Canvas.Scene.Read().Content);
-        selected.Select(stroke);
+        ToolRouter.Select(ToolId.PaintStroke);
         Assert.True(InteractionManager.IsCapturing);
         InteractionManager.DispatchMouseButton(MouseButton.Left, false, At(next));
         Assert.Equal(resized, saved.Value);
@@ -62,8 +60,8 @@ public sealed class ResizeDocumentTests
         tool.Size = new(resized.Size.X * 2, resized.Size.Y);
         Assert.Equal(resized.Max, saved.Value.Max);
         Assert.Equal(2 * resized.Size, saved.Value.Size);
-        selected.Select(stroke);
-        Assert.Null(selected.Temporary.Value); // Even with no layer to accept the ordinary tool.
+        ToolRouter.Select(ToolId.PaintStroke);
+        Assert.Equal(ToolId.PaintStroke, ToolRouter.ActiveTool.CurrentValue.Id); // Even with no layer to accept the ordinary tool.
         Assert.Null(InteractionManager.CurrentTool);
     }
 }

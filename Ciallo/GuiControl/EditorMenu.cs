@@ -86,7 +86,7 @@ public partial class MainWindow
     }
 
     private void ActivateTool(object? sender, EventArgs e) =>
-        ToolRouting.Selection.Select((ToolButton)((NativeMenuItem)sender!).CommandParameter!);
+        ToolRouter.Select((TemporaryTool)((NativeMenuItem)sender!).CommandParameter!);
     private async void CloseDocument(object? sender, EventArgs e)
     {
         if (await EditorShortcuts.CanReplace(this, Document)) AppDocumentManager.Close();
@@ -112,10 +112,10 @@ public partial class MainWindow
     private async void CopyBugReport(object? sender, EventArgs e) => await MenuHelp.CopyReport(this);
     private async void OpenLogFolder(object? sender, EventArgs e) => await Launcher.LaunchDirectoryInfoAsync(new(Diagnostics.AppLog.DirectoryPath));
     private void ToggleFigureEight(object? sender, Avalonia.Interactivity.RoutedEventArgs e) =>
-        ToolRouting.CurrentCanvas!.SetFigureEight(FigureEight.IsChecked == true);
+        ToolRouter.CurrentCanvas!.SetFigureEight(FigureEight.IsChecked == true);
     private void TraceRendering(object? sender, EventArgs e)
     {
-        var viewport = ToolRouting.CurrentCanvas?.Viewport;
+        var viewport = ToolRouter.CurrentCanvas?.Viewport;
         Diagnostics.AppLog.TraceForOneMinute(viewport?.Origin.ViewportId ?? 0);
         viewport?.TraceCurrentPublication();
     }

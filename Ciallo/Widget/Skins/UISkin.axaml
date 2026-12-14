@@ -278,7 +278,7 @@
     <Setter Property="Background" Value="Transparent"/>
     <Setter Property="BorderThickness" Value="0"/>
   </Style>
-  <Style Selector=":is(Button).iconOnly, Button.colorChip, ListBox.toolPalette ListBoxItem">
+  <Style Selector=":is(Button).iconOnly, Button.colorChip">
     <Setter Property="HorizontalContentAlignment" Value="Center"/>
     <Setter Property="VerticalContentAlignment" Value="Center"/>
     <Setter Property="Padding" Value="0"/>

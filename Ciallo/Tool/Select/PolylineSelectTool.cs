@@ -94,7 +94,7 @@ internal sealed partial class PolylineSelectTool(Func<SelectionManager> getSelec
 
     private static async void WithClipboard(Func<IClipboard, Task> operation)
     {
-        var owner = (Window)TopLevel.GetTopLevel(ToolRouting.CurrentCanvas!)!;
+        var owner = (Window)TopLevel.GetTopLevel(ToolRouter.CurrentCanvas!)!;
         try { await operation(owner.Clipboard!); }
         catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or TimeoutException or IOException)
         {

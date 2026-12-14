@@ -27,26 +27,26 @@ internal sealed partial class DocumentCanvas
         StopCameraTransition();
         _panPointer?.Capture(null);
         UpdateCursor();
-        if (ToolRouting.CurrentCanvas == this) InteractionManager.Cancel();
+        if (ToolRouter.CurrentCanvas == this) InteractionManager.Cancel();
     }
 
     protected override void OnPointerExited(PointerEventArgs e)
     {
         using var batch = CanvasUpdates.DeferScenePublication();
         base.OnPointerExited(e);
-        if (ToolRouting.CurrentCanvas == this) InteractionManager.PointerLeft();
+        if (ToolRouter.CurrentCanvas == this) InteractionManager.PointerLeft();
     }
     private static readonly Dictionary<StandardCursorType, Cursor> Cursors = new() { [StandardCursorType.Arrow] = Cursor.Default };
     private void ToolChanged()
     {
         UpdateCursor();
-        if ((!InteractionManager.IsCapturing || ToolRouting.CurrentCanvas != this) && _toolPointer != null) ReleaseToolCapture();
+        if ((!InteractionManager.IsCapturing || ToolRouter.CurrentCanvas != this) && _toolPointer != null) ReleaseToolCapture();
     }
     internal void UpdateCursor()
     {
         var shape = _panPointer != null || (_toolPointer == null && AppHotkeys.Interaction.PanCanvas.IsPressed)
             ? StandardCursorType.Hand
-            : (ToolRouting.CurrentCanvas == this ? InteractionManager.CurrentTool?.PointerShape : null) ?? StandardCursorType.Arrow;
+            : (ToolRouter.CurrentCanvas == this ? InteractionManager.CurrentTool?.PointerShape : null) ?? StandardCursorType.Arrow;
         if (!Cursors.TryGetValue(shape, out var cursor)) Cursors.Add(shape, cursor = new(shape));
         Cursor = cursor;
     }
@@ -188,7 +188,7 @@ internal sealed partial class DocumentCanvas
     // events also prevents a window shortcut from handling a passive canvas's key.
     private bool AcceptInput(Avalonia.Interactivity.RoutedEventArgs e)
     {
-        if (_inputBinding != null && ToolRouting.AcceptInput(this)) return true;
+        if (_inputBinding != null && ToolRouter.AcceptInput(this)) return true;
         e.Handled = true;
         return false;
     }

@@ -12,7 +12,6 @@ internal static class PreviewSamples
     {
         get { var selection = new SelectionManager(); return new(() => selection); }
     }
-    public static ToolSelection RepairTool => new(new() { Selected = { Value = Tool.ToolButtonId.TopologyRepair } });
 
     internal static BrushChoice[] SampleBrushes => [SampleBrush, new(default, default, new("Soft pencil")), new(default, default, new("Ink wash"))];
     public static BrushChoice SampleBrush => new(default, default, new("Graphite round"));

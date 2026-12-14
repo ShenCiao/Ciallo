@@ -18,8 +18,8 @@ internal sealed partial class ResizeDocumentTool : InteractionScope, INotifyProp
     internal static BindableReactiveProperty<Bounds2D> Saved => Document.Get<DocumentSetting>().ArtboardBounds;
     internal static Bounds2D Paper
     {
-        get => ToolRouting.CurrentCanvas!.BackgroundView.Bounds;
-        set => ToolRouting.CurrentCanvas!.BackgroundView.Bounds = value;
+        get => ToolRouter.CurrentCanvas!.BackgroundView.Bounds;
+        set => ToolRouter.CurrentCanvas!.BackgroundView.Bounds = value;
     }
     [DataMember] public BindableReactiveProperty<bool> LockRatio { get; } = new(false);
     [DataMember] public BindableReactiveProperty<int> Anchor { get; } = new(4);

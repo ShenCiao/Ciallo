@@ -34,7 +34,7 @@ namespace Ciallo.UserData;
 [JsonSerializable(typeof(ShortcutSettingsData))]
 [JsonSerializable(typeof(SavedWindowBounds))]
 [JsonSerializable(typeof(WindowState))]
-[JsonSerializable(typeof(ToolButtonId))]
+[JsonSerializable(typeof(ToolId))]
 [JsonSerializable(typeof(RepairChoice))]
 [JsonSerializable(typeof(BucketOutput))]
 [JsonSerializable(typeof(PickerShape))]

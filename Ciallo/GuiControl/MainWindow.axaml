@@ -41,7 +41,7 @@
           <StaticResource ResourceKey="Global.Edit.Redo"/>
           <NativeMenuItemSeparator/>
           <NativeMenuItem Header="{loc:Tr Resize document}" IsEnabled="{Binding #CialloWindow.CanEditDocument.Value}"
-                          CommandParameter="{x:Static local:ToolButton.ResizeDocument}" Click="ActivateTool"/>
+                          CommandParameter="{x:Static local:TemporaryTools.ResizeDocument}" Click="ActivateTool"/>
         </NativeMenu>
       </NativeMenuItem>
       <NativeMenuItem Header="{loc:Tr Window}" Menu="{StaticResource PanelsMenu}"/>

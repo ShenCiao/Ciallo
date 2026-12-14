@@ -56,7 +56,7 @@ internal sealed class ActiveSubstatePresenter : ToolPropertyPages
     private void ContextChanged(object? sender, EventArgs e) => Refresh();
     private void Refresh()
     {
-        if (ToolRouting.IsPlayingOrScrubbing) return;
+        if (ToolRouter.IsPlayingOrScrubbing) return;
         var child = DataContext is InteractionState parent ? InteractionManager.ActiveChildOf(parent) : null;
         Show(child);
     }

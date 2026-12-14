@@ -10,17 +10,15 @@ internal sealed class TestToolViewport : IDisposable
 {
     private readonly IDisposable _binding;
     private readonly ToolPreferences _savedTools = Global.AppPreference.Tools.CopySettingsTo(new());
-    private readonly ToolButtonId _button = Global.AppPreference.ToolSelection.Selected.Value;
-    private readonly RepairChoice _repair = Global.AppPreference.ToolSelection.Repair.Value;
     internal DocumentCanvas Canvas { get; }
 
-    internal TestToolViewport(Entity document, ToolButtonId button, RepairChoice repair = RepairChoice.GapRepair)
+    internal TestToolViewport(Entity document, ToolId toolId, RepairChoice repair = RepairChoice.GapRepair)
     {
-        Global.AppPreference.ToolSelection.Selected.Value = button;
-        Global.AppPreference.ToolSelection.Repair.Value = repair;
+        Global.AppPreference.Tools.SelectedTool.Value = toolId;
+        Global.AppPreference.Tools.RepairMethod.Value = repair;
         if (!document.Has<DocumentView>()) document.Add(new DocumentView(document));
         Canvas = new(document);
-        _binding = ToolRouting.Attach(Canvas);
+        _binding = ToolRouter.Attach(Canvas);
     }
 
     public void Dispose()
@@ -29,7 +27,5 @@ internal sealed class TestToolViewport : IDisposable
         Canvas.Dispose();
         _savedTools.CopySettingsTo(Global.AppPreference.Tools);
         _savedTools.Dispose();
-        Global.AppPreference.ToolSelection.Repair.Value = _repair;
-        Global.AppPreference.ToolSelection.Selected.Value = _button;
     }
 }

@@ -18,13 +18,13 @@ namespace Ciallo.Tool;
 internal abstract class InteractionState
 {
     internal InteractionState? Parent { get; set; }
-    protected static Entity Document => ToolRouting.CurrentCanvas!.Document;
-    protected static ViewportPicking Picking => ToolRouting.CurrentCanvas!.Picking;
+    protected static Entity Document => ToolRouter.CurrentCanvas!.Document;
+    protected static ViewportPicking Picking => ToolRouter.CurrentCanvas!.Picking;
     protected static IDisposable RegisterHitSource(HitSource source, HitChannel channels, Action<HitTest> submit) =>
-        ToolRouting.OnInputCanvas(canvas => canvas.Picking.Register(source, channels, submit));
-    protected static CanvasScene Scene => ToolRouting.CurrentCanvas!.Scene;
-    protected static float DistanceInPixels(Vector2 a, Vector2 b) => Vector2.Distance(a, b) * ToolRouting.CurrentCanvas!.Camera.Zoom;
-    protected static void RefreshPointerShape() => ToolRouting.CurrentCanvas!.UpdateCursor();
+        ToolRouter.OnInputCanvas(canvas => canvas.Picking.Register(source, channels, submit));
+    protected static CanvasScene Scene => ToolRouter.CurrentCanvas!.Scene;
+    protected static float DistanceInPixels(Vector2 a, Vector2 b) => Vector2.Distance(a, b) * ToolRouter.CurrentCanvas!.Camera.Zoom;
+    protected static void RefreshPointerShape() => ToolRouter.CurrentCanvas!.UpdateCursor();
     protected ImmutableArray<Entity> SelectedLayers => InteractionManager.SelectedLayers;
     protected Entity PrimaryLayer => SelectedLayers[0];
     protected void Fire(Trigger trigger) => InteractionManager.Fire(trigger);

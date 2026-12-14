@@ -16,7 +16,7 @@
     <ProportionalDock x:Name="MainLayout" Id="MainLayout" Orientation="Horizontal">
       <ProportionalDock Id="Sidebar" Orientation="Vertical" Proportion="0.211">
         <ProportionalDock Orientation="Horizontal" Proportion="0.5">
-          <ToolDock Id="ToolStrip" Alignment="Left" Proportion="0.127" ActiveDockable="{Binding #ToolsDock}">
+          <ToolDock Id="ToolStrip" Alignment="Left" MinWidth="{StaticResource IconOnlyButtonMinSize}" Proportion="0.127" ActiveDockable="{Binding #ToolsDock}">
             <Tool x:Name="ToolsDock" Id="Tools" />
           </ToolDock>
           <ProportionalDockSplitter />

@@ -37,7 +37,7 @@ public class NavigatorTests
             window.Show(); Dispatcher.UIThread.RunJobs();
             NavigatorPanel MountedNavigator() => Assert.Single(window.GetVisualDescendants().OfType<NavigatorPanel>());
             var nav = MountedNavigator();
-            var canvas = ToolRouting.CurrentCanvas!; var history = doc.Get<CommandManager>();
+            var canvas = ToolRouter.CurrentCanvas!; var history = doc.Get<CommandManager>();
             void PaintPanel() { AvaloniaHeadlessPlatform.ForceRenderTimerTick(); Dispatcher.UIThread.RunJobs(); }
             PaintPanel(); var first = nav.Preview.Image; Assert.NotNull(first);
             nav.Zoom.Value = 204_800; nav.Rotation.Value = 35; nav.FlipX.IsChecked = true; nav.FlipY.IsChecked = true;
@@ -88,7 +88,7 @@ public class NavigatorTests
         {
             window.Show(); Layout();
             var nav = Assert.Single(window.GetVisualDescendants().OfType<NavigatorPanel>());
-            var canvas = ToolRouting.CurrentCanvas!;
+            var canvas = ToolRouter.CurrentCanvas!;
             var settings = doc.Get<DocumentSetting>();
             var first = nav.Preview.Image; Assert.NotNull(first);
             nav.IsVisible = false; Layout();

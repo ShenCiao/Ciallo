@@ -1,4 +1,4 @@
-namespace Ciallo.Data;
+namespace Ciallo.UserData;
 
 internal static class UserDataFiles
 {

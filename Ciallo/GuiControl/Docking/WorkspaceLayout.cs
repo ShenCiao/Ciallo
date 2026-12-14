@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 using Avalonia.Collections;
+using Ciallo.UserData;
 using Dock.Model.Avalonia.Controls;
 using Dock.Model.Controls;
 using Dock.Model.Core;
@@ -11,9 +12,7 @@ using DockTool = Dock.Model.Avalonia.Controls.Tool;
 
 namespace Ciallo.GuiControl;
 
-// Node numbers refer to this snapshot's containment order, not Dock.Id: floating a pane can copy its Id.
-internal sealed record WorkspaceLayout(JsonElement Dock, Dictionary<int, double> Collapsed,
-    Dictionary<string, int> ReturnTo, bool[] OpenWindows)
+internal static class WorkspaceLayout
 {
     // Dock nodes also inherit StyledElement. The live controls and binding contexts belong to
     // WorkspacePanels, not to the persisted layout. Mount reconnects them after deserialization.
@@ -46,7 +45,7 @@ internal sealed record WorkspaceLayout(JsonElement Dock, Dictionary<int, double>
         return nodes;
     }
 
-    internal static WorkspaceLayout Capture(IRootDock root)
+    internal static WorkspaceLayoutSnapshot Capture(IRootDock root)
     {
         var windows = root.Windows!;
         foreach (var window in windows) window.Save();
@@ -65,23 +64,24 @@ internal sealed record WorkspaceLayout(JsonElement Dock, Dictionary<int, double>
         return new(json.RootElement.Clone(), collapsed, returnTo, windows.Select(w => w.Host != null).ToArray());
     }
 
-    internal IRootDock Read(WorkspacePanels panels)
+    internal static IRootDock Read(this WorkspaceLayoutSnapshot snapshot, WorkspacePanels panels)
     {
-        if (Dock.ValueKind != JsonValueKind.Object || Serializer.Deserialize<IDock>(Dock.GetRawText()) is not IRootDock root ||
-            Collapsed == null || ReturnTo == null || OpenWindows == null || root.Windows?.Count != OpenWindows.Length)
+        if (snapshot.Dock.ValueKind != JsonValueKind.Object || Serializer.Deserialize<IDock>(snapshot.Dock.GetRawText()) is not IRootDock root ||
+            snapshot.Collapsed == null || snapshot.ReturnTo == null || snapshot.OpenWindows == null ||
+            root.Windows?.Count != snapshot.OpenWindows.Length)
             throw new InvalidDataException("Invalid workspace layout.");
         var nodes = Nodes(root);
         var tools = nodes.OfType<DockTool>().ToDictionary(t => t.Id);
         if (!tools.Keys.ToHashSet().SetEquals(panels.Slots.Select(s => s.Id)) ||
             nodes.OfType<DocumentDock>().Count(d => d.Id == "Workspace") != 1)
             throw new InvalidDataException("Layout does not match the editor panels.");
-        foreach (var (index, value) in Collapsed)
+        foreach (var (index, value) in snapshot.Collapsed)
         {
             if ((uint)index >= nodes.Count || !double.IsFinite(value) || value < 0)
                 throw new InvalidDataException("Invalid collapsed proportion.");
             nodes[index].CollapsedProportion = value;
         }
-        foreach (var (id, index) in ReturnTo)
+        foreach (var (id, index) in snapshot.ReturnTo)
         {
             if ((uint)index >= nodes.Count || nodes[index] is not (IToolDock or IDocumentDock) || !tools.TryGetValue(id, out var tool))
                 throw new InvalidDataException("Invalid panel return location.");

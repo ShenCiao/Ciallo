@@ -1,4 +1,3 @@
-using System.Text.Json.Serialization;
 using Avalonia;
 using Avalonia.Media;
 using Ciallo.Rendering;
@@ -7,7 +6,6 @@ using SkiaSharp;
 namespace Ciallo.Data;
 
 /// <summary>An immutable image shared by the paint renderer, Avalonia and the document model.</summary>
-[JsonConverter(typeof(ImageTextureJsonConverter))]
 public sealed class ImageTexture : IImage
 {
     internal static Action<ImageTexture>? QueueUpload { private get; set; }

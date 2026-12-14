@@ -3,6 +3,7 @@ using System.Globalization;
 using Avalonia;
 using Ciallo.Data;
 using Ciallo.Imaging;
+using Ciallo.UserData;
 
 namespace Ciallo.CommandLine;
 

@@ -1,7 +1,7 @@
 using System.Runtime.Serialization;
 using R3;
 
-namespace Ciallo.Data;
+namespace Ciallo.UserData;
 
 internal enum ChannelMode { RGB, HSV, Linear, OKHSL }
 

@@ -1,6 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:loc="using:Ciallo.Localization" xmlns:data="using:Ciallo.Data" xmlns:widget="using:Ciallo.Widget"
-             x:Class="Ciallo.GuiControl.WelcomePanel" x:DataType="data:Preference">
+             xmlns:loc="using:Ciallo.Localization" xmlns:prefs="using:Ciallo.UserData" xmlns:widget="using:Ciallo.Widget"
+             x:Class="Ciallo.GuiControl.WelcomePanel" x:DataType="prefs:Preference">
   <Design.Width>860</Design.Width><Design.Height>560</Design.Height>
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
     <StackPanel Margin="{DynamicResource WelcomePanelPadding}" Spacing="{DynamicResource PropertyGroupSpacing}">
@@ -11,7 +11,7 @@
       <widget:AdaptivePair ColumnSpacing="{DynamicResource PropertyGroupSpacing}" RowSpacing="{DynamicResource PropertyGroupSpacing}">
         <StackPanel Classes="properties">
           <TextBlock Text="{loc:Tr UIScale}" Classes="sectionTitle" />
-          <widget:NumberSlider x:Name="UIScaleSlider" Unit="×" Minimum="0.5" Maximum="1.5" InputMinimum="{x:Static data:Preference.MinimumUIScale}"
+          <widget:NumberSlider x:Name="UIScaleSlider" Unit="×" Minimum="0.5" Maximum="1.5" InputMinimum="{x:Static prefs:Preference.MinimumUIScale}"
                                Increment="0.05" Value="{Binding UIScale.Value, Mode=TwoWay}" />
           <Button Content="{loc:Tr ResetScale}" Click="ResetScale" />
           <TextBlock Text="{loc:Tr Language}" Classes="sectionTitle" />

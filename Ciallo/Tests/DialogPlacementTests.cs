@@ -2,9 +2,9 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
-using Ciallo.Data;
 using Ciallo.Editor;
 using Ciallo.GuiControl;
+using Ciallo.UserData;
 
 namespace Ciallo.Tests;
 

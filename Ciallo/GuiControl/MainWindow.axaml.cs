@@ -16,7 +16,7 @@ public partial class MainWindow : Window
     internal Rendering.Dx11Editor? Dx11Presenter { get; }
     private enum CloseState { Idle, Pending, Approved }
     private CloseState _closeState;
-    private readonly WorkspaceLayoutFile? _workspace;
+    private readonly WorkspaceLayoutSession? _workspace;
     private readonly IDisposable _windowTitle;
     private readonly IDisposable _documentBinding;
     internal DefaultDockLayout DockHost => (DefaultDockLayout)DockSlot.Child!;
@@ -84,7 +84,7 @@ public partial class MainWindow : Window
         if (noActivate) DoNotActivate(this);
         if (layoutPath != null)
         {
-            _workspace = new WorkspaceLayoutFile(layoutPath);
+            _workspace = new WorkspaceLayoutSession(layoutPath);
             Opened += (_, _) => { _workspace.Open(this); BuildPanelMenu(); };
         }
         MainWindowPlacement.Apply(this, AppPreference.MainWindow, windowSize);

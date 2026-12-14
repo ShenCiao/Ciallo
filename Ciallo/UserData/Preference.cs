@@ -10,7 +10,7 @@ using Ciallo.Tool;
 using ObservableCollections;
 using R3;
 
-namespace Ciallo.Data;
+namespace Ciallo.UserData;
 
 [GenerateSettings]
 public sealed partial class Preference : IDisposable
@@ -23,7 +23,7 @@ public sealed partial class Preference : IDisposable
     public BindableReactiveProperty<float> MouseWheelRotateFactor { get; } = new(MathF.PI / 36);
 
     internal InputMap InputMap { get; } = new();
-    [DataMember] private ShortcutSettingsData Shortcuts { get => InputMap.Snapshot(); set => InputMap.Restore(value); }
+    [DataMember] internal ShortcutSettingsData Shortcuts { get => InputMap.Snapshot(); set => InputMap.Restore(value); }
     [DataMember] public ToolSelectionSettings ToolSelection { get; } = new();
     [DataMember] internal ToolPreferences Tools { get; } = new();
     [DataMember] internal ColorPickerPreferences ColorPicker { get; } = new();
@@ -73,7 +73,7 @@ public sealed partial class Preference : IDisposable
         using var candidate = CopySettingsTo(new());
         candidate.ApplySettings(settings);
         candidate.Validate();
-        ApplySettings(settings);
+        this.ApplySettings(settings);
     }
 
     public void Save(string? path = null) => UserDataFiles.WriteAtomic(path ?? AppPaths.PreferenceFile, Encode());
@@ -81,7 +81,7 @@ public sealed partial class Preference : IDisposable
     internal byte[] Encode()
     {
         Validate();
-        return AppJson.Encode(WriteSettings);
+        return AppJson.Encode(this.WriteSettings);
     }
 
     private void Validate()

@@ -4,7 +4,6 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
 using Ciallo.Rendering;
-using Ciallo.Data;
 using Ciallo.Widget;
 
 namespace Ciallo.GuiControl;

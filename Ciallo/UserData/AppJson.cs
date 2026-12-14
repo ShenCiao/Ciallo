@@ -3,13 +3,14 @@ using System.Collections.Immutable;
 using System.Numerics;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
 using Avalonia.Controls;
 using Avalonia.Media;
-using Ciallo.GuiControl;
+using Ciallo.Data;
 using Ciallo.Input;
 using Ciallo.Tool;
 
-namespace Ciallo.Data;
+namespace Ciallo.UserData;
 
 [JsonSourceGenerationOptions(
     WriteIndented = true,
@@ -18,7 +19,7 @@ namespace Ciallo.Data;
     RespectRequiredConstructorParameters = true,
     RespectNullableAnnotations = true,
     Converters = [typeof(PreferenceColorConverter)])]
-[JsonSerializable(typeof(WorkspaceLayout))]
+[JsonSerializable(typeof(WorkspaceLayoutSnapshot))]
 [JsonSerializable(typeof(ShortcutProfile))]
 // The generated settings methods reference these value codecs directly.
 [JsonSerializable(typeof(bool))]
@@ -40,7 +41,6 @@ namespace Ciallo.Data;
 [JsonSerializable(typeof(ChannelMode))]
 [JsonSerializable(typeof(ImmutableArray<Vector2>))]
 [JsonSerializable(typeof(Vector4))]
-[JsonSerializable(typeof(ImageTexture))]
 [JsonSerializable(typeof(BrushLabel[]))]
 [JsonSerializable(typeof(BrushFlags))]
 [JsonSerializable(typeof(BlendMode))]
@@ -55,6 +55,10 @@ namespace Ciallo.Data;
 [JsonSerializable(typeof(StrokeMode))]
 internal sealed partial class AppJson : JsonSerializerContext
 {
+    // Textures are PNG values, not objects with serializable pixel spans.
+    internal JsonTypeInfo<ImageTexture> ImageTexture =>
+        field ??= JsonMetadataServices.CreateValueInfo<ImageTexture>(Options, new ImageTextureJsonConverter());
+
     internal static byte[] Encode(Action<Utf8JsonWriter> write)
     {
         var bytes = new ArrayBufferWriter<byte>();

@@ -13,6 +13,7 @@ using Ciallo.Data;
 using Ciallo.Editor;
 using Ciallo.GuiControl;
 using Ciallo.Tool;
+using Ciallo.UserData;
 using Ciallo.Widget;
 
 namespace Ciallo.Tests;

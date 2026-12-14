@@ -14,6 +14,7 @@ using Ciallo.Geometry;
 using Ciallo.GuiControl;
 using Ciallo.Tool;
 using Ciallo.Rendering;
+using Ciallo.UserData;
 
 namespace Ciallo.Tests;
 
@@ -76,7 +77,7 @@ public class PaintMigrationTests
             },
             new() { Name = { Value = "Broad ink" }, IndependentRadius = { Value = 17 } },
         ];
-        var copy = AppStrokeBrushLibrary.Decode(AppStrokeBrushLibrary.Encode(settings));
+        var copy = StrokeBrushLibraryFile.Decode(StrokeBrushLibraryFile.Encode(settings));
         Assert.Equal(settings.Select(s => s.Name.Value), copy.Select(s => s.Name.Value));
         Assert.Equal(BrushLabel.BuiltIn, Assert.Single(copy[0].Labels));
         Assert.Equal(settings[0].Color.Value, copy[0].Color.Value);

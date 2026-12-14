@@ -10,6 +10,7 @@ using Ciallo.Data;
 using Ciallo.GuiControl;
 using Ciallo.Rendering;
 using Ciallo.Tool;
+using Ciallo.UserData;
 
 namespace Ciallo.Tests;
 

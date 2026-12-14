@@ -1,14 +1,6 @@
 using System.Text.Json;
 
-namespace Ciallo.Data;
-
-/// <summary>Generate JSON and in-memory transfers for the model's DataMember fields and properties.</summary>
-[AttributeUsage(AttributeTargets.Class)]
-internal sealed class GenerateSettingsAttribute : Attribute
-{
-    public bool CopyOnly { get; init; }
-    public bool RequireAll { get; init; }
-}
+namespace Ciallo.UserData;
 
 internal readonly struct SettingsReader(JsonElement data, bool requireAll)
 {

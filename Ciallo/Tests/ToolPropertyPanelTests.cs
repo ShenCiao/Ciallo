@@ -1,6 +1,7 @@
 using Avalonia;
 using Ciallo.Editor;
 using Ciallo.Rendering;
+using Ciallo.UserData;
 using Ciallo.Widget;
 using Avalonia.Input;
 using Avalonia.Controls;

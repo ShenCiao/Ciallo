@@ -14,6 +14,7 @@ using Ciallo.Data;
 using Ciallo.Editor;
 using Ciallo.GuiControl;
 using Ciallo.Rendering;
+using Ciallo.UserData;
 using Ciallo.Widget;
 
 namespace Ciallo.Tests;

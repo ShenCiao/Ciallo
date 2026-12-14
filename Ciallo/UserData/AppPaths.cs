@@ -1,4 +1,4 @@
-namespace Ciallo.Data;
+namespace Ciallo.UserData;
 
 public static class AppPaths
 {

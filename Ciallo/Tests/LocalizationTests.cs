@@ -6,8 +6,8 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
+using Ciallo.UserData;
 using Ciallo.Widget;
-using Ciallo.Data;
 using Ciallo.Localization;
 
 namespace Ciallo.Tests;

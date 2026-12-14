@@ -1,9 +1,9 @@
 using System.Numerics;
-using System.Text.Json;
 using Ciallo.Data;
 using Ciallo.Geometry;
 using Ciallo.Localization;
 using Ciallo.Prefab;
+using Ciallo.UserData;
 using Frent;
 using ObservableCollections;
 using R3;
@@ -46,44 +46,17 @@ internal static class AppStrokeBrushLibrary
     }
 
     internal static void Close() { _runtime?.Dispose(); _runtime = null; }
-    private static string FilePath => Path.Combine(AppPaths.BrushDirectory, "library.json");
 
     internal static void Load()
     {
-        if (File.Exists(FilePath))
-        {
-            Close();
-            _brushes = new(Decode(File.ReadAllBytes(FilePath)));
-        }
+        if (StrokeBrushLibraryFile.Load() is not { } brushes) return;
+        Close();
+        _brushes = new(brushes);
     }
 
     internal static void Save()
     {
-        if (_brushes != null)
-            UserDataFiles.WriteAtomic(FilePath, Encode(_brushes));
-    }
-
-    internal static byte[] Encode(IEnumerable<StrokeBrushSetting> brushes) =>
-        AppJson.Encode(writer =>
-        {
-            writer.WriteStartArray();
-            foreach (var brush in brushes) brush.WriteSettings(writer);
-            writer.WriteEndArray();
-        });
-
-    internal static StrokeBrushSetting[] Decode(ReadOnlySpan<byte> json)
-    {
-        var array = JsonElement.Parse(json);
-        if (array.ValueKind != JsonValueKind.Array) throw new InvalidDataException("Expected a brush list.");
-        var brushes = new StrokeBrushSetting[array.GetArrayLength()];
-        int index = 0;
-        foreach (var item in array.EnumerateArray())
-        {
-            var brush = new StrokeBrushSetting();
-            brush.ApplySettings(item);
-            brushes[index++] = brush;
-        }
-        return brushes;
+        if (_brushes != null) StrokeBrushLibraryFile.Save(_brushes);
     }
 
     internal static List<StrokeBrushSetting> BuiltIns()

@@ -1,4 +1,3 @@
-using System.Text.Json;
 using System.ComponentModel;
 using Avalonia;
 using Avalonia.Controls;
@@ -6,9 +5,9 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Avalonia.VisualTree;
-using Ciallo.Data;
 using Ciallo.Input;
 using Ciallo.Localization;
+using Ciallo.UserData;
 
 namespace Ciallo.GuiControl;
 
@@ -248,12 +247,7 @@ public partial class ShortcutSettingsWindow : EditorDialog
     {
         var file = await StorageProvider.SaveFilePickerAsync(new() { FileTypeChoices = [Json], SuggestedFileName = "shortcuts.json", DefaultExtension = "json" });
         if (file == null) return;
-        try
-        {
-            await using var stream = await file.OpenWriteAsync();
-            stream.SetLength(0);
-            await JsonSerializer.SerializeAsync(stream, _map.Export(), AppJson.Default.ShortcutProfile);
-        }
+        try { await ShortcutProfileFile.WriteAsync(file, _map.Export()); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { await ShortcutDialogs.Message(this, ex.Message); }
     }
     private async void Import(object? sender, RoutedEventArgs e)
@@ -262,9 +256,7 @@ public partial class ShortcutSettingsWindow : EditorDialog
         if (files.Count == 0) return;
         try
         {
-            await using var stream = await files[0].OpenReadAsync();
-            var profile = await JsonSerializer.DeserializeAsync(stream, AppJson.Default.ShortcutProfile)
-                ?? throw new InvalidDataException(T("Invalid shortcut profile."));
+            var profile = await ShortcutProfileFile.ReadAsync(files[0]);
             if (_map.Profiles.Contains(profile.Name, StringComparer.OrdinalIgnoreCase))
             {
                 if (await ProfileName(profile.Name + " (2)") is not { } name) return;
@@ -272,7 +264,7 @@ public partial class ShortcutSettingsWindow : EditorDialog
             }
             _map.Import(profile);
         }
-        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or JsonException or ArgumentException or FormatException or OverflowException)
+        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException or FormatException or OverflowException)
         { await ShortcutDialogs.Message(this, ex.Message); }
     }
     private void Done(object? sender, RoutedEventArgs e) => Close();

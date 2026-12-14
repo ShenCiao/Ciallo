@@ -1,17 +1,15 @@
+using System.Text.Json;
 using Avalonia;
 using Avalonia.Collections;
 using Avalonia.Controls;
 using Avalonia.Threading;
-using Ciallo.Data;
+using Ciallo.UserData;
 using Dock.Model.Controls;
 using Dock.Model.Core;
-using System.Security.Cryptography;
-using System.Text;
-using System.Text.Json;
 
 namespace Ciallo.GuiControl;
 
-internal sealed class WorkspaceLayoutFile(string path)
+internal sealed class WorkspaceLayoutSession(string path)
 {
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(750) };
     private DefaultDockLayout _host = null!;
@@ -21,19 +19,16 @@ internal sealed class WorkspaceLayoutFile(string path)
     {
         var host = editor.DockHost;
         IRootDock? root = null;
-        WorkspaceLayout? saved = null;
-        if (File.Exists(path))
+        WorkspaceLayoutSnapshot? saved = null;
+        try
         {
-            try
-            {
-                saved = JsonSerializer.Deserialize(File.ReadAllBytes(path), AppJson.Default.WorkspaceLayout) ?? throw new JsonException();
-                root = saved.Read(host.Panels);
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidDataException
-                                          or NotSupportedException or ArgumentException or FormatException or OverflowException)
-            {
-                Serilog.Log.Warning(ex, "WorkspaceLayoutLoadFailed {Path}", path);
-            }
+            saved = WorkspaceLayoutFile.Load(path);
+            root = saved?.Read(host.Panels);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidDataException
+                                      or NotSupportedException or ArgumentException or FormatException or OverflowException)
+        {
+            Serilog.Log.Warning(ex, "WorkspaceLayoutLoadFailed {Path}", path);
         }
         if (root != null)
         {
@@ -103,19 +98,10 @@ internal sealed class WorkspaceLayoutFile(string path)
         if (_changed is not { } changed) return;
         var snapshot = WorkspaceLayout.Capture(_host.Root);
         _timer.Stop(); // Sampling native window bounds may have raised a change notification.
-        var bytes = JsonSerializer.SerializeToUtf8Bytes(snapshot, AppJson.Default.WorkspaceLayout);
         try
         {
-            // A slow debounce/closing flush must not supersede a later edit in another process.
-            var key = OperatingSystem.IsWindows() ? path.ToUpperInvariant() : path;
-            using var mutex = new Mutex(false, "Ciallo.Workspace." + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(key))));
-            try { mutex.WaitOne(); } catch (AbandonedMutexException) { /* The previous writer exited with the lock. */ }
-            try
-            {
-                if (File.GetLastWriteTimeUtc(path) <= changed) UserDataFiles.WriteAtomic(path, bytes, changed);
-                _changed = null;
-            }
-            finally { mutex.ReleaseMutex(); }
+            WorkspaceLayoutFile.Save(path, snapshot, changed);
+            _changed = null;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

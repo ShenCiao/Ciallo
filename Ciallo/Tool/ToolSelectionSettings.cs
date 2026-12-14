@@ -1,5 +1,4 @@
 using System.Runtime.Serialization;
-using Ciallo.Data;
 using R3;
 
 namespace Ciallo.Tool;

@@ -42,7 +42,7 @@ public sealed class InteractionGraphGenerator : IIncrementalGenerator
         var parents = new Dictionary<string, string>();
         var graph = new StringBuilder("#nullable enable\nnamespace Ciallo.Tool;\ninternal sealed partial class InteractionGraph {\n");
         var setup = new StringBuilder();
-        var prefs = new StringBuilder("#nullable enable\nusing Ciallo.Data;\nnamespace Ciallo.Tool;\ninternal sealed partial class ToolPreferences : System.IDisposable {\n");
+        var prefs = new StringBuilder("#nullable enable\nnamespace Ciallo.Tool;\ninternal sealed partial class ToolPreferences : System.IDisposable {\n");
         var toolSettings = new SettingsCode();
         var checks = new List<string>(); var dispose = new StringBuilder();
         foreach (var s in states)

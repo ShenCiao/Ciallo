@@ -1,5 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:w="using:Ciallo.Widget" xmlns:data="using:Ciallo.Data" xmlns:loc="using:Ciallo.Localization" x:Class="Ciallo.Widget.PickerSwatches" x:Name="Root">
+             xmlns:w="using:Ciallo.Widget" xmlns:prefs="using:Ciallo.UserData" xmlns:loc="using:Ciallo.Localization" x:Class="Ciallo.Widget.PickerSwatches" x:Name="Root">
   <UserControl.Resources>
     <DataTemplate x:Key="SwatchOptions" x:DataType="w:PickerSwatches">
       <ContextMenu>
@@ -18,7 +18,7 @@
   </UserControl.Styles>
   <StackPanel Spacing="{DynamicResource UI.ItemSpacing}">
     <Expander x:Name="SavedSection" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" MinWidth="0"
-              IsExpanded="{Binding ColorPicker.SwatchesExpanded.Value, Source={x:Static data:Global.AppPreference}, Mode=TwoWay}">
+              IsExpanded="{Binding ColorPicker.SwatchesExpanded.Value, Source={x:Static prefs:Global.AppPreference}, Mode=TwoWay}">
       <Expander.Header><TextBlock Text="{loc:Tr Swatches}" TextWrapping="Wrap"/></Expander.Header>
       <Expander.Template>
         <ControlTemplate>
@@ -39,7 +39,7 @@
       </WrapPanel>
     </Expander>
     <Expander x:Name="RecentSection" Header="{loc:Tr Recent Colors}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" MinWidth="0"
-              IsExpanded="{Binding ColorPicker.RecentsExpanded.Value, Source={x:Static data:Global.AppPreference}, Mode=TwoWay}">
+              IsExpanded="{Binding ColorPicker.RecentsExpanded.Value, Source={x:Static prefs:Global.AppPreference}, Mode=TwoWay}">
       <WrapPanel x:Name="Recent"/>
     </Expander>
     <TextBlock x:Name="StatusMessage" TextWrapping="Wrap" IsVisible="False"/>

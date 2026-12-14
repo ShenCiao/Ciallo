@@ -1,6 +1,6 @@
-global using static Ciallo.Data.Global;
+global using static Ciallo.UserData.Global;
 
-namespace Ciallo.Data;
+namespace Ciallo.UserData;
 
 public static class Global
 {

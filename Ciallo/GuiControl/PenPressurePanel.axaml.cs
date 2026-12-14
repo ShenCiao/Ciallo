@@ -6,8 +6,8 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using Avalonia.Interactivity;
-using Ciallo.Data;
 using Ciallo.Geometry;
+using Ciallo.Input;
 using Ciallo.Localization;
 using Ciallo.Widget;
 using R3;
@@ -16,7 +16,7 @@ namespace Ciallo.GuiControl;
 
 public partial class PenPressurePanel : UserControl, IDisposable
 {
-    private readonly PenPressureCalibration _calibration = new(AppPreference);
+    private readonly PenPressureCalibration _calibration = new(AppPreference.PenPressureRemapCurve);
     private readonly CompositeDisposable _bindings = new();
 
     // Changing pens or brands can temporarily clear the measurement without changing the layout mode.

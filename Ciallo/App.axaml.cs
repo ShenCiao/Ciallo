@@ -11,6 +11,7 @@ using Avalonia.VisualTree;
 using Ciallo.CommandLine;
 using Ciallo.Data;
 using Ciallo.GuiControl;
+using Ciallo.Input;
 using Ciallo.Localization;
 using Ciallo.Rendering;
 using R3;
@@ -67,7 +68,7 @@ public partial class App : Application
         Resources.TryGetResource("Canvas.Highlight", ActualThemeVariant, out var highlight);
         StrokeMaterial.SetHighlightColor(Widget.PickerColorMath.FromAvalonia((Color)highlight!));
         Resources["ContentControlThemeFontFamily"] = UIFonts.ForLanguage(Localizer.Current.Culture.Name);
-        ShortcutKeyboard.Install();
+        ShortcutKeyboard.Install(AppPreference.InputMap);
     }
 
     internal void SetLanguage(string language)

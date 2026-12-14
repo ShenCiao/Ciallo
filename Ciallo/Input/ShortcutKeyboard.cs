@@ -5,13 +5,14 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 
-namespace Ciallo;
+namespace Ciallo.Input;
 
 // Observe before the GUI consumes events, but never execute an action here. The focused control,
 // active tool and window all query the same event, independently of its route through the tree.
 internal sealed class ShortcutKeyboard(InputMap map)
 {
-    internal static ShortcutKeyboard Current { get; } = new(AppPreference.InputMap);
+    internal static ShortcutKeyboard Current { get; private set; } = null!;
+    internal InputMap Bindings { get; } = map;
     private readonly ConditionalWeakTable<KeyEventArgs, Stroke> _events = new();
     private readonly Dictionary<(PhysicalKey, Key), ImmutableArray<Hotkey>> _held = [];
 
@@ -24,7 +25,7 @@ internal sealed class ShortcutKeyboard(InputMap map)
         if (e.RoutedEvent == InputElement.KeyUpEvent)
             return new(_held.Remove(key, out var released) ? released : [], false, false);
         if (_held.TryGetValue(key, out var previous)) return new(previous, true, true);
-        var actions = map.Match(e);
+        var actions = Bindings.Match(e);
         _held.Add(key, actions);
         return new(actions, true, false);
     }
@@ -44,6 +45,5 @@ internal sealed class ShortcutKeyboard(InputMap map)
         Window.WindowClosedEvent.AddClassHandler<Window>((_, _) => Current.Clear());
     }
 
-    // Calling this at application startup installs the class handlers before the first key press.
-    public static void Install() { }
+    public static void Install(InputMap bindings) => Current = new(bindings);
 }

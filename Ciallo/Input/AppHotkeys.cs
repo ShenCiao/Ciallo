@@ -2,14 +2,14 @@ using System.Collections.Immutable;
 using Avalonia.Input;
 using Ciallo.Localization;
 
-namespace Ciallo;
+namespace Ciallo.Input;
 
 internal sealed class Hotkey(string id, string label, params KeyGesture[] defaults)
 {
     public string Id { get; } = id;
     public string Label => Localizer.Current[label];
     public ImmutableArray<KeyGesture> Defaults { get; } = [.. defaults];
-    public ImmutableArray<KeyGesture> Gestures => AppPreference.InputMap[this];
+    public ImmutableArray<KeyGesture> Gestures => ShortcutKeyboard.Current.Bindings[this];
     public string Display => string.Join(" / ", Gestures.Select(k => k.ToString("p", null)));
     public bool IsPressed => ShortcutKeyboard.Current.IsDown(this);
     public bool IsPressedBy(KeyEventArgs e, bool allowEcho = false) => ShortcutKeyboard.Current.Read(e).Pressed(this, allowEcho);

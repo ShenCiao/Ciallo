@@ -1,7 +1,7 @@
 using System.Collections.Immutable;
 using Avalonia.Input;
 
-namespace Ciallo;
+namespace Ciallo.Input;
 
 internal sealed record ShortcutProfile(string Name, Dictionary<string, string[]> Bindings);
 internal sealed record ShortcutSettingsData(string Active, ShortcutProfile[] Profiles);

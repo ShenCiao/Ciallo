@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using System.Numerics;
 using Avalonia.Input;
 using Frent;
+using Ciallo.Input;
 
 namespace Ciallo.Tool;
 

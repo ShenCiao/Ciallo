@@ -2,7 +2,7 @@ using System.Collections.Immutable;
 using System.Numerics;
 using System.Text.Json;
 
-namespace Ciallo.Data;
+namespace Ciallo.Input;
 
 /// <summary>Measured (physical pressure in grams, digital pressure normalized to 0..1) samples.</summary>
 public sealed record PenPressureEntry(string Brand, string PenEntityId, string TabletEntityId,

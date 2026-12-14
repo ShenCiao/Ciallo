@@ -3,13 +3,13 @@ using System.Numerics;
 using Ciallo.Geometry;
 using R3;
 
-namespace Ciallo.Data;
+namespace Ciallo.Input;
 
 /// <summary>Calibration selection and commands; the resulting curve belongs to preferences.</summary>
-public sealed class PenPressureCalibration(Preference preference) : IDisposable
+public sealed class PenPressureCalibration(BindableReactiveProperty<ImmutableArray<Vector2>> curve) : IDisposable
 {
     public BindableReactiveProperty<PenPressureEntry?> Measurement { get; } = new(null);
-    public BindableReactiveProperty<ImmutableArray<Vector2>> Curve => preference.PenPressureRemapCurve;
+    public BindableReactiveProperty<ImmutableArray<Vector2>> Curve { get; } = curve;
 
     public void Dispose() => Measurement.Dispose();
 

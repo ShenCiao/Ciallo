@@ -7,6 +7,7 @@ using Avalonia.VisualTree;
 using Ciallo.Command;
 using Ciallo.Data;
 using Ciallo.GuiControl;
+using Ciallo.Input;
 using Ciallo.Tool;
 
 namespace Ciallo.Tests;

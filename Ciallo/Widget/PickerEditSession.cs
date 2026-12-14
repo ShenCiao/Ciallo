@@ -90,9 +90,8 @@ internal static class PickerColorMath
 
     internal static byte Byte(float channel) => (byte)MathF.Round(Math.Clamp(channel, 0, 1) * 255f);
 
-    internal static string Hex(Vector4 value) =>
-        $"{Byte(value.X):x2}{Byte(value.Y):x2}{Byte(value.Z):x2}"
-        + (value.W == 1f ? "" : $"{Byte(value.W):x2}");
+    internal static string HexRgb(Vector4 value) =>
+        $"{Byte(value.X):x2}{Byte(value.Y):x2}{Byte(value.Z):x2}";
 
     internal static string Number(Vector4 value) =>
         string.Join(
@@ -102,39 +101,22 @@ internal static class PickerColorMath
             )
         );
 
-    internal static Vector4? ParseHex(string? text)
+    private static Vector4? ParseHex(string text, float alpha)
     {
-        if (text is null)
+        string hex = text.TrimStart('#');
+        if (hex.Length is < 1 or > 8 || !hex.All(Uri.IsHexDigit))
             return null;
-        string hex = text.Trim().TrimStart('#');
-        if (!hex.All(Uri.IsHexDigit) || hex.Length == 0)
-            return null;
+        // Only digits after a full RRGGBB specify alpha. A single extra digit expands like shorthand RGB.
         hex = hex.Length switch
         {
             1 => new string(hex[0], 6),
             2 => string.Concat(hex, hex, hex),
+            3 or 4 or 5 => string.Concat(hex[..3].Select(c => new string(c, 2))),
+            7 => hex + hex[6],
             _ => hex,
         };
-        if (hex.Length == 5)
-            hex = hex[..4];
-        if (hex.Length == 7)
-            hex = hex[..6];
-        if (hex.Length is 3 or 4)
-            hex = string.Concat(hex.Select(c => new string(c, 2)));
-        if (hex.Length == 6)
-            hex += "ff";
-        if (
-            hex.Length != 8
-            || !uint.TryParse(
-                hex,
-                NumberStyles.HexNumber,
-                CultureInfo.InvariantCulture,
-                out var rgba
-            )
-        )
-            return null;
-        return new Vector4((rgba >> 24) & 255, (rgba >> 16) & 255, (rgba >> 8) & 255, rgba & 255)
-            / 255f;
+        var bytes = Convert.FromHexString(hex);
+        return new(bytes[0] / 255f, bytes[1] / 255f, bytes[2] / 255f, bytes.Length == 4 ? bytes[3] / 255f : alpha);
     }
 
     internal static Avalonia.Media.Color ToAvalonia(Vector4 value) =>
@@ -143,14 +125,15 @@ internal static class PickerColorMath
     internal static Vector4 FromAvalonia(Avalonia.Media.Color value) =>
         new Vector4(value.R, value.G, value.B, value.A) / 255f;
 
-    internal static string ToHtml(Vector4 value) => "#" + Hex(value);
+    internal static string ToHtml(Vector4 value) =>
+        "#" + HexRgb(value) + (value.W == 1f ? "" : $"{Byte(value.W):x2}");
 
-    internal static System.Numerics.Vector4? ParseHtmlOrExpression(string? text)
+    internal static Vector4? ParseHtmlOrExpression(string? text, float currentAlpha)
     {
         if (text is null)
             return null;
         var input = text.Trim();
-        var hex = ParseHex(input);
+        var hex = ParseHex(input, currentAlpha);
         if (hex is { } known)
             return known;
         // Use only an inert data grammar; do not execute submitted expressions.

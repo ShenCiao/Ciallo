@@ -45,7 +45,7 @@
           <w:AppIcon Glyph="eyedropper"/>
         </Button>
         <w:ColorSample x:Name="CurrentSample" MinWidth="{Binding #Picker.FontSize, Converter={w:ScaleBy 2}}" Grid.Column="1"/>
-        <w:HexColorTextBox x:Name="ColorText" EditAlpha="{Binding #Picker.EditAlpha}" Grid.Column="2" MinWidth="0">
+        <w:HexColorTextBox x:Name="ColorText" Grid.Column="2" MinWidth="0">
           <TextBox.InnerLeftContent><TextBlock x:Name="FormatLabel" VerticalAlignment="Center"/></TextBox.InnerLeftContent>
         </w:HexColorTextBox>
         <Button Classes="iconOnly" ToolTip.Tip="{loc:Tr Copy}" Click="CopyText" Grid.Column="3"><w:AppIcon Glyph="content-copy"/></Button>

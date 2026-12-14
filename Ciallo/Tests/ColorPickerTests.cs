@@ -50,7 +50,7 @@ public sealed class ColorPickerTests : IDisposable
     }
 
     [AvaloniaFact]
-    public void HexFieldReservesOnlyTheEditableChannelsAndDoesNotJumpBetweenColors()
+    public void HexFieldKeepsOneRgbWidthRegardlessOfAlpha()
     {
         var picker = new ColorPicker { Color = new(63 / 255f, 21 / 255f, 21 / 255f, 143 / 255f) };
         var window = new Window { Content = picker, Width = 320, Height = 520 };
@@ -59,15 +59,11 @@ public sealed class ColorPickerTests : IDisposable
             window.Show();
             var text = picker.ColorText;
             var viewport = text.GetVisualDescendants().OfType<ScrollViewer>().Single();
-            double rgbaWidth = text.Bounds.Width;
-            Assert.Equal("3f15158f", text.Text);
+            double width = text.Bounds.Width;
+            Assert.Equal("3f1515", text.Text);
             foreach (bool alpha in new[] { false, true })
             {
                 picker.EditAlpha = alpha;
-                window.UpdateLayout();
-                var width = text.Bounds.Width;
-                Assert.Equal(alpha, width == rgbaWidth);
-                if (!alpha) Assert.True(width < rgbaWidth);
                 foreach (var channel in new[] { 0xbb, 0xff })
                 {
                     picker.Color = new Vector4(channel / 255f);
@@ -78,6 +74,32 @@ public sealed class ColorPickerTests : IDisposable
             }
         }
         finally { window.Close(); }
+    }
+
+    [AvaloniaFact]
+    public void HexEditsPreserveAlphaUnlessExplicitlySuppliedAfterRgb()
+    {
+        var picker = new ColorPicker { Color = new(0, 0, 0, .37f) };
+        var window = new Window { Content = picker };
+        try
+        {
+            window.Show();
+            Submit("123456", .37f);
+            Submit("1234568", 0x88 / 255f);
+            Submit("#12345680", 0x80 / 255f);
+            picker.EditAlpha = false;
+            Submit("123456ff", 0x80 / 255f);
+        }
+        finally { window.Close(); }
+
+        void Submit(string input, float alpha)
+        {
+            picker.ColorText.Focus();
+            picker.ColorText.Text = input;
+            picker.SettingsButton.Focus();
+            Assert.Equal("123456", picker.ColorText.Text);
+            Assert.Equal(alpha, picker.Color.W);
+        }
     }
 
     [AvaloniaFact]

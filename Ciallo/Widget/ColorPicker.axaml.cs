@@ -291,7 +291,7 @@ public sealed partial class ColorPicker : UserControl
     {
         if (ColorText.Text == _shownHex)
             return;
-        if (PickerColorMath.ParseHtmlOrExpression(ColorText.Text) is { } c)
+        if (PickerColorMath.ParseHtmlOrExpression(ColorText.Text, Working.W) is { } c)
         {
             SelectColor(c);
             Swatches.Remember(Working);
@@ -396,7 +396,7 @@ public sealed partial class ColorPicker : UserControl
         bool hex = v.X is >= 0 and <= 1 && v.Y is >= 0 and <= 1 && v.Z is >= 0 and <= 1;
         FormatLabel.Text = hex ? "#" : "Expr";
         _shownHex = hex
-            ? PickerColorMath.Hex(EditAlpha ? v : v.WithAlpha(1))
+            ? PickerColorMath.HexRgb(v)
             : "Color(" + PickerColorMath.Number(v) + ")";
         ColorText.Text = _shownHex;
         _refreshing = false;

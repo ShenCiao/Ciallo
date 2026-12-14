@@ -83,7 +83,6 @@ internal abstract unsafe class VulkanPaintEncoder(VulkanGraphicsDevice gpu, Exte
         {
             ImageLayout.ShaderReadOnlyOptimal => (SampleStage, SampleRead),
             ImageLayout.TransferSrcOptimal => (PipelineStageFlags2.TransferBit, AccessFlags2.TransferReadBit),
-            ImageLayout.PresentSrcKhr => (PipelineStageFlags2.None, AccessFlags2.None),
             _ => throw new ArgumentOutOfRangeException(nameof(next))
         };
         Transition(cmd, target.Image, ImageLayout.ColorAttachmentOptimal, next, ColorStage, ColorWrite, stage, access);

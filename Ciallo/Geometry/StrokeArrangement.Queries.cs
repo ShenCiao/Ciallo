@@ -4,7 +4,6 @@ using System.Runtime.InteropServices;
 
 namespace Ciallo.Geometry;
 
-public readonly record struct PolygonRegion(ImmutableArray<Vector2> Outer, ImmutableArray<ImmutableArray<Vector2>> Holes);
 [StructLayout(LayoutKind.Sequential)]
 public readonly record struct CurveIntersection(long Source, float QueryT, float SourceT, Vector2 Position);
 [StructLayout(LayoutKind.Sequential)]
@@ -63,35 +62,6 @@ public sealed partial class StrokeArrangement
         }
         finally { FreeHits(hits); }
     }
-    private unsafe ImmutableArray<PolygonRegion> ReadRegions(int face)
-    {
-        nint contours = Contours(_handle,face);
-        try
-        {
-            ReadContours(contours,out var c);
-            var regions = ImmutableArray.CreateBuilder<PolygonRegion>(c.PolygonCount);
-            for (int i = 0; i < c.PolygonCount; ++i)
-            {
-                int ringCount = c.PolygonSizes[i];
-                var outer = NextRing(ref c);
-                var holes = ImmutableArray.CreateBuilder<ImmutableArray<Vector2>>(ringCount-1);
-                for (int j = 1; j < ringCount; ++j) holes.Add(NextRing(ref c));
-                regions.Add(new(outer,holes.MoveToImmutable()));
-            }
-            return regions.MoveToImmutable();
-        }
-        finally { FreeContours(contours); }
-
-        static ImmutableArray<Vector2> NextRing(ref ContourView c)
-        {
-            int length = *c.RingSizes++;
-            var ring = ImmutableArray.Create(new ReadOnlySpan<Vector2>(c.Points,length));
-            c.Points += length;
-            return ring;
-        }
-    }
-    [StructLayout(LayoutKind.Sequential)]
-    private unsafe struct ContourView { internal Vector2* Points; internal int* RingSizes, PolygonSizes; internal int PolygonCount; }
     [StructLayout(LayoutKind.Sequential)]
     private struct EndpointInfo { internal double StartLength, EndLength; internal int StartDangling, EndDangling; }
     [LibraryImport(Library, EntryPoint = "ciallo_arr_endpoints")]
@@ -104,10 +74,4 @@ public sealed partial class StrokeArrangement
     private static unsafe partial CurveIntersection* ReadIntersections(nint hits, out int count);
     [LibraryImport(Library, EntryPoint = "ciallo_hits_intervals")]
     private static unsafe partial CurveInterval* ReadIntervals(nint hits, out int count);
-    [LibraryImport(Library, EntryPoint = "ciallo_arr_contours")]
-    private static partial nint Contours(ArrangementHandle map, int face);
-    [LibraryImport(Library, EntryPoint = "ciallo_contours_read")]
-    private static partial void ReadContours(nint contours, out ContourView view);
-    [LibraryImport(Library, EntryPoint = "ciallo_contours_free")]
-    private static partial void FreeContours(nint contours);
 }

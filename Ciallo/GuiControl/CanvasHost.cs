@@ -7,15 +7,14 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Ciallo.Diagnostics;
 using Ciallo.Rendering;
-using Ciallo.Rendering.Vulkan;
 
 namespace Ciallo.GuiControl;
 
 // Presentation only. The HWND swapchain and the composited surface consume the same viewport.
 internal class CanvasHost : Decorator
 {
-    internal VulkanCanvasLoop? Presenter { get; private set; }
     private Dx11Editor? _dx11;
+    private readonly Dx11Editor.ViewHandle _dx11View = new();
     private Window? _owner;
     private CanvasVisual? _handler;
     private CompositionCustomVisual? _visual;
@@ -31,12 +30,18 @@ internal class CanvasHost : Decorator
     {
         if (++_pauses == 1)
         {
-            if (_dx11 != null) { _dx11.Suspend(this); InvalidateVisual(); }
-            if (Presenter != null) { Presenter.Suspend(); InvalidateVisual(); }
+            if (_dx11 != null) { _dx11.Suspend(_dx11View); InvalidateVisual(); }
             if (_visual != null) { _handler!.Update(null); _visual.Visible = false; }
         }
         return R3.Disposable.Create(() => { if (--_pauses == 0) ResumePresentation(); });
     }
+
+    protected void RequestCanvasFrame(Action callback)
+    {
+        if (_dx11 != null && _pauses == 0) _dx11View.RequestFrame(callback);
+        else RequestWindowFrame(callback);
+    }
+    private void RequestWindowFrame(Action callback) => _owner!.RequestAnimationFrame(_ => callback());
 
     public CanvasViewport? Viewport
     {
@@ -68,7 +73,7 @@ internal class CanvasHost : Decorator
     private void ViewportChanged()
     {
         if (Viewport!.Update == ViewportUpdate.Manual) { CloseSurface(); return; }
-        if (_handler == null && Presenter == null && _dx11 == null) OpenSurface(); else Present();
+        if (_handler == null && _dx11 == null) OpenSurface(); else Present();
     }
     private void OpenSurface()
     {
@@ -76,8 +81,6 @@ internal class CanvasHost : Decorator
         if (_owner != null) _owner.PropertyChanged += WindowChanged;
         // The document canvas lives in the non-floating workspace dock.
         if (GraphicsBackend.UseWindowsDx11) _dx11 = ((MainWindow)_owner!).Dx11Presenter!;
-        else if (_owner is MainWindow { WindowPresenter: { } presenter })
-            Presenter = presenter;
         else
         {
             var compositor = ElementComposition.GetElementVisual(this)!.Compositor;
@@ -87,7 +90,7 @@ internal class CanvasHost : Decorator
         }
         var origin = Viewport!.Origin;
         Serilog.Log.Information("WindowSurfaceOpened {SceneId} {ViewportId} {Purpose} {PresentationPath}",
-            origin.SceneId, origin.ViewportId, origin.Purpose, (_dx11 != null || Presenter != null) ? "WindowComposite" : "AvaloniaCompositor");
+            origin.SceneId, origin.ViewportId, origin.Purpose, _dx11 != null ? "WindowComposite" : "AvaloniaCompositor");
         LayoutUpdated += LayoutChanged;
         UpdateDisplayArea();
     }
@@ -101,8 +104,7 @@ internal class CanvasHost : Decorator
         LayoutUpdated -= LayoutChanged;
         if (_owner != null) _owner.PropertyChanged -= WindowChanged;
         _owner = null;
-        _dx11?.Suspend(this); _dx11 = null;
-        Presenter?.Suspend(); Presenter = null;
+        _dx11?.Suspend(_dx11View); _dx11 = null;
         if (_visual != null)
         {
             _visual.SendHandlerMessage(CanvasVisual.Close);
@@ -130,13 +132,8 @@ internal class CanvasHost : Decorator
         if (_pauses != 0 || _area is not { Size.Width: > 0, Size.Height: > 0 }) return;
         var view = Viewport!.Submission;
         _handler?.Update(view);
-        _dx11?.Update(this, view, _canvasOrigin, _area.Value.Visible,
+        _dx11?.Update(_dx11View, view, _canvasOrigin, _area.Value.Visible,
             _figureEight ?? (MousePanAnchor is { } pan ? CanvasPointerRouting.SamplePanAtDraw(_windowHandle, _canvasOrigin + pan) : null));
-        if (Presenter != null)
-        {
-            var origin = _canvasOrigin;
-            Presenter.Update(view, origin, MousePanAnchor is { } anchor ? CanvasPointerRouting.SamplePanAtDraw(_windowHandle, origin + anchor) : null);
-        }
     }
     private Vector2 _canvasOrigin;
     private nint _windowHandle;
@@ -152,7 +149,7 @@ internal class CanvasHost : Decorator
             var visible = bounds.Bounds.TransformToAABB(bounds.Transform).Intersect(bounds.Clip);
             if (visible.Width > 0 && visible.Height > 0)
             {
-                if (Presenter != null || _dx11 != null)
+                if (_dx11 != null)
                 {
                     var zero = _owner!.PointToScreen(default); var pos = this.PointToScreen(default);
                     _canvasOrigin = new(pos.X - zero.X, pos.Y - zero.Y); _windowHandle = _owner!.TryGetPlatformHandle()!.Handle;
@@ -190,7 +187,7 @@ internal class CanvasHost : Decorator
         if (Viewport!.Size != area.Size) { Viewport.Size = area.Size; OnViewportResized(); }
         if (_pauses != 0 || area.Size.Width == 0 || area.Size.Height == 0) return;
         if (_visual != null) { _visual.Size = new((float)Bounds.Width, (float)Bounds.Height); _visual.Visible = true; }
-        if (Presenter != null || _dx11 != null) InvalidateVisual();
+        if (_dx11 != null) InvalidateVisual();
         Present();
         _visual?.SendHandlerMessage(CanvasVisual.Start);
     }
@@ -198,7 +195,7 @@ internal class CanvasHost : Decorator
     public override void Render(DrawingContext context)
     {
         var bounds = new Rect(Bounds.Size);
-        if ((Presenter != null || _dx11 != null) && _pauses == 0 && _area is { Size.Width: > 0, Size.Height: > 0 }) context.Custom(new CanvasCutout(bounds));
+        if (_dx11 != null && _pauses == 0 && _area is { Size.Width: > 0, Size.Height: > 0 }) context.Custom(new CanvasCutout(bounds));
         else context.FillRectangle(Brushes.Transparent, bounds);
     }
 }

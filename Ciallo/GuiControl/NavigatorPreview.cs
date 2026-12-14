@@ -6,8 +6,6 @@ using Avalonia.Input;
 using Avalonia.Media;
 using Ciallo.Data;
 using Ciallo.Rendering;
-using Ciallo.Rendering.Vulkan;
-using Avalonia.VisualTree;
 
 namespace Ciallo.GuiControl;
 
@@ -23,8 +21,6 @@ internal sealed class NavigatorPreview : Grid, IDisposable
     private (CanvasCamera Axes, Vector2 View, float Fit) _shape;
     private Matrix _basis;
     private Vector2 _halfDiagonal;
-    private VulkanCanvasLoop? _presenter;
-    private NavigatorGuide _nativeGuide;
     internal ImageTexture? Image => _thumbnail.Image;
 
     internal void Connect(DocumentCanvas canvas, Action readCamera)
@@ -32,13 +28,10 @@ internal sealed class NavigatorPreview : Grid, IDisposable
         _canvas = canvas;
         Background = Brushes.Transparent; ClipToBounds = true;
         _outline.RenderTransform = _placement;
-        _thumbnail = new(canvas, () => { UpdateNativeGuide(); readCamera(); });
+        _thumbnail = new(canvas, readCamera);
         Children.Add(_thumbnail);
         _guideLayer.Children.Add(_outline);
         Children.Add(_guideLayer);
-        LayoutUpdated += (_, _) => UpdateNativeGuide();
-        EffectiveViewportChanged += (_, _) => UpdateNativeGuide();
-        DetachedFromVisualTree += (_, _) => ClearNativeGuide();
     }
 
     internal void SetGuideVisible(bool visible)
@@ -49,38 +42,8 @@ internal sealed class NavigatorPreview : Grid, IDisposable
             RefreshGuide();
         }
         else Children.Remove(_guideLayer);
-        UpdateNativeGuide();
     }
 
-    private void ClearNativeGuide()
-    {
-        _presenter?.SetGuide(default); _presenter = null; _nativeGuide = default; _shape = default;
-    }
-    private void UpdateNativeGuide()
-    {
-        var root = TopLevel.GetTopLevel(this) as MainWindow;
-        var presenter = root?.WindowPresenter;
-        if (presenter != _canvas?.Presenter) presenter = null;
-        if (presenter != _presenter)
-        {
-            ClearNativeGuide(); _presenter = presenter;
-            if (presenter != null) _outline.IsVisible = false;
-            else RefreshGuide();
-        }
-        if (presenter == null) return;
-        NavigatorGuide guide = default;
-        if (_guideLayer.Parent != null && IsEffectivelyVisible && Bounds.Width > 0 && Bounds.Height > 0 && this.GetTransformedBounds() is { } bounds)
-        {
-            var scale = root!.RenderScaling; var area = bounds.Bounds.TransformToAABB(bounds.Transform); var clip = area.Intersect(bounds.Clip);
-            if (clip.Width > 0 && clip.Height > 0)
-            {
-                var k = (float)(area.Width / Bounds.Width * scale);
-                guide = new(new((float)(clip.X * scale), (float)(clip.Y * scale), (float)(clip.Right * scale), (float)(clip.Bottom * scale)),
-                    new Vector2((float)(area.Center.X * scale), (float)(area.Center.Y * scale)) - _thumbnail.DocumentCenter * (OverviewZoom * k), OverviewZoom * k, k);
-            }
-        }
-        if (_nativeGuide != guide) { _nativeGuide = guide; presenter.SetGuide(guide); }
-    }
     private Vector2 PanelSize => new((float)Bounds.Width, (float)Bounds.Height);
     private float OverviewZoom => CanvasCamera.Fit(_thumbnail.DocumentSize, PanelSize).Zoom;
     private Vector2 DocumentAt(Point p) => (new Vector2((float)p.X, (float)p.Y) - PanelSize / 2) / OverviewZoom + _thumbnail.DocumentCenter;
@@ -88,7 +51,6 @@ internal sealed class NavigatorPreview : Grid, IDisposable
     // Keep the four sides as one retained shape. Panning changes its transform, not its drawing or layout.
     internal void RefreshGuide()
     {
-        if (_presenter != null) return;
         if (_guideLayer.Parent == null || _canvas == null || Bounds.Width == 0 || Bounds.Height == 0) return;
         var view = _canvas.ViewSize;
         var camera = _canvas.Camera; var fit = OverviewZoom;
@@ -145,6 +107,6 @@ internal sealed class NavigatorPreview : Grid, IDisposable
     protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e) { base.OnPointerCaptureLost(e); _drag = null; }
     public void Dispose()
     {
-        ClearNativeGuide(); Children.Clear(); _thumbnail.Dispose(); _canvas = null;
+        Children.Clear(); _thumbnail.Dispose(); _canvas = null;
     }
 }

@@ -69,8 +69,6 @@ public sealed partial class StrokeArrangement : IDisposable
         public bool IsExterior => _id == 0;
         /// <summary>On the exterior face this returns the finite outlines, not an infinite fill.</summary>
         public PolygonMesh Mesh => _mesh ??= PolygonMesh.Take(FaceMesh(_map._handle, _id));
-        private ImmutableArray<PolygonRegion> _regions;
-        public ImmutableArray<PolygonRegion> Regions => _regions.IsDefault ? _regions = _map.ReadRegions(_id) : _regions;
     }
     public ReadOnlySpan<Face> BoundedFaces => _bounded ??= Enumerable.Range(1, IndexFaces(_handle)-1).Select(GetFace).ToArray();
     public Face Exterior => GetFace(0);

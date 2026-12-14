@@ -33,7 +33,6 @@ tar -xzf $Archive -C $source --strip-components=1 @entries
 git -C $source init --quiet
 if ($Component -in 'Vulkan','All') {
     git -C $source -c core.autocrlf=false apply "$PSScriptRoot/presentation.patch"
-    git -C $source -c core.autocrlf=false apply "$PSScriptRoot/first-frame.patch"
     dotnet pack "$PSScriptRoot/Avalonia.Vulkan.csproj" -c Release "-p:Upstream=$source" -o "$repo/packages"
 }
 if ($Component -in 'Win32Composition','All') {
@@ -46,16 +45,16 @@ if ($Component -in 'Win32Composition','All') {
 }
 if ($Component -in 'WindowBackground','All') {
     $background = "$PSScriptRoot/WindowBackground"
-    git -C $source -c core.autocrlf=false apply "$background/native-background.patch"
-    git -C $source -c core.autocrlf=false apply "$background/dx11-immediate.patch"
+    git -C $source -c core.autocrlf=false apply "$background/x11-background.patch"
+    git -C $source -c core.autocrlf=false apply "$background/dx11-device.patch"
+    git -C $source -c core.autocrlf=false apply "$background/dx11-presentation.patch"
     git -C $source -c core.autocrlf=false apply "$background/dxgi-window-retirement.patch"
     git -C $source -c core.autocrlf=false apply "$background/dx11-validation.patch"
     git -C $source -c core.autocrlf=false apply "$background/dxgi-resize.patch"
-    git -C $source -c core.autocrlf=false apply "$background/dx11-submission.patch"
     foreach ($backend in 'Windows/Avalonia.Win32','Avalonia.X11') {
         $name = Split-Path $backend -Leaf
         dotnet build "$source/src/$backend/$name.csproj" -c Release "-p:PackageId=Ciallo.Build.$name" -p:AvsSkipBuildingLegacyTargetFrameworks=true `
-            -p:DisableSourceLink=true "-p:FileVersion=12.2.1.1" "-p:Upstream=$source" "-p:CustomAfterMicrosoftCommonTargets=$background/BackendPackaging.targets"
+            -p:DisableSourceLink=true "-p:FileVersion=12.2.1.2" "-p:Upstream=$source" "-p:CustomAfterMicrosoftCommonTargets=$background/BackendPackaging.targets"
     }
     dotnet pack "$background/WindowBackground.nuspec" "-p:upstream=$source" -o "$repo/packages"
 }

@@ -44,7 +44,8 @@ public sealed class LiquifyToolTests
         InteractionManager.DispatchMotion([At(-4), At(0)]);
         var beforeRelease = geometry.Read(input.Canvas.Scene.Fields).Positions;
         Assert.Equal(new Vector2(8, 0), beforeRelease.Span[0]);
-        Assert.False(input.Canvas.Scene.Fields.TryRead(polygon, out _));
+        Assert.Contains(new Vector2(8, 0), polygon.Read(input.Canvas.Scene.Fields).Mesh.Vertices);
+        Assert.Contains(originalRing[0], polygon.Read(other.Scene.Fields).Mesh.Vertices);
         Assert.Equal(original[0], geometry.Read(other.Scene.Fields).Positions.Span[0]);
         Assert.Equal(original, samples.Positions.Value);
         InteractionManager.Cancel();

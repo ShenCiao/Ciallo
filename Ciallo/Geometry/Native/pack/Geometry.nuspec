@@ -2,7 +2,7 @@
 <package>
   <metadata>
     <id>Ciallo.Geometry.Native</id>
-    <version>0.3.0-preview.3</version>
+    <version>0.3.0-preview.4</version>
     <authors>Ciallo contributors</authors>
     <description>Native geometry runtime for Ciallo.</description>
     <license type="expression">AGPL-3.0-only</license>

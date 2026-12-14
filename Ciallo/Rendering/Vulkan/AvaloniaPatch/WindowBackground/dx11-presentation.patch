@@ -1,0 +1,70 @@
+--- a/src/Windows/Avalonia.Win32/Win32GlManager.cs
++++ b/src/Windows/Avalonia.Win32/Win32GlManager.cs
+@@ -4,4 +4,5 @@
+ using Avalonia.OpenGL;
+ using Avalonia.Platform;
++using Avalonia.Rendering;
+ using Avalonia.Vulkan;
+ using Avalonia.Win32.DComposition;
+@@ -51,7 +52,7 @@
+                 var egl = AngleWin32PlatformGraphicsFactory.TryCreate(AvaloniaLocator.Current.GetService<AngleOptions>() ?? new());
+
+-                if (egl is D3D11AngleWin32PlatformGraphics)
++                if (egl is D3D11AngleWin32PlatformGraphics graphics)
+                 {
+-                    TryRegisterComposition(opts);
++                    TryRegisterComposition(opts, graphics);
+                     return egl;
+                 }
+@@ -77,5 +78,21 @@
+     }
+
+-    private static void TryRegisterComposition(Win32PlatformOptions opts)
++    private sealed class CheckedTimer(IRenderTimer host, D3D11AngleWin32PlatformGraphics graphics) : IRenderTimer
++    {
++        public bool RunsInBackground => host.RunsInBackground;
++        public Action<TimeSpan>? Tick
++        {
++            get;
++            set
++            {
++                field = value;
++                // Run outside DefaultRenderLoop's catch, even on the tick that stops the timer.
++                host.Tick = value is null ? null : value + CheckDevice;
++            }
++        }
++        private void CheckDevice(TimeSpan elapsed) => graphics.ThrowIfUnavailable();
++    }
++
++    private static void TryRegisterComposition(Win32PlatformOptions opts, D3D11AngleWin32PlatformGraphics graphics)
+     {
+         if (opts.CompositionMode is null || !opts.CompositionMode.Any())
+@@ -105,4 +122,14 @@
+             }
+
++            // Keep the native window surfaces, but let the host own all D3D11 submissions.
++            if (compositionMode == Win32CompositionMode.LowLatencyDxgiSwapChain &&
++                AvaloniaLocator.Current.GetService<IRenderTimer>() is { } host)
++            {
++                AvaloniaLocator.CurrentMutable
++                    .Bind<IWindowsSurfaceFactory>().ToConstant(new DxgiConnection(new object()))
++                    .Bind<IRenderLoop>().ToConstant(RenderLoop.FromTimer(new CheckedTimer(host, graphics)));
++                return;
++            }
++
+             if (compositionMode == Win32CompositionMode.LowLatencyDxgiSwapChain
+                 && DxgiConnection.TryCreateAndRegister())
+--- a/src/Windows/Avalonia.Win32/DirectX/DxgiRenderTarget.cs
++++ b/src/Windows/Avalonia.Win32/DirectX/DxgiRenderTarget.cs
+@@ -36,3 +36,3 @@
+-            IUnknown pdevice = MicroComRuntime.CreateProxyFor<IUnknown>(((AngleWin32EglDisplay)context.Display).GetDirect3DDevice(), false);
++            using var pdevice = MicroComRuntime.CreateProxyFor<IUnknown>(((AngleWin32EglDisplay)context.Display).GetDirect3DDevice(), false);
+
+             _dxgiDevice = pdevice.QueryInterface<IDXGIDevice>();
+@@ -137,5 +137,5 @@
+                 var res = base.BeginDraw(_surface, _window.Size, _window.Scaling, () =>
+                 {
+-                    _swapChain.Present((ushort)0U, (ushort)0U);
++                    _swapChain.Present(0, 0x200); // DXGI_PRESENT_ALLOW_TEARING
+                     transaction?.Dispose();
+                     contextLock?.Dispose();

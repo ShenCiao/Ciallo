@@ -97,32 +97,28 @@ internal sealed unsafe class CanvasAttachment : IDisposable
     public readonly ImageView View, RawView, RenderView;
     internal const ImageUsageFlags Usage = ImageUsageFlags.ColorAttachmentBit | ImageUsageFlags.SampledBit | ImageUsageFlags.TransferSrcBit | ImageUsageFlags.TransferDstBit;
     public static ImageSubresourceRange ColorRange => new(ImageAspectFlags.ColorBit, 0, 1, 0, 1);
-    public CanvasAttachment(VulkanGraphicsDevice gpu, Extent2D extent, Format format, Image swapchainImage = default, uint textureLevels = 0, bool renderableTexture = false)
+    public CanvasAttachment(VulkanGraphicsDevice gpu, Extent2D extent, Format format, uint textureLevels = 0, bool renderableTexture = false)
     {
         _gpu = gpu;
         try
         {
-            if (swapchainImage.Handle != 0) Image = swapchainImage;
-            else
+            var ii = new ImageCreateInfo
             {
-                var ii = new ImageCreateInfo
-                {
-                    SType = StructureType.ImageCreateInfo,
-                    ImageType = ImageType.Type2D,
-                    Flags = textureLevels != 0 ? ImageCreateFlags.CreateMutableFormatBit : 0,
-                    Format = format,
-                    Extent = new(extent.Width, extent.Height, 1),
-                    MipLevels = Math.Max(1u, textureLevels),
-                    ArrayLayers = 1,
-                    Samples = SampleCountFlags.Count1Bit,
-                    Tiling = ImageTiling.Optimal,
-                    Usage = Usage
-                };
-                var memory = new Vma.VmaAllocationCreateInfo { usage = Vma.VmaMemoryUsage.AutoPreferDevice, requiredFlags = Vma.VkMemoryPropertyFlags.DeviceLocal };
-                // Both bindings describe the native VkImageCreateInfo ABI.
-                Check((Result)VmaApi.vmaCreateImage(gpu.Allocator, (Vma.VkImageCreateInfo*)&ii, &memory, out var image, out _allocation, out _), "allocate layer image");
-                Image = new(image.Handle);
-            }
+                SType = StructureType.ImageCreateInfo,
+                ImageType = ImageType.Type2D,
+                Flags = textureLevels != 0 ? ImageCreateFlags.CreateMutableFormatBit : 0,
+                Format = format,
+                Extent = new(extent.Width, extent.Height, 1),
+                MipLevels = Math.Max(1u, textureLevels),
+                ArrayLayers = 1,
+                Samples = SampleCountFlags.Count1Bit,
+                Tiling = ImageTiling.Optimal,
+                Usage = Usage
+            };
+            var memory = new Vma.VmaAllocationCreateInfo { usage = Vma.VmaMemoryUsage.AutoPreferDevice, requiredFlags = Vma.VkMemoryPropertyFlags.DeviceLocal };
+            // Both bindings describe the native VkImageCreateInfo ABI.
+            Check((Result)VmaApi.vmaCreateImage(gpu.Allocator, (Vma.VkImageCreateInfo*)&ii, &memory, out var image, out _allocation, out _), "allocate layer image");
+            Image = new(image.Handle);
             var vi = new ImageViewCreateInfo { SType = StructureType.ImageViewCreateInfo, Image = Image, Format = format, ViewType = ImageViewType.Type2D, SubresourceRange = ColorRange };
             if (textureLevels != 0)
             {

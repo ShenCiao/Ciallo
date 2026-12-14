@@ -36,9 +36,5 @@ internal sealed class DockResizeTrace : EventSource
 
 internal enum ResizePhase
 {
-    PointerDown, PointerMove, PointerUp, LayoutPixels, CanvasHwndSize, HolderHwndSize,
-    EditorPaint, FrameFenceBegin, FrameFenceEnd, FrameRequest, RebuildBegin, NativeExtent,
-    RetireQueueLock, RetireQueueIdle, RetireQueueDone, Destroyed, SwapchainCreated,
-    ViewportAllocated, CommandsRecorded, AcquireBegin, AcquireResult, SubmitBegin,
-    PresentQueueLock, PresentBegin, PresentResult, CanvasThreadExit, PresentedSize, SurfaceHwndSize
+    PointerDown, PointerMove, PointerUp, LayoutPixels
 }

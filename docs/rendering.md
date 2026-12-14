@@ -70,7 +70,7 @@ Windows 在合成器首次创建主窗口渲染目标时发布 ANGLE 的设备�
 
 Vulkan 和 Metal：图片导入或编辑产生最终的 `ImageTexture` 时，就应将该版本加入 GPU 上传队列。
 同一版本只上传一次，笔刷参数预览和笔画渲染共用这张纹理。
-Vulkan 双队列下，离屏预览与 Skia 在同一编辑器队列，交接不等待画布。纹理以后用作画布输入时，由实际绘制在 GPU 上等待编辑器上传时间线；整窗 UI 副本仍由独立的就绪信号交接。
+Vulkan 离屏预览与 Skia 使用同一编辑器队列。若画布使用独立队列，首次使用新纹理的绘制在 GPU 上等待该纹理的上传时间线值，不等待后续无关上传。
 
 - D3D11 的 immediate context 只由提交线程使用。后台导出独立录制，提交线程执行命令及 `Map`／`Unmap`，导出线程拷贝像素并编码。冻结预览首次生成像素时也在提交线程执行，不得持有位图锁等它返回。
 - Vulkan instance 和 device 由应用创建，通过 `CustomSharedDevice` 交给 Avalonia。
@@ -83,8 +83,7 @@ Vulkan 双队列下，离屏预览与 Skia 在同一编辑器队列，交接不�
   GPU 资源访问仍需要正确的 barrier／semaphore；队列锁不替代 GPU 同步。
 
 基础层使用 Avalonia 的不稳定底层 API，适配代码限定在 `Rendering`。
-升级 Avalonia 时必须核对 `AvaloniaGraphicsBridge`、`IMetalDevice`、Vulkan 接口及
-Skia 上下文创建行为。
+升级 Avalonia 时必须核对 `AvaloniaGraphicsBridge`、`IDirect3D11TexturePlatformSurface2`、`IMetalDevice`、Vulkan 接口及 Skia 上下文创建行为。定制包的职责、重建及验证见[窗口呈现与销毁补丁](../Ciallo/Rendering/Vulkan/AvaloniaPatch/README.md)。
 
 ## 帧调度和原生表面
 
@@ -92,6 +91,8 @@ Skia 上下文创建行为。
 
 Windows 保留进程生命周期内的高精度计时策略，包括空闲、遮挡和最小化期间。
 Windows 的 Avalonia 合成器按需唤醒，处理完界面更新后还会继续回调几次。回调不一定绘制，频率也不受屏幕刷新率限制。画布提交不主动触发 GUI 重绘。
+
+Windows 主画布的缩放、旋转过渡由 DX11 画布提交节奏驱动，不依赖导航器或其他 GUI 控件重绘。录制线程交出当前帧后，通知 UI 线程为下一帧更新相机，不等待回调。布局调整暂停画布呈现时，过渡由 Avalonia 的动画时钟继续推进。
 
 Windows 桌面进程请求 HighQoS 和 `AboveNormal` 进程优先级。UI／输入线程请求 MMCSS `Games`／`AVRT_PRIORITY_CRITICAL` 和 `THREAD_PRIORITY_TIME_CRITICAL`。DX11 的画布录制线程和共享提交线程都请求 `AboveNormal` 线程优先级，不注册 MMCSS。
 

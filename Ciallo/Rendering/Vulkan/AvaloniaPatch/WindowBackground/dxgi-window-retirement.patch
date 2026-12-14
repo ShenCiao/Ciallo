@@ -1,6 +1,6 @@
 --- a/src/Windows/Avalonia.Win32/WindowImpl.cs
 +++ b/src/Windows/Avalonia.Win32/WindowImpl.cs
-@@ -1394,4 +1394,10 @@
+@@ -1366,4 +1366,10 @@
          private void BeforeCloseCleanup(bool isDisposing)
          {
 +            // Retire this composition target while DXGI may still use its HWND. Waiting

@@ -17,20 +17,16 @@ using Traits = CGAL::Arr_polyline_traits_2<CGAL::Arr_segment_traits_2<Kernel>>;
 using Arr = CGAL::Arrangement_with_history_2<Traits>;
 using Face = Arr::Face_const_handle;
 
-Polygon boundary(Arr::Ccb_halfedge_const_circulator start) {
-    Polygon ring;
+void append_boundary(Arr::Ccb_halfedge_const_circulator start, std::vector<BoundaryEdge> &edges) {
     auto e = start;
     do {
-        // A halfedge can contain several segments; traverse them in halfedge direction.
+        // Spurs and bridges are traversed on both sides by the same face.
+        // Only separating edges bound the fill, regardless of stroke count.
+        if (e->face() == e->twin()->face()) continue;
         const auto &line = e->curve();
-        auto first = line.points_begin(), last = std::prev(line.points_end());
-        if (e->source()->point() == *first) {
-            for (auto p = first; p != last; ++p) ring.push_back(*p);
-        } else {
-            for (auto p = last; p != first; --p) ring.push_back(*p);
-        }
+        for (auto s = line.subcurves_begin(); s != line.subcurves_end(); ++s)
+            edges.emplace_back(s->source(), s->target());
     } while (++e != start);
-    return ring;
 }
 }
 
@@ -132,18 +128,12 @@ void ciallo_arr_locate_many(CialloArrangement *m,const CialloPoint *seeds,int32_
         if (auto f=std::get_if<Face>(&hit)) lookup.at(p)=face_id(*m,*f);
     for (int i=0;i<count;++i) ids[i]=lookup.at(Point(seeds[i].x,seeds[i].y));
 }
-static Rings face_rings(const CialloArrangement *m, int32_t id) {
-    auto f = m->faces.at(id);
-    Rings rings;
-    if (!f->is_unbounded()) rings.push_back(boundary(f->outer_ccb()));
-    for (auto h = f->holes_begin(); h != f->holes_end(); ++h) rings.push_back(boundary(*h));
-    return rings;
-}
 CialloMesh *ciallo_arr_face_mesh(const CialloArrangement *m, int32_t id) {
-    return triangulate(face_rings(m,id));
-}
-CialloContours *ciallo_arr_contours(const CialloArrangement *m, int32_t id) {
-    return contours(face_rings(m,id));
+    auto f = m->faces.at(id);
+    std::vector<BoundaryEdge> edges;
+    if (!f->is_unbounded()) append_boundary(f->outer_ccb(), edges);
+    for (auto h = f->holes_begin(); h != f->holes_end(); ++h) append_boundary(*h, edges);
+    return triangulate_face(edges);
 }
 
 struct CialloHits {

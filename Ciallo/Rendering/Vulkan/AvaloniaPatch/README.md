@@ -1,11 +1,29 @@
 # Avalonia 12.2.1：窗口呈现与销毁补丁
 
-上游固定为 `12.2.1`（`f82550b9cd828c89a362de308cf57e433b6f147f`）。日常构建直接还原仓库 `packages/` 里的 Git LFS 包，不需要编译 Avalonia 或修改全局 NuGet 缓存。补丁均保留程序集身份 `12.2.1.0`，文件版本为 `12.2.1.1`。
+上游固定为 `12.2.1`（`f82550b9cd828c89a362de308cf57e433b6f147f`）。日常构建从仓库 `Ciallo/packages/` 还原 Git LFS 包，无需编译 Avalonia 或修改全局 NuGet 缓存。补丁保持程序集身份 `12.2.1.0`。
 
-- **`Ciallo.Avalonia.Vulkan`**（`presentation.patch`）：修正 Skia 窗口图像到交换链的 blit 屏障；首次使用交换链图像的是复制阶段。呈现完成信号量按交换链图像持有，不能在显示系统用完前复用。获取图像返回 `SUBOPTIMAL` 时仍需消费这次获取，再重建交换链。Windows 上首次绘制时，`first-frame.patch` 让驱动创建窗口交换链与 Skia 绘制首帧并行，到取交换链图像时才汇合。窗口关闭仍等待合成器；在 UI 线程绘制时、已有交换链的窗口缩放或重建时，仍同步创建。主窗口通过 `IVulkanFrameSink` 实现上游的 `IVulkanRenderTargetPlatformSurface`：后端保留完整 UI 图像（支持增量重绘），不为此目标创建 WSI 交换链。`OnFrameRendered(VulkanImageInfo image)` 在 Skia 提交后、仍持有设备主队列锁时调用，不表示 GPU 已执行完成。图像为顶端向下的 BGRA8 UNORM；消费方只能在回调期间向同一队列提交读取，并将布局恢复为 `image.Layout`。不得保存该句柄供后续帧使用。需要跨队列或跨帧读取时，由消费方复制到自己持有的纹理并同步其生存期。
-- **`Ciallo.Avalonia.Win32Composition`**（`Win32Composition/`）：只在 Windows 替换运行时的 `Avalonia.Base.dll`。UI 线程同步等合成器绘制、缩放或销毁原生窗口时，另一线程的 DXGI 调用可能同步向窗口发送消息。等待期间只处理 Win32 **发送**的消息，不取出排队的输入、定时器或 Dispatcher 任务。绘制等待 `Rendered`，销毁等待 `Processed`。Ciallo 在 UI 线程同步等待 D3D11 提交时也使用同一份 `Win32CompositionWait.cs`。
-- **`Ciallo.Avalonia.WindowBackground`**（`WindowBackground/`）：`dx11-immediate.patch` 让 ANGLE 上下文共享设备；低延迟 DXGI 路径使用允许 tearing 的 Present。`dx11-submission.patch` 让 Avalonia 通过 Ciallo 注册的 `IRenderTimer` 在共享提交线程上绘制。共享 Display 丢失或 EGL 创建上下文失败时，在 Avalonia 渲染循环的异常处理之外报告错误并终止，不重试失效设备。`dxgi-resize.patch` 让原生窗口在下一帧到达前按原像素尺寸显示旧画面；Ciallo 自有的主窗口交换链也采用 `DXGI_SCALING_NONE`。DXGI 原生窗口关闭时，`dxgi-window-retirement.patch` 在 HWND 仍有效时同步注销该窗口的合成目标；打开和正常绘制不等待这个屏障。在 Windows 上，不透明纯色 Vulkan 窗口照常显示和布局，但桌面合成器只在本次打开的首批内容渲染后呈现窗口。原生背景画刷仅在同步显示期间有效；之后的 `WM_PAINT` 不再用底色覆盖内容。Linux/X11 在映射 24 位 TrueColor 窗口前设置外窗和渲染子窗的背景像素。macOS 仍使用上游 AppKit 后端。
+| 包 | 包版本 | 运行时文件 | 文件版本 |
+|---|---|---|---|
+| `Ciallo.Avalonia.Vulkan` | `12.2.1-ciallo.2` | `Avalonia.Vulkan.dll` | `12.2.1.2` |
+| `Ciallo.Avalonia.WindowBackground` | `12.2.1-ciallo.2` | Windows 的 `Avalonia.Win32.dll`、Linux 的 `Avalonia.X11.dll` | `12.2.1.2` |
+| `Ciallo.Avalonia.Win32Composition` | `12.2.1-ciallo.1` | Windows 的 `Avalonia.Base.dll` | `12.2.1.1` |
 
-维护时运行 `pwsh -File Rendering/Vulkan/AvaloniaPatch/Rebuild.ps1 -Component Win32Composition`（或 `Vulkan`、`WindowBackground`）。需要项目指定的 .NET SDK、Git、tar；`-Archive` 可指定已下载的官方源码包。补丁变更应分配新的包版本，不覆盖已分发的同版本包。
+## Windows：共享设备与提交线程
 
-升级 Avalonia 时独立检查各补丁，上游解决后移除相应的本地引用。开启 Vulkan 同步校验，在有原生画布的窗口反复开关菜单、工具提示、改变窗口大小、拖动画布，最后关闭主窗。在 Windows 上另测打开文档后静置、主画布拖动、Dock 分割、导出和关闭窗口，覆盖 Steam Overlay 开关两种情况。验证同步绘制和弹窗销毁时，让合成线程向主窗口 `SendMessage`；它应在等待结束前得到答复，而同时用 `PostMessage` 投递的消息应在等待结束后才处理。
+- `dx11-device.patch`：一个 ANGLE Display 持有进程共享的 D3D11 设备。Display 丢失时从原设备读取移除原因；EGL 创建上下文失败时保留原始异常。不得单独为 GUI 重建设备，画布仍持有这个设备上的纹理和命令。
+- `dx11-presentation.patch`：Ciallo 在初始化 Win32 前注册 `IRenderTimer`。`Win32GlManager` 为低延迟 DXGI 模式选用该时钟，复用上游 `DxgiConnection` 创建原生窗口表面，不启动其 VBlank 线程。`CheckedTimer` 在 Avalonia 渲染回调返回后检查设备，确保丢失或创建失败不会被渲染循环吞掉，即使本轮已停止计时器。弹窗和浮动窗口使用允许 tearing 的 `Present`；主窗口交换链由 [Ciallo 自己管理](../../../../docs/rendering.md)。
+- `dx11-validation.patch`：`--dx11-validation` 在同一设备和 DXGI 工厂上开启调试层。显式要求校验时，初始化失败不能回退到未校验的后端。
+- `dxgi-resize.patch`：原生窗口使用 `DXGI_SCALING_NONE`，尺寸变化后、下一帧到达前保持旧画面的像素尺寸。
+- `dxgi-window-retirement.patch`：关闭原生窗口时在 HWND 仍有效期间同步注销合成目标，避免首帧呈现与窗口销毁竞争。打开和正常绘制不等待这个屏障。
+- `Win32Composition/window-disposal.patch`：UI 线程同步等待合成器绘制、缩放或销毁窗口时，DXGI 可能同步向窗口发送消息。等待期间只处理 Win32 **发送**的消息，不取出排队的输入、定时器或 Dispatcher 任务。绘制等待 `Rendered`，销毁等待 `Processed`。Ciallo 在 UI 线程同步等待 D3D11 提交时也使用 `Win32CompositionWait.cs`。
+
+## Linux：Vulkan 与 X11
+
+- `presentation.patch` 修正 Skia 窗口图像到交换链的 blit 屏障，首次使用交换链图像的是复制阶段。呈现完成信号量按交换链图像持有，不能在显示系统用完前复用。获取图像返回 `SUBOPTIMAL` 时仍需消费这次获取，再重建交换链。
+- `x11-background.patch` 在映射 24 位 TrueColor 窗口前设置外窗和渲染子窗的背景像素。
+
+## 维护与验证
+
+在 `Ciallo/` 运行 `pwsh -File Rendering/Vulkan/AvaloniaPatch/Rebuild.ps1 -Component WindowBackground`（或 `Vulkan`、`Win32Composition`）。需要项目指定的 .NET SDK、Git、tar；`-Archive` 可指定已下载的官方源码包。补丁变更应分配新的包版本，同步更新项目引用和文件版本，不覆盖已分发的同版本包。核对实际加载的 DLL，不能只看输出目录根部的文件。
+
+升级时逐项核对补丁，上游解决后移除对应补丁。Windows 上打开文档后静置、拖动画布、分割 Dock、调整窗口大小、导出、快速开关弹窗并退出，覆盖 Steam Overlay 开关两种情况。用 `Ciallo-Dx11` 确认 GUI 绘制、命令执行和 `Present` 在同一线程。验证同步等待时，合成线程向主窗口 `SendMessage` 应在等待结束前得到答复，`PostMessage` 投递的消息应在等待结束后才处理。Linux 上开启 Vulkan 同步校验，覆盖菜单、工具提示、窗口缩放、画布拖动和关闭。

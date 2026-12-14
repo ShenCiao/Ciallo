@@ -13,7 +13,7 @@ def blob(p):
     size = C.WINFUNCTYPE(C.c_size_t,C.c_void_p)(table[4])(p)
     return C.string_at(addr,size)
 
-for name in ['stroke','fill','image','composite','present','editor']:
+for name in ['stroke','fill','image','composite','present']:
     for stage, entry in [('vert','vertexMain'),('frag','fragmentMain')] + ([('frag','sourceMain')] if name=='composite' else []):
         hlsl = subprocess.check_output(['spirv-cross',str(root/(name+'.spv')),'--hlsl','--shader-model','50','--flip-vert-y','--stage',stage,'--entry',entry]).decode()
         # Flatten Vulkan descriptor set 1 into its own SRV slots. SV_InstanceID on D3D11

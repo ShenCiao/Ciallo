@@ -2,9 +2,9 @@
 <package>
   <metadata>
     <id>Ciallo.Avalonia.WindowBackground</id>
-    <version>12.2.1-ciallo.1</version>
+    <version>12.2.1-ciallo.2</version>
     <authors>AvaloniaUI; Ciallo contributors</authors>
-    <description>Avalonia 12.2.1: uncapped single-device Win32 DXGI presentation, present opaque Win32 Vulkan windows with their first frame and use the window background for X11 mapping.</description>
+    <description>Avalonia 12.2.1: single-device Win32 DXGI presentation on the host submission thread and native X11 window backgrounds.</description>
     <license type="file">licence.md</license>
     <repository type="git" url="https://github.com/AvaloniaUI/Avalonia" commit="f82550b9cd828c89a362de308cf57e433b6f147f" />
     <dependencies><group targetFramework="net10.0">
@@ -15,11 +15,11 @@
     <file src="$upstream$/src/Windows/Avalonia.Win32/bin/Release/net10.0/Avalonia.Win32.dll" target="runtimes/win/lib/net10.0" />
     <file src="$upstream$/src/Avalonia.X11/bin/Release/net10.0/Avalonia.X11.dll" target="runtimes/linux/lib/net10.0" />
     <file src="$upstream$/licence.md" target="/" />
-    <file src="dx11-immediate.patch" target="/" />
-    <file src="dx11-submission.patch" target="/" />
+    <file src="dx11-device.patch" target="/" />
+    <file src="dx11-presentation.patch" target="/" />
     <file src="dx11-validation.patch" target="/" />
     <file src="dxgi-window-retirement.patch" target="/" />
     <file src="dxgi-resize.patch" target="/" />
-    <file src="native-background.patch" target="/" />
+    <file src="x11-background.patch" target="/" />
   </files>
 </package>

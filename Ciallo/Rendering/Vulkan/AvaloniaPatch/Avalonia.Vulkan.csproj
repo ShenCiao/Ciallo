@@ -3,10 +3,10 @@
     <TargetFramework>net10.0</TargetFramework>
     <AssemblyName>Avalonia.Vulkan</AssemblyName>
     <PackageId>Ciallo.Avalonia.Vulkan</PackageId>
-    <Version>12.2.1-ciallo.1</Version>
+    <Version>12.2.1-ciallo.2</Version>
     <!-- Keep the ABI identity; the higher file version wins SDK assembly conflict resolution. -->
     <AssemblyVersion>12.2.1.0</AssemblyVersion>
-    <FileVersion>12.2.1.1</FileVersion>
+    <FileVersion>12.2.1.2</FileVersion>
     <RepositoryUrl>https://github.com/AvaloniaUI/Avalonia</RepositoryUrl>
     <RepositoryCommit>f82550b9cd828c89a362de308cf57e433b6f147f</RepositoryCommit>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
@@ -16,7 +16,7 @@
     <Nullable>enable</Nullable>
     <EnableDefaultItems>false</EnableDefaultItems>
     <Authors>AvaloniaUI; Ciallo contributors</Authors>
-    <Description>Avalonia 12.2.1 Vulkan window presentation with synchronized presentation and overlapping Win32 first-frame swapchain creation.</Description>
+    <Description>Avalonia 12.2.1 Vulkan window presentation with synchronized image transfers and per-image presentation semaphores.</Description>
     <PackageLicenseFile>licence.md</PackageLicenseFile>
   </PropertyGroup>
   <ItemGroup>
@@ -25,9 +25,8 @@
     <Reference Include="Avalonia.Base" HintPath="$(PkgAvalonia)/lib/net10.0/Avalonia.Base.dll" Private="false" />
     <Reference Include="Avalonia.Controls" HintPath="$(PkgAvalonia)/lib/net10.0/Avalonia.Controls.dll" Private="false" />
     <Compile Include="$(Upstream)/src/Avalonia.Vulkan/*.cs;$(Upstream)/src/Avalonia.Vulkan/Interop/*.cs;$(Upstream)/src/Avalonia.Vulkan/UnmanagedInterop/*.cs" />
-    <Compile Include="VulkanFrameSinkTarget.cs" />
     <ProjectReference Include="Bindings/Bindings.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
-    <None Include="$(Upstream)/licence.md;presentation.patch;first-frame.patch;VulkanFrameSinkTarget.cs" Pack="true" PackagePath="/" />
+    <None Include="$(Upstream)/licence.md;presentation.patch" Pack="true" PackagePath="/" />
   </ItemGroup>
   <Import Project="$(Upstream)/build/TrimmingEnable.props" />
 </Project>

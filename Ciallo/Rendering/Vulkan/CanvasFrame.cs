@@ -6,10 +6,7 @@ namespace Ciallo.Rendering.Vulkan;
 
 // A shared background, the selected exposure and a shared foreground, in paint order.
 internal readonly record struct ExposureCommands(Cmd Background, Cmd Exposure, Cmd Foreground);
-internal readonly record struct CanvasCommands(ExposureCommands Content, Cmd Overlay, Cmd Underlay, ulong ReadyAt = 0)
-{
-    public CanvasCommands WithInput(ulong readyAt) => this with { ReadyAt = Math.Max(ReadyAt, readyAt) };
-}
+internal readonly record struct CanvasCommands(ExposureCommands Content, Cmd Overlay, Cmd Underlay, ulong ReadyAt = 0);
 
 internal sealed unsafe class CanvasFrame : IDisposable
 {
@@ -28,10 +25,6 @@ internal sealed unsafe class CanvasFrame : IDisposable
         var fi = new FenceCreateInfo { SType = StructureType.FenceCreateInfo };
         Check(gpu.Vk.CreateFence(gpu.Native, &fi, null, out _fence), "create canvas fence");
     }
-    public bool IsComplete => !_pending || _gpu.Vk.GetFenceStatus(_gpu.Native, _fence) switch
-    {
-        Result.Success => true, Result.NotReady => false, var r => throw new InvalidOperationException($"editor fence: {r}")
-    };
     public void Wait()
     {
         if (!_pending) return;
@@ -45,7 +38,8 @@ internal sealed unsafe class CanvasFrame : IDisposable
         Check(_gpu.Vk.BeginCommandBuffer(Cmd, &begin), "begin canvas commands");
     }
     public void End() => Check(_gpu.Vk.EndCommandBuffer(Cmd), "end canvas commands");
-    public ulong Submit(Silk.NET.Vulkan.Semaphore acquired = default, Silk.NET.Vulkan.Semaphore finished = default, Silk.NET.Vulkan.Queue? queue = null, PipelineStageFlags waitStage = PipelineStageFlags.ColorAttachmentOutputBit, CanvasCommands layers = default, string operation = "submit canvas frame", Silk.NET.Vulkan.Semaphore published = default, bool publishUpload = false)
+    public ulong Submit(Silk.NET.Vulkan.Queue? queue = null, CanvasCommands layers = default,
+        string operation = "submit canvas frame", bool publishUpload = false)
     {
         Cmd* commands = stackalloc Cmd[6];
         uint count = 0;
@@ -55,36 +49,30 @@ internal sealed unsafe class CanvasFrame : IDisposable
         if (layers.Content.Foreground.Handle != 0) commands[count++] = layers.Content.Foreground;
         if (layers.Overlay.Handle != 0) commands[count++] = layers.Overlay;
         commands[count++] = Cmd;
-        var waits = stackalloc Silk.NET.Vulkan.Semaphore[3] { acquired, published, default };
-        var stages = stackalloc PipelineStageFlags[3] { waitStage, PipelineStageFlags.FragmentShaderBit, default };
-        var submit = new SubmitInfo
-        {
-            SType = StructureType.SubmitInfo, CommandBufferCount = count, PCommandBuffers = commands,
-            WaitSemaphoreCount = published.Handle != 0 ? 2u : acquired.Handle == 0 ? 0u : 1u, PWaitSemaphores = waits, PWaitDstStageMask = stages,
-            SignalSemaphoreCount = finished.Handle == 0 ? 0u : 1u, PSignalSemaphores = &finished
-        };
+        var submit = new SubmitInfo { SType = StructureType.SubmitInfo, CommandBufferCount = count, PCommandBuffers = commands };
         Check(_gpu.Vk.ResetFences(_gpu.Native, 1, in _fence), "reset canvas fence");
         ulong signal = 0;
         using (queue.HasValue ? _gpu.LockCanvasQueue() : _gpu.LockQueue())
         {
-            // The timeline belongs to the editor queue. A native draw imports its inputs once;
-            // neither an editor-only read nor a subsequent draw has to rendezvous with another queue.
+            // Import uploads and completed readbacks once, on the first canvas submission that needs them.
             ulong need = queue.HasValue ? Math.Max(layers.ReadyAt, _gpu.AfterReadback) : 0;
-            ulong* values = stackalloc ulong[3] { 0, 0, 0 };
+            var upload = _gpu.UploadTimeline;
+            var stage = PipelineStageFlags.AllCommandsBit;
             var timeline = new TimelineSemaphoreSubmitInfo { SType = StructureType.TimelineSemaphoreSubmitInfo };
             if (queue.HasValue && need > _gpu.CanvasUploadSeen)
             {
-                uint i = submit.WaitSemaphoreCount++;
-                waits[i] = _gpu.UploadTimeline; stages[i] = PipelineStageFlags.AllCommandsBit; values[i] = need;
-                timeline.WaitSemaphoreValueCount = submit.WaitSemaphoreCount; timeline.PWaitSemaphoreValues = values;
-                // Binary semaphore values are ignored but their array entries are required.
-                timeline.SignalSemaphoreValueCount = submit.SignalSemaphoreCount; timeline.PSignalSemaphoreValues = &signal;
+                submit.WaitSemaphoreCount = timeline.WaitSemaphoreValueCount = 1;
+                submit.PWaitSemaphores = &upload;
+                submit.PWaitDstStageMask = &stage;
+                timeline.PWaitSemaphoreValues = &need;
                 submit.PNext = &timeline;
             }
             if (publishUpload && _gpu.HasIndependentCanvasQueue)
             {
-                finished = _gpu.UploadTimeline; signal = ++_gpu.EditorUploadIssued;
-                submit.SignalSemaphoreCount = 1; timeline.SignalSemaphoreValueCount = 1; timeline.PSignalSemaphoreValues = &signal;
+                signal = ++_gpu.EditorUploadIssued;
+                submit.SignalSemaphoreCount = timeline.SignalSemaphoreValueCount = 1;
+                submit.PSignalSemaphores = &upload;
+                timeline.PSignalSemaphoreValues = &signal;
                 submit.PNext = &timeline;
             }
             Check(_gpu.Vk.QueueSubmit(queue ?? new(_gpu.QueueHandle), 1, &submit, _fence), operation);

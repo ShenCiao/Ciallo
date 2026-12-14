@@ -9,7 +9,7 @@ public static class ConnectPolygonHoles
 {
     /// <summary>
     /// Merges holes into the outer polygon by inserting bridge edges.
-    /// The result is a weakly simple ring with duplicated bridge vertices, suitable for polygon repair.
+    /// The result is a weakly simple ring with duplicated bridge vertices, for even-odd filling.
     /// </summary>
     /// <param name="polygonWithHoles">First array is outer polygon (CCW), other arrays are holes (CW)</param>
     /// <returns>Single merged polygon ring</returns>

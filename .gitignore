@@ -199,6 +199,8 @@ PublishScripts/
 **/[Pp]ackages/*
 # except build/, which is used as an MSBuild target.
 !**/[Pp]ackages/build/
+# Patched Avalonia packages are a checked-in NuGet source, not restore output.
+!/Ciallo/packages/Ciallo.Avalonia.*.nupkg
 # Uncomment if necessary however generally it will be regenerated when needed
 #!**/[Pp]ackages/repositories.config
 # NuGet v3's project.json files produces more ignorable files

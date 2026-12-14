@@ -25,6 +25,11 @@ internal sealed partial class NavigatorPanel : UserControl, IDisposable
         bool reading = false;
         (float Zoom, float Rotation, bool MirrorX, bool MirrorY) shown = default;
         Preview.Connect(canvas, ReadCamera);
+        Preview.PointerWheelChanged += (_, e) =>
+        {
+            canvas.StepCamera(canvas.ViewSize / 2, zoomFactor: MathF.Pow(1 + AppPreference.MouseWheelZoomFactor.Value, (float)e.Delta.Y));
+            e.Handled = true;
+        };
         ShowGuide.PropertyChanged += (_, e) =>
         {
             if (e.Property == MenuItem.IsCheckedProperty) Preview.SetGuideVisible(ShowGuide.IsChecked);

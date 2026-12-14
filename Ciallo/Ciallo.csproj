@@ -20,11 +20,11 @@
     <DefaultItemExcludes>$(DefaultItemExcludes);Tests/**;artifacts/**;Geometry/Native/**;Rendering/Vulkan/AvaloniaPatch/**;InkStrokeModeler/**;SourceGeneration/**</DefaultItemExcludes>
   </PropertyGroup>
   <ItemGroup>
-    <!-- Avalonia 12.2.1 window presentation and first-frame scheduling; see Rendering/Vulkan/AvaloniaPatch. -->
-    <PackageReference Include="Ciallo.Avalonia.Vulkan" GeneratePathProperty="true" Version="[12.2.1-ciallo.1]" />
+    <!-- Avalonia 12.2.1 window presentation; see Rendering/Vulkan/AvaloniaPatch. -->
+    <PackageReference Include="Ciallo.Avalonia.Vulkan" Version="[12.2.1-ciallo.2]" />
     <!-- Runtime-only fix for synchronous compositor waits; other platforms use upstream Avalonia.Base. -->
     <PackageReference Include="Ciallo.Avalonia.Win32Composition" Version="[12.2.1-ciallo.1]" />
-    <PackageReference Include="Ciallo.Avalonia.WindowBackground" Version="[12.2.1-ciallo.1]" />
+    <PackageReference Include="Ciallo.Avalonia.WindowBackground" Version="[12.2.1-ciallo.2]" />
     <PackageReference Include="Avalonia.Desktop" Version="12.2.1" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.1" />
     <PackageReference Include="Serilog" Version="4.4.0" />
@@ -84,15 +84,6 @@
   <ItemGroup Condition="$([MSBuild]::IsOSPlatform('OSX'))">
     <None Include="$(MSBuildProjectDirectory)/obj/$(Configuration)/$(TargetFramework)/native/libCialloPaint.dylib" Link="libCialloPaint.dylib" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
-  <!-- Avalonia's private-API target adds all upstream implementation DLLs just before compilation. -->
-  <Target Name="UseFrameSinkAssembly" AfterTargets="AddReferencePathsToRealAvaloniaAssemblies">
-    <ItemGroup>
-      <ReferencePath Remove="@(ReferencePath)" Condition="'%(ReferencePath.Filename)' == 'Avalonia.Vulkan'" />
-      <ReferencePathWithRefAssemblies Remove="@(ReferencePathWithRefAssemblies)" Condition="'%(ReferencePathWithRefAssemblies.Filename)' == 'Avalonia.Vulkan'" />
-      <ReferencePath Include="$(PkgCiallo_Avalonia_Vulkan)/lib/net10.0/Avalonia.Vulkan.dll" />
-      <ReferencePathWithRefAssemblies Include="$(PkgCiallo_Avalonia_Vulkan)/lib/net10.0/Avalonia.Vulkan.dll" />
-    </ItemGroup>
-  </Target>
   <Target Name="RecordGitCommit" BeforeTargets="GetAssemblyAttributes" DependsOnTargets="InitializeSourceControlInformation">
     <ItemGroup Condition="'$(SourceRevisionId)' != ''">
       <AssemblyMetadata Include="GitCommit" Value="$(SourceRevisionId)" />

@@ -39,6 +39,7 @@ typedef struct {
     const int32_t *indices;
     int32_t vertex_count, index_count;
 } CialloTriangles;
+// Closed walk, even-odd coverage. Retracing an edge cancels its contribution.
 CIALLO_API CialloMesh *ciallo_polygon_fill(const CialloPoint *points, int32_t count);
 CIALLO_API void ciallo_mesh_read(const CialloMesh *mesh, CialloTriangles *out);
 CIALLO_API void ciallo_mesh_free(CialloMesh *mesh);
@@ -66,15 +67,6 @@ CIALLO_API CialloHits *ciallo_arr_intervals(CialloArrangement *map, const Ciallo
 CIALLO_API const CialloIntersection *ciallo_hits_intersections(const CialloHits *hits, int32_t *count);
 CIALLO_API const CialloInterval *ciallo_hits_intervals(const CialloHits *hits, int32_t *count);
 CIALLO_API int32_t ciallo_arr_endpoints(CialloArrangement *map, int64_t source, CialloEndpoints *out);
-typedef struct CialloContours CialloContours;
-typedef struct {
-    const CialloPoint *points;
-    const int32_t *ring_sizes, *polygon_sizes;
-    int32_t polygon_count;
-} CialloContourView;
-CIALLO_API CialloContours *ciallo_arr_contours(const CialloArrangement *map, int32_t face);
-CIALLO_API void ciallo_contours_read(const CialloContours *contours, CialloContourView *out);
-CIALLO_API void ciallo_contours_free(CialloContours *contours);
 #ifdef __cplusplus
 }
 #endif

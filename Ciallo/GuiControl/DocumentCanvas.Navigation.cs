@@ -13,6 +13,7 @@ internal sealed partial class DocumentCanvas
         public CanvasCamera Start, Target;
         public Vector2 Anchor;
         public long Started;
+        private Action? _advance;
 
         public CanvasCamera Sample(long now)
         {
@@ -24,13 +25,15 @@ internal sealed partial class DocumentCanvas
                 float.Lerp(Start.Rotation, Target.Rotation, t));
         }
 
-        public void Advance(TimeSpan _)
+        public void RequestFrame() => canvas.RequestCanvasFrame(_advance ??= Advance);
+
+        private void Advance()
         {
             if (canvas._motion != this) return; // Input may have interrupted this frame request.
             using var batch = CanvasUpdates.DeferScenePublication();
             var view = Sample(Stopwatch.GetTimestamp());
             if (view == Target) canvas.StopCameraTransition();
-            else canvas._inputWindow!.RequestAnimationFrame(Advance);
+            else RequestFrame();
             canvas.ApplyCamera(view);
         }
     }
@@ -56,7 +59,7 @@ internal sealed partial class DocumentCanvas
         if (_motion == null)
         {
             _motion = new(this);
-            _inputWindow!.RequestAnimationFrame(_motion.Advance);
+            _motion.RequestFrame();
         }
         (_motion.Start, _motion.Target, _motion.Anchor, _motion.Started) = (start, target, anchor, now);
     }

@@ -12,7 +12,6 @@ namespace Ciallo.GuiControl;
 
 public partial class MainWindow : Window
 {
-    internal Ciallo.Rendering.Vulkan.VulkanCanvasLoop? WindowPresenter { get; }
     internal Rendering.Dx11Editor? Dx11Presenter { get; }
     private enum CloseState { Idle, Pending, Approved }
     private CloseState _closeState;
@@ -148,7 +147,6 @@ public partial class MainWindow : Window
         // Retire the main HWND swapchain only after the
         // user agrees to close, and keep pumping messages until teardown finishes.
         if (Dx11Presenter != null) await Dx11Presenter.Stop();
-        if (WindowPresenter != null) await WindowPresenter.Stop();
         return true;
     }
 

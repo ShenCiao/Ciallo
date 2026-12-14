@@ -6,6 +6,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Platform;
 using Avalonia.Platform.Surfaces;
+using Avalonia.Threading;
 using Avalonia.Win32.DirectX;
 using Ciallo.Diagnostics;
 using Microsoft.Win32.SafeHandles;
@@ -35,8 +36,22 @@ internal sealed class Dx11Editor : IDirect3D11TexturePlatformSurface2
     private int _front = -1,
         _reading = -1;
 
+    // Stable across view publications. Each canvas can request one UI update for its next frame.
+    internal sealed class ViewHandle
+    {
+        private Action? _nextFrame;
+
+        public void RequestFrame(Action callback) => Volatile.Write(ref _nextFrame, callback);
+
+        public void DispatchFrame()
+        {
+            if (Volatile.Read(ref _nextFrame) != null && Interlocked.Exchange(ref _nextFrame, null) is { } callback)
+                Dispatcher.UIThread.Post(callback, DispatcherPriority.Render);
+        }
+    }
+
     private readonly record struct View(
-        object Owner,
+        ViewHandle Owner,
         CanvasSubmission Submission,
         Vector2 Origin,
         PixelRect Clip,
@@ -78,7 +93,7 @@ internal sealed class Dx11Editor : IDirect3D11TexturePlatformSurface2
     }
 
     public void Update(
-        object owner,
+        ViewHandle owner,
         CanvasSubmission submission,
         Vector2 origin,
         PixelRect clip,
@@ -97,9 +112,11 @@ internal sealed class Dx11Editor : IDirect3D11TexturePlatformSurface2
             _wake.Set();
     }
 
-    public void Suspend(object owner)
+    public void Suspend(ViewHandle owner)
     {
         Volatile.Write(ref _views, _views.Where(v => v.Owner != owner).ToArray());
+        // No more frames while suspended. Hand any pending animation back to the UI clock.
+        owner.DispatchFrame();
         if (!_stopping)
             _wake.Set();
     }
@@ -307,6 +324,8 @@ internal sealed class Dx11Editor : IDirect3D11TexturePlatformSurface2
                 {
                     Dx11Trace.Mark(_hwnd, id, Dx11Phase.Recorded);
                     submission.Enqueue(submit);
+                    foreach (ref readonly var view in views.AsSpan())
+                        view.Owner.DispatchFrame();
                     returned.WaitOne();
                     failure?.Throw();
                 }

@@ -75,13 +75,14 @@ internal sealed class Dx11Paint(ID3D11Device device) : IDisposable
 
     private void Program(string name, string pixel = "fragmentMain")
     {
-        if (!_shaders.TryGetValue((name, "vertexMain"), out var vs))
-            _shaders[(name, "vertexMain")] = vs = device.CreateVertexShader(
-                Code(name, "vertexMain")
+        var vertex = name == "window" ? "present" : name;
+        if (!_shaders.TryGetValue((vertex, "vertexMain"), out var vs))
+            _shaders[(vertex, "vertexMain")] = vs = device.CreateVertexShader(
+                Code(vertex, "vertexMain")
             );
         if (!_shaders.TryGetValue((name, pixel), out var ps))
             _shaders[(name, pixel)] = ps = device.CreatePixelShader(
-                Code(name == "editor" ? "window" : name, pixel)
+                Code(name, pixel)
             );
         Context.VSSetShader((ID3D11VertexShader)vs);
         Context.PSSetShader((ID3D11PixelShader)ps);
@@ -459,7 +460,7 @@ internal sealed class Dx11Paint(ID3D11Device device) : IDisposable
         Context.IASetInputLayout(null!);
         Context.OMSetBlendState(null);
         Context.OMSetRenderTargets(back);
-        Program("editor");
+        Program("window");
         Constant(
             5,
             new Output(

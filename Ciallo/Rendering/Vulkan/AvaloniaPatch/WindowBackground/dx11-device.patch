@@ -1,0 +1,98 @@
+--- a/src/Windows/Avalonia.Win32/OpenGl/Angle/AngleWin32EglDisplay.cs
++++ b/src/Windows/Avalonia.Win32/OpenGl/Angle/AngleWin32EglDisplay.cs
+@@ -20,4 +20,7 @@
+     {
+         private readonly bool _flexibleSurfaceSupported;
++        // Borrowed from the display's cleanup closure, including after EGL device loss.
++        private ID3D11Device? _d3d11Device;
++        internal int DeviceRemovedReason => _d3d11Device!.DeviceRemovedReason;
+
+         protected override bool DisplayLockIsSharedWithContexts => true;
+@@ -169,5 +172,5 @@
+                 var rv = new AngleWin32EglDisplay(display, egl,
+                     GetDisplayOptions(egl, () => d3dDevice.DeviceRemovedReason != 0, Cleanup),
+-                    AngleOptions.PlatformApi.DirectX11);
++                    AngleOptions.PlatformApi.DirectX11) { _d3d11Device = d3dDevice };
+                 success = true;
+                 return rv;
+--- a/src/Windows/Avalonia.Win32/OpenGl/Angle/D3D11AngleWin32PlatformGraphics.cs
++++ b/src/Windows/Avalonia.Win32/OpenGl/Angle/D3D11AngleWin32PlatformGraphics.cs
+@@ -2,5 +2,5 @@
+ using System.Collections.Generic;
+ using System.Linq;
+-using System.Threading;
++using System.Runtime.ExceptionServices;
+ using Avalonia.Logging;
+ using Avalonia.OpenGL;
+@@ -13,11 +13,11 @@
+ internal sealed class D3D11AngleWin32PlatformGraphics : IPlatformGraphics, IPlatformGraphicsOpenGlContextFactory
+ {
+-    private readonly Win32AngleEglInterface _egl;
+-    private AngleWin32EglDisplay? _initialDisplay;
++    // One display owns one D3D11 device for the lifetime of this graphics platform.
++    private readonly AngleWin32EglDisplay _display;
++    private ExceptionDispatchInfo? _creationFailure;
+
+-    public D3D11AngleWin32PlatformGraphics(Win32AngleEglInterface egl, AngleWin32EglDisplay? initialDisplay)
++    public D3D11AngleWin32PlatformGraphics(AngleWin32EglDisplay display)
+     {
+-        _egl = egl;
+-        _initialDisplay = initialDisplay;
++        _display = display;
+     }
+
+@@ -25,22 +25,18 @@
+         => false;
+
++    internal void ThrowIfUnavailable()
++    {
++        if (_display.IsLost)
++            throw new OpenGlException($"Shared ANGLE display lost. D3D11 DeviceRemovedReason=0x{_display.DeviceRemovedReason:X8}");
++        _creationFailure?.Throw();
++    }
++
+     public IPlatformGraphicsContext CreateContext()
+     {
+-        var display = Interlocked.Exchange(ref _initialDisplay, null);
+-        if (display is { IsLost: true })
+-            display = null;
+-
+-        display ??= AngleWin32EglDisplay.CreateD3D11Display(_egl);
+-        return CreateContextForDisplay(display);
+-    }
+-
+-    private static EglContext CreateContextForDisplay(AngleWin32EglDisplay display)
+-    {
+-        var success = false;
++        ThrowIfUnavailable();
+         try
+         {
+-            var context = display.CreateContext(new EglContextOptions
++            return _display.CreateContext(new EglContextOptions
+             {
+-                DisposeCallback = display.Dispose,
+                 ExtraFeatures = new Dictionary<Type, Func<EglContext, object>>
+                 {
+@@ -49,11 +45,10 @@
+                 }
+             });
+-            success = true;
+-            return context;
+         }
+-        finally
++        catch (OpenGlException error)
+         {
+-            if (!success)
+-                display.Dispose();
++            // eglCreateContext can fail before the driver reports device removal.
++            _creationFailure = ExceptionDispatchInfo.Capture(error);
++            throw;
+         }
+     }
+@@ -87,5 +82,5 @@
+         }
+
+-        return new D3D11AngleWin32PlatformGraphics(egl, display);
++        return new D3D11AngleWin32PlatformGraphics(display);
+     }
+ }

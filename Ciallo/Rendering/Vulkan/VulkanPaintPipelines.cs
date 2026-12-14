@@ -56,8 +56,6 @@ internal sealed unsafe class VulkanPaintPipelines : IDisposable
         }
     }
 
-    internal Pipeline CreateEditorPipeline(Format format) => MakePipeline("editor", OutputLayout, format, PaintOp.Composite);
-
     private DescriptorSetLayout SetLayout(uint first, int count, DescriptorType type, bool draw = false, bool output = false)
     {
         var bindings = stackalloc DescriptorSetLayoutBinding[count];

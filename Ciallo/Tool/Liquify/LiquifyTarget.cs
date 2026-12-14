@@ -18,6 +18,7 @@ internal sealed class LiquifyTarget
     private ImmutableArray<Vector2> _positions;
     private ImmutableArray<float> _radii, _pressures;
     private SceneValue<ImmutableArray<Vector2>>? _marker;
+    private SceneValue<(PolygonMesh Mesh, Matrix3x2 Transform)>? _fill;
     private SceneValue<StrokeSamples>? _stroke;
     public Bounds2D Bounds { get; private set; }
 
@@ -84,6 +85,11 @@ internal sealed class LiquifyTarget
         {
             _marker ??= _shape.Get<VectorFillMarkerView>().Positions.In(scene).AddTo(lifetime);
             _marker.Value = _positions;
+        }
+        else
+        {
+            _fill ??= _shape.Get<PolygonFillView>().Geometry.In(scene).AddTo(lifetime);
+            _fill.Value = (PolygonMesh.FromRing(_positions.AsSpan()), Matrix3x2.Identity);
         }
     }
 

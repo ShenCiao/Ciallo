@@ -18,11 +18,39 @@ public sealed class NativeGeometryTests
     }
 
     [Fact]
-    public void EvenOddRepairPreservesSelfCrossingsAndBridgedHoles()
+    public void EvenOddFillPreservesSelfCrossingsAndBridgedHoles()
     {
         Assert.Equal(8, Area(PolygonMesh.FromRing([new(0,0),new(4,4),new(0,4),new(4,0)])));
         Assert.Equal(48, Area(PolygonMesh.FromRing([new(0,0),new(8,0),new(8,8),new(0,8),new(0,0),
             new(2,2),new(2,6),new(6,6),new(6,2),new(2,2),new(0,0)])));
+        Assert.Empty(PolygonMesh.FromRing([new(0,0),new(4,0),new(0,4),new(0,0),new(4,0),new(0,4)]).Indices);
+    }
+
+    [Fact]
+    public void RetracingPartOfARingCancelsCoverageButDoesNotEraseAMarkerFace()
+    {
+        // The return walk covers the bottom half of the square a second time.
+        Vector2[] path = [new(0,0), new(8,0), new(8,8), new(0,8), new(0,0),
+            new(0,4), new(8,4), new(8,0), new(0,0)];
+        var fill = PolygonMesh.FromRing(path);
+        Assert.Equal(32, Area(fill));
+        Assert.False(PickShape.FilledPolygon(fill).Contains(new(2,2), ShapePickMode.Coverage));
+
+        using var map = new StrokeArrangement([new(1, [.. path])]);
+        Assert.Equal(32, Area(map.Locate(new(2,2))!.Mesh));
+        Assert.Equal(32, Area(map.Locate(new(2,6))!.Mesh));
+    }
+
+    [Fact]
+    public void FoldedRingAlternatesCoverageAcrossRepeatedCrossings()
+    {
+        // Each edge of this seven-point star crosses four other edges.
+        var star = PickShape.FilledPolygon(PolygonMesh.FromRing([
+            new(0,50), new(22,-45), new(-39,31), new(49,-11), new(-49,-11), new(39,31), new(-22,-45)]));
+        Assert.True(star.Contains(new(0, 0), ShapePickMode.Coverage));
+        Assert.False(star.Contains(new(13, 0), ShapePickMode.Coverage));
+        Assert.True(star.Contains(new(20, 0), ShapePickMode.Coverage));
+        Assert.False(star.Contains(new(30, 0), ShapePickMode.Coverage));
     }
 
     [Fact]
@@ -35,7 +63,7 @@ public sealed class NativeGeometryTests
         var hole = map.Locate(new(3,4))!;
         Assert.Equal(48, Area(ring.Mesh));
         Assert.Equal(16, Area(hole.Mesh));
-        Assert.Single(Assert.Single(ring.Regions).Holes);
+        Assert.False(PickShape.FilledPolygon(ring.Mesh).Contains(new(3,4), ShapePickMode.Coverage));
         Assert.Equal([ring, map.Exterior, ring, null, hole], map.LocateMany([new(1,1),new(-2,0),new(1,1),new(0,0),new(3,4)]).ToArray());
         Assert.True(map.TraversedFaces([new(-1,4),new(7,4)]).ToHashSet().SetEquals([map.Exterior, ring, hole]));
         Assert.Empty(map.TraversedFaces([new(0,1),new(0,7)]));
@@ -45,6 +73,49 @@ public sealed class NativeGeometryTests
         Assert.Equal((5L, 1.2f, 1.5f, new Vector2(2,0)), (hit.Source, hit.SourceT, hit.QueryT, hit.Position));
         Assert.Equal(new CurveInterval(5, 1.6f, 2), Assert.Single(cross.TrimIntervals([new(8,-2),new(8,2)])));
         Assert.Equal(2, cross.Intersections([new(1,0),new(4,0)]).Length);
+    }
+
+    [Fact]
+    public void ABridgeOnlyBoundsTheFillOnceASecondBridgeSplitsTheFace()
+    {
+        using var store = new StrokeArrangement.Store();
+        using (var map = new StrokeArrangement(store, store.Apply([
+            new(1, [new(0,0),new(12,0),new(12,12),new(0,12),new(0,0)]),
+            new(2, [new(4,4),new(8,4),new(8,8),new(4,8),new(4,4)]),
+            new(3, [new(0,6),new(4,6)]), new(4, [new(6,0),new(6,2),new(7,2)]),
+            new(5, [new(1,9),new(2,10),new(3,9)]), new(6, [new(10,0),new(2,0)])])))
+        {
+            var mesh = map.Locate(new(2,3))!.Mesh;
+            Assert.Equal(128, Area(mesh));
+            // AA and path picking must see only the outer perimeter and hole, not
+            // the bridge, spur, isolated tree or any internal triangulation edge.
+            Assert.Equal(64, mesh.BoundaryEdges().Sum(e => Vector2.Distance(mesh.Vertices[e.A], mesh.Vertices[e.B])));
+            Assert.Equal(144, Area(map.Exterior.Mesh));
+            Assert.Null(map.Locate(new(2,6))); // Still a stroke for topology queries.
+        }
+
+        using var split = new StrokeArrangement(store, store.Apply([new(7, [new(8,6),new(12,6)])]));
+        var upper = split.Locate(new(2,3))!.Mesh;
+        Assert.Equal(64, Area(upper));
+        Assert.False(PickShape.FilledPolygon(upper).Contains(new(2,9), ShapePickMode.Coverage));
+        Assert.Equal(64, Area(split.Locate(new(2,9))!.Mesh));
+    }
+
+    [Fact]
+    public void TouchingAndLinkedHolesDoNotIncludeNestedIslandsInTheOuterFace()
+    {
+        using var map = new StrokeArrangement([
+            new(1, [new(0,0),new(16,0),new(16,12),new(0,12),new(0,0)]),
+            new(2, [new(2,2),new(6,2),new(6,6),new(2,6),new(2,2)]),
+            new(3, [new(6,6),new(10,6),new(10,10),new(6,10),new(6,6)]),
+            new(4, [new(11,6),new(15,6),new(15,10),new(11,10),new(11,6)]),
+            new(5, [new(10,8),new(11,8)]),
+            new(6, [new(3,3),new(5,3),new(5,5),new(3,5),new(3,3)])]);
+        var outer = map.Locate(new(1,1))!.Mesh;
+        Assert.Equal(144, Area(outer));
+        Assert.False(PickShape.FilledPolygon(outer).Contains(new(4,4), ShapePickMode.Coverage));
+        Assert.Equal(12, Area(map.Locate(new(2.5f,4))!.Mesh));
+        Assert.Equal(4, Area(map.Locate(new(4,4))!.Mesh));
     }
 
     [Fact]

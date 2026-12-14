@@ -82,12 +82,20 @@
       <Setter Property="ClickMode" Value="Release"/>
     </Style>
   </UserControl.Styles>
-  <ScrollViewer x:Name="TimelineViewport" HorizontalScrollBarVisibility="Auto">
-    <Grid RowDefinitions="Auto,*" MinHeight="{Binding $parent[UserControl].FontSize, Converter={w:ScaleBy 14}}"
-          MinWidth="{Binding $parent[UserControl].FontSize, Converter={w:ScaleBy 19}}"
-          MaxHeight="{Binding #TimelineViewport.Viewport.Height}" MaxWidth="{Binding #TimelineViewport.Viewport.Width}">
-      <ScrollViewer MaxHeight="{Binding $parent[UserControl].Bounds.Height, Converter={w:ScaleBy 0.45}}" HorizontalScrollBarVisibility="Disabled">
-        <WrapPanel x:Name="Toolbar" x:DataType="data:TimelineSetting" Classes="actions" ItemSpacing="4" LineSpacing="4">
+  <ScrollViewer x:Name="TimelineViewport" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+    <DockPanel MinWidth="{w:Em 19}" MaxWidth="{Binding #TimelineViewport.Viewport.Width}">
+      <Decorator x:Name="ScrollHost" DockPanel.Dock="Bottom" HorizontalAlignment="Right" Width="{Binding #RulerHost.Bounds.Width}"/>
+      <Grid x:Name="Area" ClipToBounds="True">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto"/>
+          <RowDefinition Height="Auto"/>
+          <RowDefinition Height="*" MinHeight="{Binding #TimelineRoot.FontSize, Converter={w:ScaleBy 4}}"/>
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition MinWidth="{Binding #TimelineRoot.FontSize, Converter={w:ScaleBy 10}}"/>
+          <ColumnDefinition MinWidth="{Binding #TimelineRoot.FontSize, Converter={w:ScaleBy 6}}"/>
+        </Grid.ColumnDefinitions>
+        <WrapPanel Grid.ColumnSpan="2" x:Name="Toolbar" x:DataType="data:TimelineSetting" Classes="actions" ItemSpacing="4" LineSpacing="4">
           <Button Classes="iconOnly" x:Name="NewTrack" ToolTip.Tip="{loc:Tr New animation folder}" AutomationProperties.Name="{loc:Tr New animation folder}">
             <w:AppIcon Glyph="folder-animation-plus" />
           </Button>
@@ -121,23 +129,16 @@
                          Minimum="1" Maximum="120" Increment="0.1" w:NumberEdit.MinWidthSample="23.976"
                          InnerRightContent="fps" ToolTip.Tip="{loc:Tr Frames per second}" />
         </WrapPanel>
-      </ScrollViewer>
-      <Grid Grid.Row="1" x:Name="Area" RowDefinitions="Auto,*,Auto">
-        <Grid.ColumnDefinitions>
-          <ColumnDefinition MinWidth="{Binding #TimelineRoot.FontSize, Converter={w:ScaleBy 10}}"/>
-          <ColumnDefinition MinWidth="{Binding #TimelineRoot.FontSize, Converter={w:ScaleBy 6}}"/>
-        </Grid.ColumnDefinitions>
-        <Decorator x:Name="RulerHost" Grid.Column="1" />
-        <GridSplitter DragCompleted="RememberTrackSplit" HorizontalAlignment="Right" VerticalAlignment="Stretch" ResizeDirection="Columns" ResizeBehavior="CurrentAndNext"/>
-        <Decorator Grid.Row="1" Grid.Column="1" x:Name="BackgroundHost"/>
-        <local:LayerTree Grid.Row="1" Grid.ColumnSpan="2" x:Name="Tracks" IsTimeline="True"/>
-        <Panel Grid.Column="1" Grid.RowSpan="2" IsHitTestVisible="False" ClipToBounds="True">
+        <Decorator x:Name="RulerHost" Grid.Row="1" Grid.Column="1" />
+        <GridSplitter Grid.Row="1" DragCompleted="RememberTrackSplit" HorizontalAlignment="Right" VerticalAlignment="Stretch" ResizeDirection="Columns" ResizeBehavior="CurrentAndNext"/>
+        <Decorator Grid.Row="2" Grid.Column="1" x:Name="BackgroundHost"/>
+        <local:LayerTree Grid.Row="2" Grid.ColumnSpan="2" x:Name="Tracks" IsTimeline="True"/>
+        <Panel Grid.Row="1" Grid.Column="1" Grid.RowSpan="2" IsHitTestVisible="False" ClipToBounds="True">
           <Border x:Name="Playhead" HorizontalAlignment="Left" BorderBrush="{DynamicResource UI.HighlightBrush}" BorderThickness="1,0">
             <Border.RenderTransform><TranslateTransform /></Border.RenderTransform>
           </Border>
         </Panel>
-        <Decorator x:Name="ScrollHost" Grid.Row="2" Grid.Column="1" />
       </Grid>
-    </Grid>
+    </DockPanel>
   </ScrollViewer>
 </UserControl>

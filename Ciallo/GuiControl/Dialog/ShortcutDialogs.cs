@@ -1,7 +1,5 @@
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Input;
-using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Ciallo.Localization;
 
@@ -38,25 +36,6 @@ internal static class ShortcutDialogs
         if (!primaryFirst) buttons.Children.Add(primary);
     }
 
-    public static Task<KeyGesture?> Record(Window owner, Hotkey action)
-    {
-        var (w, body, buttons) = Dialog(action.Label);
-        body.Children.Add(new TextBlock { Text = T("Press the new shortcut. Esc and Enter can also be assigned."), TextWrapping = Avalonia.Media.TextWrapping.Wrap });
-        buttons.Children.Add(ActionButton("Cancel", w.Close)); body.Children.Add(buttons);
-        KeyGesture? recorded = null;
-        w.AddHandler(InputElement.KeyDownEvent, (_, e) =>
-        {
-            e.Handled = true;
-            if (e.Key is Key.None or Key.LeftCtrl or Key.RightCtrl or Key.LeftShift or Key.RightShift or Key.LeftAlt or Key.RightAlt or Key.LWin or Key.RWin) return;
-            recorded ??= new KeyGesture(e.Key, e.KeyModifiers);
-        }, RoutingStrategies.Tunnel);
-        w.AddHandler(InputElement.KeyUpEvent, (_, e) =>
-        {
-            e.Handled = true;
-            if (recorded?.Key == e.Key) w.Close(recorded);
-        }, RoutingStrategies.Tunnel);
-        return w.ShowFor<KeyGesture?>(owner);
-    }
     public static Task<string?> Name(Window owner, string initial)
     {
         var (w, body, buttons) = Dialog(T("Profile name"));

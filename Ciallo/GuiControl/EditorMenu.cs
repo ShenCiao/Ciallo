@@ -104,7 +104,7 @@ public partial class MainWindow
         using var layout = panel.HasBrand.Skip(1).Subscribe(selected => dialog.ResizeContentWidth(selected ? 980 : null));
         await dialog.ShowFor(this, DialogKind.PenPressure);
     }
-    private async void OpenShortcutSettings(object? sender, EventArgs e) => await new ShortcutSettingsWindow(AppPreference.InputMap).ShowFor(this, DialogKind.Shortcuts);
+    private async void OpenShortcutSettings(object? sender, EventArgs e) => await new ShortcutSettingsWindow().ShowFor(this, DialogKind.Shortcuts);
     private async void OpenManual(object? sender, EventArgs e) => await Launcher.LaunchUriAsync(new("https://www.patreon.com/posts/143863276"));
     private async void ShowAbout(object? sender, EventArgs e) => await ShortcutDialogs.Message(this, $"Ciallo v{AppVersion.Release}\n\n{Localizer.Current["AboutDescription"]}");
     private async void CopyBugReport(object? sender, EventArgs e) => await MenuHelp.CopyReport(this);

@@ -103,6 +103,19 @@
   <data name="Rename…" xml:space="preserve"><value>名前を変更…</value></data>
   <data name="Delete" xml:space="preserve"><value>削除</value></data>
   <data name="Search actions or keys" xml:space="preserve"><value>機能やキーを検索</value></data>
+  <data name="Profile actions" xml:space="preserve"><value>プロファイルの管理</value></data>
+  <data name="Search by shortcut" xml:space="preserve"><value>キーを押して検索</value></data>
+  <data name="All actions" xml:space="preserve"><value>すべての操作</value></data>
+  <data name="Modified shortcuts" xml:space="preserve"><value>変更済み</value></data>
+  <data name="Unbound shortcuts" xml:space="preserve"><value>未割り当て</value></data>
+  <data name="Shared shortcuts" xml:space="preserve"><value>重複するキー</value></data>
+  <data name="Restore shortcut: {0}" xml:space="preserve"><value>既定に戻す：{0}</value></data>
+  <data name="Press shortcut…" xml:space="preserve"><value>キーを押してください…</value></data>
+  <data name="Also used by: {0}" xml:space="preserve"><value>同じキーを使う操作：{0}</value></data>
+  <data name="Already assigned here." xml:space="preserve"><value>この操作にはすでに同じキーが割り当てられています。</value></data>
+  <data name="Use anyway" xml:space="preserve"><value>そのまま使う</value></data>
+  <data name="Record again" xml:space="preserve"><value>再入力</value></data>
+  <data name="Changes apply immediately." xml:space="preserve"><value>変更はすぐに反映されます。</value></data>
   <data name="Import…" xml:space="preserve"><value>インポート…</value></data>
   <data name="Export…" xml:space="preserve"><value>エクスポート…</value></data>
   <data name="Reset profile…" xml:space="preserve"><value>この設定をリセット…</value></data>

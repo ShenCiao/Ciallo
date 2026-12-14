@@ -103,6 +103,19 @@
   <data name="Rename…" xml:space="preserve"><value>重命名…</value></data>
   <data name="Delete" xml:space="preserve"><value>删除</value></data>
   <data name="Search actions or keys" xml:space="preserve"><value>搜索功能或按键</value></data>
+  <data name="Profile actions" xml:space="preserve"><value>方案管理</value></data>
+  <data name="Search by shortcut" xml:space="preserve"><value>按快捷键查找</value></data>
+  <data name="All actions" xml:space="preserve"><value>全部功能</value></data>
+  <data name="Modified shortcuts" xml:space="preserve"><value>已修改</value></data>
+  <data name="Unbound shortcuts" xml:space="preserve"><value>未绑定</value></data>
+  <data name="Shared shortcuts" xml:space="preserve"><value>重复绑定</value></data>
+  <data name="Restore shortcut: {0}" xml:space="preserve"><value>恢复默认：{0}</value></data>
+  <data name="Press shortcut…" xml:space="preserve"><value>请按下快捷键…</value></data>
+  <data name="Also used by: {0}" xml:space="preserve"><value>其他使用此键位的功能：{0}</value></data>
+  <data name="Already assigned here." xml:space="preserve"><value>此功能已经绑定了这个快捷键。</value></data>
+  <data name="Use anyway" xml:space="preserve"><value>仍然使用</value></data>
+  <data name="Record again" xml:space="preserve"><value>重新录入</value></data>
+  <data name="Changes apply immediately." xml:space="preserve"><value>更改立即生效。</value></data>
   <data name="Import…" xml:space="preserve"><value>导入…</value></data>
   <data name="Export…" xml:space="preserve"><value>导出…</value></data>
   <data name="Reset profile…" xml:space="preserve"><value>重置方案…</value></data>

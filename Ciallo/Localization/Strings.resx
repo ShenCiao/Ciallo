@@ -103,6 +103,19 @@
   <data name="Rename…" xml:space="preserve"><value>Rename…</value></data>
   <data name="Delete" xml:space="preserve"><value>Delete</value></data>
   <data name="Search actions or keys" xml:space="preserve"><value>Search commands or keys</value></data>
+  <data name="Profile actions" xml:space="preserve"><value>Profile actions</value></data>
+  <data name="Search by shortcut" xml:space="preserve"><value>Press a shortcut to search</value></data>
+  <data name="All actions" xml:space="preserve"><value>All commands</value></data>
+  <data name="Modified shortcuts" xml:space="preserve"><value>Modified</value></data>
+  <data name="Unbound shortcuts" xml:space="preserve"><value>Unassigned</value></data>
+  <data name="Shared shortcuts" xml:space="preserve"><value>Shared shortcuts</value></data>
+  <data name="Restore shortcut: {0}" xml:space="preserve"><value>Restore default: {0}</value></data>
+  <data name="Press shortcut…" xml:space="preserve"><value>Press a shortcut…</value></data>
+  <data name="Also used by: {0}" xml:space="preserve"><value>Also used by: {0}</value></data>
+  <data name="Already assigned here." xml:space="preserve"><value>This command already has that shortcut.</value></data>
+  <data name="Use anyway" xml:space="preserve"><value>Use anyway</value></data>
+  <data name="Record again" xml:space="preserve"><value>Record again</value></data>
+  <data name="Changes apply immediately." xml:space="preserve"><value>Changes take effect immediately.</value></data>
   <data name="Import…" xml:space="preserve"><value>Import…</value></data>
   <data name="Export…" xml:space="preserve"><value>Export…</value></data>
   <data name="Reset profile…" xml:space="preserve"><value>Reset profile…</value></data>

@@ -103,6 +103,19 @@
   <data name="Rename…" xml:space="preserve"><value>Renommer…</value></data>
   <data name="Delete" xml:space="preserve"><value>Supprimer</value></data>
   <data name="Search actions or keys" xml:space="preserve"><value>Rechercher une commande ou une touche</value></data>
+  <data name="Profile actions" xml:space="preserve"><value>Gérer le profil</value></data>
+  <data name="Search by shortcut" xml:space="preserve"><value>Rechercher en appuyant sur un raccourci</value></data>
+  <data name="All actions" xml:space="preserve"><value>Toutes les commandes</value></data>
+  <data name="Modified shortcuts" xml:space="preserve"><value>Modifiés</value></data>
+  <data name="Unbound shortcuts" xml:space="preserve"><value>Non attribués</value></data>
+  <data name="Shared shortcuts" xml:space="preserve"><value>Raccourcis partagés</value></data>
+  <data name="Restore shortcut: {0}" xml:space="preserve"><value>Rétablir la valeur par défaut : {0}</value></data>
+  <data name="Press shortcut…" xml:space="preserve"><value>Appuyez sur les touches…</value></data>
+  <data name="Also used by: {0}" xml:space="preserve"><value>Également utilisé par : {0}</value></data>
+  <data name="Already assigned here." xml:space="preserve"><value>Ce raccourci est déjà attribué à cette commande.</value></data>
+  <data name="Use anyway" xml:space="preserve"><value>Utiliser quand même</value></data>
+  <data name="Record again" xml:space="preserve"><value>Saisir à nouveau</value></data>
+  <data name="Changes apply immediately." xml:space="preserve"><value>Les modifications prennent effet immédiatement.</value></data>
   <data name="Import…" xml:space="preserve"><value>Importer…</value></data>
   <data name="Export…" xml:space="preserve"><value>Exporter…</value></data>
   <data name="Reset profile…" xml:space="preserve"><value>Réinitialiser le profil…</value></data>

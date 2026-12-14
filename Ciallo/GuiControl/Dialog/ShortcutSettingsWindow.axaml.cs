@@ -1,78 +1,224 @@
 using System.Text.Json;
+using System.ComponentModel;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
-using Avalonia.Layout;
 using Avalonia.Platform.Storage;
+using Avalonia.VisualTree;
 using Ciallo.Data;
 using Ciallo.Localization;
-using Ciallo.Widget;
 
 namespace Ciallo.GuiControl;
+
+internal sealed record ShortcutSection(string Title, ShortcutRow[] Rows);
+
+internal sealed record ShortcutRow(Hotkey Action, ShortcutSlot[] Bindings, bool Modified)
+{
+    public ShortcutSlot Add { get; } = new(Action);
+    public bool IsBound => Bindings.Length != 0;
+    public string RestoreTip => string.Format(Localizer.Current["Restore shortcut: {0}"], Action.Defaults.IsEmpty
+        ? Localizer.Current["Unbound shortcuts"]
+        : string.Join(Environment.NewLine, Action.Defaults.Select(k => k.ToString("p", null))));
+}
+
+// A prompt lives in the slot being edited. No binding changes until the main key is released.
+internal sealed class ShortcutSlot(Hotkey? action, KeyGesture? key = null, string? sharedBy = null) : INotifyPropertyChanged
+{
+    public Hotkey? Action { get; } = action;
+    public KeyGesture? Key { get; } = key;
+    public string? Display => Key?.ToString("p", null);
+    public string Tip => sharedBy ?? Localizer.Current["ShortcutEditingHint"];
+    public bool Shared => sharedBy != null;
+    public ShortcutPrompt? Prompt
+    {
+        get;
+        set { field = value; PropertyChanged?.Invoke(this, new(nameof(Prompt))); }
+    }
+    public event PropertyChangedEventHandler? PropertyChanged;
+}
+
+internal sealed record ShortcutPrompt(KeyGesture? Gesture = null, string? Warning = null, bool CanShare = false)
+{
+    public string Display => Gesture?.ToString("p", null) ?? Localizer.Current["Press shortcut…"];
+    public bool HasWarning => Warning != null;
+}
 
 public partial class ShortcutSettingsWindow : EditorDialog
 {
     private readonly InputMap _map;
+    private readonly ShortcutSlot _search = new(null);
+    private ShortcutSlot? _recording;
+    private KeyGesture? _exactSearch;
+    private ILookup<KeyGesture, Hotkey> _byKey = null!;
+    private ShortcutRow[] _rows = [];
     private static readonly FilePickerFileType Json = new("JSON") { Patterns = ["*.json"] };
     private static string T(string text) => Localizer.Current[text];
+
     public ShortcutSettingsWindow() : this(AppPreference.InputMap) { }
     internal ShortcutSettingsWindow(InputMap map)
     {
         _map = map;
         InitializeComponent();
+        SearchArea.DataContext = _search;
         Refresh();
+        Filter.TextChanged += (_, _) => FilterChanged();
+        Scope.SelectionChanged += (_, _) => FilterChanged();
+        AddHandler(KeyDownEvent, CaptureDown, RoutingStrategies.Tunnel);
+        AddHandler(KeyUpEvent, CaptureUp, RoutingStrategies.Tunnel);
+        AddHandler(PointerPressedEvent, DismissOutside, RoutingStrategies.Tunnel);
+        Deactivated += (_, _) => StopRecording();
         _map.Changed += Refresh;
         Closed += (_, _) => _map.Changed -= Refresh;
     }
+
     private void Refresh()
     {
-        Profiles.ItemsSource = _map.Profiles.ToArray();
+        StopRecording();
+        if (!Profiles.Items.Cast<string>().SequenceEqual(_map.Profiles))
+            Profiles.ItemsSource = _map.Profiles.ToArray();
         Profiles.SelectedItem = _map.Active;
         DeleteProfile.IsEnabled = Profiles.ItemCount > 1;
+        _byKey = AppHotkeys.All.SelectMany(action => _map[action].Select(key => (key, action)))
+            .ToLookup(pair => pair.key, pair => pair.action);
+        _rows = AppHotkeys.All.Select(action => new ShortcutRow(action,
+            [.. _map[action].Select(key => new ShortcutSlot(action, key, SharedBy(action, key)))],
+            !_map[action].SequenceEqual(action.Defaults))).ToArray();
         ShowRows();
     }
+
+    private string? SharedBy(Hotkey action, KeyGesture key)
+    {
+        var others = _byKey[key].Where(other => other != action).Select(other => other.Label).ToArray();
+        return others.Length == 0 ? null : string.Format(T("Also used by: {0}"), string.Join(", ", others));
+    }
+
     private void ProfileSelected(object? sender, SelectionChangedEventArgs e)
     {
         if (Profiles.SelectedItem is string name && name != _map.Active) _map.Select(name);
     }
-    private void FilterChanged(object? sender, TextChangedEventArgs e) => ShowRows();
+
+    private void ClearSearch(object? sender, RoutedEventArgs e)
+    {
+        Filter.Text = string.Empty;
+        Filter.Focus();
+    }
+
+    private void FilterChanged()
+    {
+        if (_exactSearch?.ToString("p", null) != Filter.Text) _exactSearch = null;
+        ShowRows();
+        ListViewport.Offset = default;
+    }
+
     private void ShowRows()
     {
-        Rows.Children.Clear();
-        var filter = Filter.Text?.Trim() ?? "";
-        string? section = null;
-        foreach (var action in AppHotkeys.All)
+        string text = Filter.Text?.Trim() ?? "";
+        string keys = text.Replace(" ", "");
+        bool Matches(ShortcutRow row)
         {
-            var keys = _map[action];
-            if (!action.Label.Contains(filter, StringComparison.CurrentCultureIgnoreCase) &&
-                !action.Id.Contains(filter, StringComparison.OrdinalIgnoreCase) &&
-                !keys.Any(k => k.ToString().Contains(filter, StringComparison.OrdinalIgnoreCase))) continue;
-            var group = action.Id.Split('.')[1];
-            if (group != section)
-            {
-                section = group;
-                Rows.Children.Add(new TextBlock { Text = T(group), FontWeight = Avalonia.Media.FontWeight.SemiBold });
-            }
-            var bindings = new WrapPanel { Classes = { "actions" } };
-            foreach (var key in keys)
-            {
-                var chip = new Grid { ColumnDefinitions = new("*,Auto") };
-                var replace = new Button { Content = key.ToString("p", null) };
-                replace.Click += async (_, _) => { if (await ShortcutDialogs.Record(this, action) is { } next) _map.Bind(action, keys.Replace(key, next)); };
-                var remove = new Button { Content = "×" };
-                ToolTip.SetTip(remove, T("Remove binding"));
-                remove.Click += (_, _) => _map.Bind(action, keys.Remove(key));
-                Grid.SetColumn(remove, 1); chip.Children.Add(replace); chip.Children.Add(remove); bindings.Children.Add(chip);
-            }
-            var add = new Button { Content = "+" };
-            ToolTip.SetTip(add, T("Add binding"));
-            add.Click += async (_, _) => { if (await ShortcutDialogs.Record(this, action) is { } next) _map.Bind(action, keys.Add(next)); };
-            bindings.Children.Add(add);
-            Rows.Children.Add(new PropertyRow { Header = action.Label, Content = bindings });
+            if (_exactSearch != null) return row.Bindings.Any(b => _exactSearch.Equals(b.Key));
+            return row.Action.Label.Contains(text, StringComparison.CurrentCultureIgnoreCase)
+                || row.Action.Id.Contains(text, StringComparison.OrdinalIgnoreCase)
+                || row.Bindings.Any(b => b.Display!.Replace(" ", "").Contains(keys, StringComparison.OrdinalIgnoreCase)
+                    || b.Key!.ToString().Contains(keys, StringComparison.OrdinalIgnoreCase));
         }
-        if (Rows.Children.Count == 0) Rows.Children.Add(new TextBlock { Text = T("No matching actions") });
+        bool InScope(ShortcutRow row) => Scope.SelectedIndex switch
+        {
+            1 => row.Modified,
+            2 => !row.IsBound,
+            3 => row.Bindings.Any(b => b.Shared),
+            _ => true
+        };
+        Sections.ItemsSource = _rows.Where(InScope).Where(Matches).GroupBy(row => row.Action.Id.Split('.')[1])
+            .Select(group => new ShortcutSection(T(group.Key), group.ToArray())).ToArray();
     }
+
+    private void Record(object? sender, RoutedEventArgs e) => StartRecording((ShortcutSlot)((Button)sender!).DataContext!);
+    private void AddBinding(object? sender, RoutedEventArgs e) => StartRecording(((ShortcutRow)((Button)sender!).DataContext!).Add);
+    private void RecordAgain(object? sender, RoutedEventArgs e) => StartRecording(_recording!);
+    private void CancelRecording(object? sender, RoutedEventArgs e) => StopRecording();
+    private void UseAnyway(object? sender, RoutedEventArgs e) => Apply(_recording!, _recording!.Prompt!.Gesture!);
+
+    private void StartRecording(ShortcutSlot slot)
+    {
+        StopRecording();
+        _recording = slot;
+        slot.Prompt = new();
+    }
+
+    private void StopRecording()
+    {
+        if (_recording == null) return;
+        _recording.Prompt = null;
+        _recording = null;
+    }
+
+    private void PromptLoaded(object? sender, RoutedEventArgs e) => ((Control)sender!).Focus();
+    private void PromptResized(object? sender, SizeChangedEventArgs e) => ((Control)sender!).BringIntoView();
+
+    private void DismissOutside(object? sender, PointerPressedEventArgs e)
+    {
+        if (_recording?.Prompt is not { } prompt) return;
+        var path = ((Visual)e.Source!).GetSelfAndVisualAncestors().OfType<Control>();
+        if (!path.Any(c => ReferenceEquals(c.DataContext, prompt))) StopRecording();
+    }
+
+    private void CaptureDown(object? sender, KeyEventArgs e)
+    {
+        if (_recording?.Prompt is not { } prompt) return;
+        if (prompt.HasWarning)
+        {
+            if (e.Key != Key.Escape) return;
+            StopRecording();
+            e.Handled = true;
+            return;
+        }
+        e.Handled = true;
+        if (prompt.Gesture != null || e.Key is Key.None or Key.LeftCtrl or Key.RightCtrl or Key.LeftShift or Key.RightShift
+            or Key.LeftAlt or Key.RightAlt or Key.LWin or Key.RWin) return;
+        _recording.Prompt = new(new KeyGesture(e.Key, e.KeyModifiers));
+    }
+
+    private void CaptureUp(object? sender, KeyEventArgs e)
+    {
+        if (_recording?.Prompt is not { HasWarning: false } prompt) return;
+        e.Handled = true;
+        if (prompt.Gesture is not { } next || next.Key != e.Key) return;
+        var slot = _recording;
+        if (slot == _search)
+        {
+            StopRecording();
+            _exactSearch = next;
+            if (Filter.Text == prompt.Display) FilterChanged();
+            else Filter.Text = prompt.Display;
+            Filter.Focus();
+            Filter.SelectAll();
+        }
+        else if (next.Equals(slot.Key)) StopRecording();
+        else if (_map[slot.Action!].Contains(next)) slot.Prompt = new(next, T("Already assigned here."));
+        else if (SharedBy(slot.Action!, next) is { } warning) slot.Prompt = new(next, warning, CanShare: true);
+        else Apply(slot, next);
+    }
+
+    private void Apply(ShortcutSlot slot, KeyGesture next)
+    {
+        var keys = _map[slot.Action!];
+        _map.Bind(slot.Action!, slot.Key is { } old ? keys.Replace(old, next) : keys.Add(next));
+    }
+
+    private void RemoveBinding(object? sender, RoutedEventArgs e)
+    {
+        var slot = (ShortcutSlot)((Button)sender!).DataContext!;
+        _map.Bind(slot.Action!, _map[slot.Action!].Remove(slot.Key!));
+    }
+
+    private void RestoreBinding(object? sender, RoutedEventArgs e)
+    {
+        var action = ((ShortcutRow)((Button)sender!).DataContext!).Action;
+        _map.Bind(action, action.Defaults);
+    }
+
     private async void Duplicate(object? sender, RoutedEventArgs e)
     {
         if (await ProfileName(_map.Active + " (2)") is { } name) _map.Duplicate(name);

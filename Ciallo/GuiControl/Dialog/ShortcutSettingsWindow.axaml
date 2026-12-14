@@ -1,22 +1,165 @@
-<local:EditorDialog xmlns:local="using:Ciallo.GuiControl" xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:w="using:Ciallo.Widget" xmlns:loc="using:Ciallo.Localization" x:Class="Ciallo.GuiControl.ShortcutSettingsWindow"
-                    Title="{loc:Tr Keyboard shortcuts}" Width="760" Height="600" MinWidth="320" MinHeight="380">
-  <Grid Margin="{DynamicResource DialogContentPadding}" RowDefinitions="Auto,Auto,Auto,*,Auto" RowSpacing="{DynamicResource PropertyGroupSpacing}">
-    <StackPanel Spacing="{DynamicResource UI.ItemSpacing}">
-      <w:PropertyRow Header="{loc:Tr Profile}">
-        <ComboBox x:Name="Profiles" HorizontalAlignment="Stretch" SelectionChanged="ProfileSelected"/>
-      </w:PropertyRow>
-      <WrapPanel Classes="actions">
-        <Button Content="{loc:Tr Duplicate…}" Click="Duplicate"/><Button Content="{loc:Tr Rename…}" Click="Rename"/>
-        <Button x:Name="DeleteProfile" Content="{loc:Tr Delete}" Click="Delete"/>
-      </WrapPanel>
-    </StackPanel>
-    <TextBox Grid.Row="1" x:Name="Filter" PlaceholderText="{loc:Tr Search actions or keys}" TextChanged="FilterChanged"/>
-    <TextBlock Grid.Row="2" x:Name="Guide" Text="{loc:Tr ShortcutEditingHint}" TextWrapping="Wrap"/>
-    <ScrollViewer Grid.Row="3" HorizontalScrollBarVisibility="Disabled"><StackPanel x:Name="Rows" Classes="properties"/></ScrollViewer>
-    <WrapPanel Classes="actions" Grid.Row="4">
-      <Button Content="{loc:Tr Import…}" Click="Import"/><Button Content="{loc:Tr Export…}" Click="Export"/>
-      <Button Content="{loc:Tr Reset profile…}" Click="Reset"/><Button Content="{loc:Tr Close}" Click="Done"/>
-    </WrapPanel>
+<local:EditorDialog xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:local="using:Ciallo.GuiControl" xmlns:w="using:Ciallo.Widget" xmlns:loc="using:Ciallo.Localization"
+                    x:Class="Ciallo.GuiControl.ShortcutSettingsWindow" Title="{loc:Tr Keyboard shortcuts}"
+                    Width="760" Height="600" MinWidth="320" MinHeight="380">
+  <local:EditorDialog.Styles>
+    <Style Selector="TextBlock">
+      <Setter Property="TextWrapping" Value="Wrap"/>
+    </Style>
+    <Style Selector="Button.gesture">
+      <Setter Property="MinWidth" Value="{DynamicResource IconOnlyButtonMinSize}"/>
+      <Setter Property="HorizontalContentAlignment" Value="Center"/>
+    </Style>
+    <!-- Reserve the action buttons' space so that revealing them never moves a key. -->
+    <Style Selector="w|AdaptivePair.action:not(:pointerover):not(:focus-within) Button.addKey,
+                     Grid.binding:not(:pointerover):not(:focus-within) Button.removeKey">
+      <Setter Property="Opacity" Value="0"/>
+      <Setter Property="IsHitTestVisible" Value="False"/>
+    </Style>
+    <Style Selector="ContentControl.recorder">
+      <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+    </Style>
+  </local:EditorDialog.Styles>
+
+  <local:EditorDialog.DataTemplates>
+    <DataTemplate DataType="local:ShortcutPrompt">
+      <StackPanel Spacing="{DynamicResource PropertyRowSpacing}" Focusable="True" Loaded="PromptLoaded" SizeChanged="PromptResized">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource UI.ItemSpacing}">
+          <Border Background="{DynamicResource UI.InteractionBrush}" Padding="{DynamicResource ButtonPadding}">
+            <TextBlock VerticalAlignment="Center" Foreground="{DynamicResource UI.HighlightBrush}" Text="{Binding Display}"
+                       ToolTip.Tip="{loc:Tr Press the new shortcut. Esc and Enter can also be assigned.}"/>
+          </Border>
+          <Button Grid.Column="1" Content="{loc:Tr Cancel}" Click="CancelRecording"/>
+        </Grid>
+        <StackPanel IsVisible="{Binding HasWarning}" Spacing="{DynamicResource UI.ItemSpacing}">
+          <TextBlock Text="{Binding Warning}"/>
+          <WrapPanel Classes="actions">
+            <Button Content="{loc:Tr Use anyway}" IsVisible="{Binding CanShare}" Click="UseAnyway"/>
+            <Button Content="{loc:Tr Record again}" Click="RecordAgain"/>
+          </WrapPanel>
+        </StackPanel>
+      </StackPanel>
+    </DataTemplate>
+    <DataTemplate DataType="local:ShortcutSlot">
+      <Panel>
+        <Grid Classes="binding" Background="Transparent" ColumnDefinitions="*,Auto" HorizontalAlignment="Left"
+              ColumnSpacing="{DynamicResource UI.ItemSpacing}" IsVisible="{Binding Prompt, Converter={x:Static ObjectConverters.IsNull}}">
+          <Button Classes="gesture" Click="Record" ToolTip.Tip="{Binding Tip}">
+            <TextBlock Text="{Binding Display}"/>
+          </Button>
+          <Button Grid.Column="1" Classes="iconOnly removeKey" Click="RemoveBinding" ToolTip.Tip="{loc:Tr Remove binding}">
+            <w:AppIcon Glyph="minus"/>
+          </Button>
+        </Grid>
+        <ContentControl Classes="recorder" Content="{Binding Prompt}" IsVisible="{Binding Prompt, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+      </Panel>
+    </DataTemplate>
+    <DataTemplate DataType="local:ShortcutRow">
+      <w:AdaptivePair Classes="action" Background="Transparent" ColumnDefinitions="2*,3.5*" MinimumColumnEms="10"
+                      ColumnSpacing="{DynamicResource PropertyRowSpacing}" RowSpacing="{DynamicResource UI.ItemSpacing}">
+        <Border VerticalAlignment="Top" MinHeight="{DynamicResource TextControlThemeMinHeight}">
+          <TextBlock Text="{Binding Action.Label}" VerticalAlignment="Center"/>
+        </Border>
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource UI.ItemSpacing}">
+          <StackPanel Spacing="{DynamicResource UI.ItemSpacing}">
+            <ItemsControl ItemsSource="{Binding Bindings}" IsVisible="{Binding IsBound}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><StackPanel Spacing="{DynamicResource UI.ItemSpacing}"/></ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+            </ItemsControl>
+            <Panel IsVisible="{Binding !IsBound}">
+              <Button Click="AddBinding" IsVisible="{Binding Add.Prompt, Converter={x:Static ObjectConverters.IsNull}}">
+                <DockPanel HorizontalSpacing="{DynamicResource UI.ItemSpacing}">
+                  <w:AppIcon DockPanel.Dock="Left" Classes="inline" Glyph="plus"/>
+                  <TextBlock Text="{loc:Tr Add binding}"/>
+                </DockPanel>
+              </Button>
+            </Panel>
+            <ContentControl Classes="recorder" Content="{Binding Add.Prompt}" IsVisible="{Binding Add.Prompt, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+          </StackPanel>
+          <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top" Spacing="{DynamicResource UI.ItemSpacing}">
+            <Button Classes="iconOnly addKey" IsVisible="{Binding IsBound}" Click="AddBinding" ToolTip.Tip="{loc:Tr Add binding}">
+              <w:AppIcon Glyph="plus"/>
+            </Button>
+            <Button Classes="iconOnly" IsVisible="{Binding Modified}" Click="RestoreBinding" ToolTip.Tip="{Binding RestoreTip}">
+              <w:AppIcon Glyph="restore"/>
+            </Button>
+          </StackPanel>
+        </Grid>
+      </w:AdaptivePair>
+    </DataTemplate>
+    <DataTemplate DataType="local:ShortcutSection">
+      <StackPanel Spacing="{DynamicResource PropertyRowSpacing}">
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource PropertyGroupSpacing}">
+          <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Foreground="{DynamicResource UI.SecondaryTextBrush}"/>
+          <Separator Grid.Column="1" VerticalAlignment="Center"/>
+        </Grid>
+        <ItemsControl ItemsSource="{Binding Rows}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate><StackPanel Spacing="{DynamicResource PropertyRowSpacing}"/></ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+        </ItemsControl>
+      </StackPanel>
+    </DataTemplate>
+  </local:EditorDialog.DataTemplates>
+
+  <Grid Margin="{DynamicResource DialogContentPadding}" RowDefinitions="Auto,Auto,*,Auto" RowSpacing="{DynamicResource PropertyGroupSpacing}">
+    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource PropertyRowSpacing}">
+      <TextBlock Text="{loc:Tr Profile}" VerticalAlignment="Center"/>
+      <ComboBox Grid.Column="1" x:Name="Profiles" HorizontalAlignment="Stretch" SelectionChanged="ProfileSelected"/>
+      <Button Grid.Column="2" Classes="iconOnly" Content="•••" ToolTip.Tip="{loc:Tr Profile actions}">
+        <Button.Flyout>
+          <MenuFlyout>
+            <MenuItem Header="{loc:Tr Duplicate…}" Click="Duplicate"/>
+            <MenuItem Header="{loc:Tr Rename…}" Click="Rename"/>
+            <Separator/>
+            <MenuItem Header="{loc:Tr Import…}" Click="Import"/>
+            <MenuItem Header="{loc:Tr Export…}" Click="Export"/>
+            <Separator/>
+            <MenuItem Header="{loc:Tr Reset profile…}" Click="Reset"/>
+            <MenuItem x:Name="DeleteProfile" Header="{loc:Tr Delete}" Click="Delete"/>
+          </MenuFlyout>
+        </Button.Flyout>
+      </Button>
+    </Grid>
+    <w:AdaptivePair Grid.Row="1" ColumnDefinitions="*,Auto" MinimumColumnEms="14"
+                    ColumnSpacing="{DynamicResource PropertyRowSpacing}" RowSpacing="{DynamicResource UI.ItemSpacing}">
+      <Panel x:Name="SearchArea" x:DataType="local:ShortcutSlot">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource UI.ItemSpacing}"
+              IsVisible="{Binding Prompt, Converter={x:Static ObjectConverters.IsNull}}">
+          <TextBox x:Name="Filter" PlaceholderText="{loc:Tr Search actions or keys}">
+            <TextBox.InnerRightContent>
+              <Button Classes="iconOnly" Content="×" Click="ClearSearch" ToolTip.Tip="{loc:Tr Clear}"
+                      IsVisible="{Binding #Filter.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+            </TextBox.InnerRightContent>
+          </TextBox>
+          <Button Grid.Column="1" Classes="iconOnly" Click="Record" ToolTip.Tip="{loc:Tr Search by shortcut}">
+            <w:AppIcon Glyph="keyboard"/>
+          </Button>
+        </Grid>
+        <ContentControl Classes="recorder" Content="{Binding Prompt}" IsVisible="{Binding Prompt, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+      </Panel>
+      <ComboBox x:Name="Scope" SelectedIndex="0" HorizontalAlignment="Stretch">
+        <ComboBoxItem Content="{loc:Tr All actions}"/>
+        <ComboBoxItem Content="{loc:Tr Modified shortcuts}"/>
+        <ComboBoxItem Content="{loc:Tr Unbound shortcuts}"/>
+        <ComboBoxItem Content="{loc:Tr Shared shortcuts}"/>
+      </ComboBox>
+    </w:AdaptivePair>
+    <Panel Grid.Row="2">
+      <ScrollViewer x:Name="ListViewport" HorizontalScrollBarVisibility="Disabled">
+        <ItemsControl x:Name="Sections">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate><StackPanel Spacing="{DynamicResource PropertyGroupSpacing}"/></ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+        </ItemsControl>
+      </ScrollViewer>
+      <TextBlock Text="{loc:Tr No matching actions}" IsVisible="{Binding !#Sections.ItemCount}"
+                 Foreground="{DynamicResource UI.SecondaryTextBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+    </Panel>
+    <Grid Grid.Row="3" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource PropertyRowSpacing}">
+      <TextBlock Text="{loc:Tr Changes apply immediately.}" Foreground="{DynamicResource UI.SecondaryTextBrush}" VerticalAlignment="Center"/>
+      <Button Grid.Column="1" Content="{loc:Tr Close}" Click="Done"/>
+    </Grid>
   </Grid>
 </local:EditorDialog>

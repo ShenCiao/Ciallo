@@ -116,10 +116,12 @@
                       Value="{Undoable {Binding RotationNoiseAmplitude}, Label='Rotation noise'}"/>
     </w:PropertyRow>
   </StackPanel>
-  <StackPanel>
-    <CheckBox x:Name="Dash" Content="{loc:Tr Dash}"
-              IsChecked="{Undoable {Binding ActiveBrushFlags}, Part={local:BrushFlag {x:Static d:BrushFlags.Dash}},
-                                   Policy={x:Static cmd:CommitPolicy.Separate}, Label='Dash'}"/>
-    <local:BrushDashFields IsVisible="{Binding #Dash.IsChecked}"/>
-  </StackPanel>
+  <w:PropertyRow>
+    <w:PropertyRow.Header>
+      <CheckBox x:Name="Dash" Content="{loc:Tr Dash}"
+                IsChecked="{Undoable {Binding ActiveBrushFlags}, Part={local:BrushFlag {x:Static d:BrushFlags.Dash}},
+                                     Policy={x:Static cmd:CommitPolicy.Separate}, Label='Dash'}"/>
+    </w:PropertyRow.Header>
+  </w:PropertyRow>
+  <local:BrushDashFields IsVisible="{Binding #Dash.IsChecked}"/>
 </StackPanel>

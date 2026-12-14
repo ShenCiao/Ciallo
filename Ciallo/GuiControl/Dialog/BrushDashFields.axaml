@@ -11,8 +11,4 @@
     <w:NumberSlider FormatString="G7" Minimum="0" Maximum="32" InputMaximum="10000" Increment="0.1"
                     Value="{Undoable {Binding GapLength}, Label='Gap length'}"/>
   </w:PropertyRow>
-  <w:PropertyRow Header="{loc:Tr Dash speed}">
-    <w:NumberSlider FormatString="G7" Minimum="-32" Maximum="32" InputMinimum="-1000" InputMaximum="1000" Increment="0.1"
-                    Value="{Undoable {Binding DashForwardSpeed}, Label='Dash speed'}"/>
-  </w:PropertyRow>
 </StackPanel>

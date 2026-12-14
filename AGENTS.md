@@ -1,6 +1,7 @@
 # Ciallo
 
-The desktop application and its solution live in `Ciallo/`. Project guides are in `docs/`.
+- The desktop application and its solution live in `Ciallo/`. Project guides are in `docs/`.
+- Ciallo v0.0.x is at its DEMO stage, backward compatibility and GUI/UX can be agreessively changed. 
 
 ## Trust Principles
 
@@ -18,7 +19,6 @@ The desktop application and its solution live in `Ciallo/`. Project guides are i
 - When evaluating a proposal, compare it with the current approach and explain which is better and why.
 - Treat a design question as open, even when the user suggests an answer. Identify the product requirement and check how the current code meets it. Evaluate the proposed mechanism on its merits.
 - Give a recommendation and the decisive tradeoff. Name the strongest objection to your choice and the condition that would make another choice better. When a premise is wrong, show where the operation breaks and discuss a correction before implementing it.
-- When challenged, revisit the evidence. If you change your recommendation, identify the new fact, corrected assumption, or overlooked case that changed it. If the original reasoning still holds, explain why and stand by it.
 
 ### First revision
 

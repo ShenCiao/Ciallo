@@ -29,8 +29,8 @@ internal sealed class ImageSelectDrag : CapturingInteraction
         _lifetime = new();
         var image = (ImageLayerView)PrimaryLayer.Get<LayerView>();
         _transform = image.Transform.In(Scene).AddTo(_lifetime);
-        Tool.Image.ImageTransform.Skip(1).Subscribe(_ => InteractionManager.Cancel()).AddTo(_lifetime);
-        Tool.Image.Texture.Skip(1).Subscribe(_ => InteractionManager.Cancel()).AddTo(_lifetime);
+        Tool.Image.ImageTransform.Skip(1).Subscribe(_ => InteractionManager.Cancel("ImageTransformChanged")).AddTo(_lifetime);
+        Tool.Image.Texture.Skip(1).Subscribe(_ => InteractionManager.Cancel("ImageTextureChanged")).AddTo(_lifetime);
     }
 
     public override void Moving(ToolCursor cursor) => Preview(cursor);

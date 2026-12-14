@@ -86,7 +86,7 @@ public sealed class CommandManager(Entity document = default) : IDisposable
             _entries.RemoveRange(0, excess);
             Cursor -= excess;
         }
-        Diagnostics.AppLog.History("Commit", recording.Name, HistoryId, version, joined);
+        Diagnostics.AppLog.History("Commit", recording.Name, HistoryId, version, document, joined, mode);
         SetVersion(version);
     }
 
@@ -104,7 +104,7 @@ public sealed class CommandManager(Entity document = default) : IDisposable
             else { entry.Recording.Redo(); ++Cursor; }
             _mayAppend = false;
             ++PersistenceEpoch;
-            Diagnostics.AppLog.History(undo ? "Undo" : "Redo", entry.Recording.Name, HistoryId, undo ? entry.Before : entry.After, false);
+            Diagnostics.AppLog.History(undo ? "Undo" : "Redo", entry.Recording.Name, HistoryId, undo ? entry.Before : entry.After, document);
             SetVersion(undo ? entry.Before : entry.After);
             HistoryNavigated.OnNext(undo);
         }

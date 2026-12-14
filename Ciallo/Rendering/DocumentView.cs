@@ -51,7 +51,7 @@ internal sealed class DocumentView : CanvasItemView
     }
     private void NotifyPublished(bool rebuilt)
     {
-        if (Diagnostics.AppLog.Tracing) Serilog.Log.Information("DocumentViewUpdated {Rebuilt} {Frame}", rebuilt, Frame);
+        if (Diagnostics.AppLog.Tracing) Diagnostics.AppLog.Render.Information("DocumentViewUpdated {Rebuilt} {Frame}", rebuilt, Frame);
         Published?.Invoke(rebuilt);
     }
     internal static PaintScene CompileScene(Entity document, Action<RenderResource>? observe = null, DocumentGeometry? geometry = null) =>

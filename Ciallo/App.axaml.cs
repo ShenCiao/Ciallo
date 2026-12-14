@@ -105,7 +105,8 @@ public partial class App : Application
                 _options.FactoryStartup ? null : AppPaths.WorkspaceLayoutFile);
             desktop.MainWindow = window;
             window.Closed += (_, _) => BrushLibrary.Close();
-            window.Opened += (_, _) => Serilog.Log.Information("WindowOpened {FactoryStartup}", _options.FactoryStartup);
+            window.Opened += (_, _) => Serilog.Log.Information("WindowOpened {FactoryStartup} {Language} {UIScale} {DisplayScale}",
+                _options.FactoryStartup, Localizer.Current.Culture.Name, AppPreference.UIScale.Value, window.RenderScaling);
             if (_options.DocumentPath is { } path) window.OpenDocument(path, window);
             if (_options.DebugInfo)
                 desktop.MainWindow.Opened += async (_, _) =>
@@ -115,18 +116,20 @@ public partial class App : Application
                 };
             desktop.Exit += (_, _) =>
             {
+                string saving = "Preferences.Save";
                 try
                 {
                     if (!_options.FactoryStartup)
                     {
                         if (_options.Language != null) AppPreference.Language.Value = savedLanguage;
                         AppPreference.Save();
+                        saving = "BrushLibrary.Save";
                         AppStrokeBrushLibrary.Save();
                     }
                 }
                 catch (Exception error) when (error is IOException or UnauthorizedAccessException)
                 {
-                    Serilog.Log.Error(error, "PreferencesSaveFailed");
+                    Diagnostics.AppLog.Failed(error, saving);
                 }
                 finally
                 {

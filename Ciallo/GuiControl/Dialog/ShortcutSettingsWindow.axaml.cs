@@ -248,7 +248,11 @@ public partial class ShortcutSettingsWindow : EditorDialog
         var file = await StorageProvider.SaveFilePickerAsync(new() { FileTypeChoices = [Json], SuggestedFileName = "shortcuts.json", DefaultExtension = "json" });
         if (file == null) return;
         try { await ShortcutProfileFile.WriteAsync(file, _map.Export()); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { await ShortcutDialogs.Message(this, ex.Message); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Diagnostics.AppLog.Failed(ex, "Shortcuts.Export");
+            await ShortcutDialogs.Message(this, ex.Message);
+        }
     }
     private async void Import(object? sender, RoutedEventArgs e)
     {
@@ -265,7 +269,10 @@ public partial class ShortcutSettingsWindow : EditorDialog
             _map.Import(profile);
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException or FormatException or OverflowException)
-        { await ShortcutDialogs.Message(this, ex.Message); }
+        {
+            Diagnostics.AppLog.Failed(ex, "Shortcuts.Import");
+            await ShortcutDialogs.Message(this, ex.Message);
+        }
     }
     private void Done(object? sender, RoutedEventArgs e) => Close();
 }

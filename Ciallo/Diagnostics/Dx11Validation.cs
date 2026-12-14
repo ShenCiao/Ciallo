@@ -79,7 +79,7 @@ internal sealed class Dx11Validation : IDisposable
     }
 
     private static void Write(string api, int severity, int id, string message) =>
-        Log.Write(severity switch { <= 1 => LogEventLevel.Error, 2 => LogEventLevel.Warning, _ => LogEventLevel.Information },
+        AppLog.Render.Write(severity switch { <= 1 => LogEventLevel.Error, 2 => LogEventLevel.Warning, _ => LogEventLevel.Information },
             "Dx11ValidationMessage {Api} {Severity} {MessageId} {DriverMessage}", api, (MessageSeverity)severity, id, message.TrimEnd('\0'));
 
     private static void Dropped(string api, ulong total, ref ulong previous)

@@ -146,7 +146,7 @@ internal sealed class BucketPaint : CapturingInteraction
         _preview = new(FillMaterial.From(_brush)) { ShapeColor = _color };
         Scene.Add(_preview, PrimaryLayer, _bottom ? ScenePosition.Bottom : ScenePosition.Top).AddTo(_lifetime);
         _preview.AddTo(_lifetime);
-        Tool.Boundaries.Changed.Subscribe(_ => InteractionManager.Cancel()).AddTo(_lifetime);
+        Tool.Boundaries.Changed.Subscribe(_ => InteractionManager.Cancel("BoundariesChanged")).AddTo(_lifetime);
         Update(c.Position);
     }
 

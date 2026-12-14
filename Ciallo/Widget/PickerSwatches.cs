@@ -195,6 +195,7 @@ internal sealed partial class PickerSwatches : UserControl
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException
             or NotSupportedException or InvalidCastException or FormatException or OverflowException or KeyNotFoundException)
         {
+            Diagnostics.AppLog.Failed(error, "Swatches.Import");
             if (generation == _generation) SetStatus(error.Message);
             return;
         }

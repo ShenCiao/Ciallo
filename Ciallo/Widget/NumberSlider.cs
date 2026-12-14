@@ -38,13 +38,11 @@ public class NumberSlider : TemplatedControl
     public static readonly StyledProperty<bool> IsExponentialProperty =
         AvaloniaProperty.Register<NumberSlider, bool>(nameof(IsExponential));
     public static readonly StyledProperty<double?> InputMinimumProperty =
-        AvaloniaProperty.Register<NumberSlider, double?>(nameof(InputMinimum), validate: v => v is null || IsSupportedNumber(v.Value));
+        AvaloniaProperty.Register<NumberSlider, double?>(nameof(InputMinimum),
+            validate: v => v is null || v == double.NegativeInfinity || IsSupportedNumber(v.Value));
     public static readonly StyledProperty<double?> InputMaximumProperty =
-        AvaloniaProperty.Register<NumberSlider, double?>(nameof(InputMaximum), validate: v => v is null || IsSupportedNumber(v.Value));
-    public static readonly StyledProperty<bool> AllowBelowMinimumProperty =
-        AvaloniaProperty.Register<NumberSlider, bool>(nameof(AllowBelowMinimum));
-    public static readonly StyledProperty<bool> AllowAboveMaximumProperty =
-        AvaloniaProperty.Register<NumberSlider, bool>(nameof(AllowAboveMaximum));
+        AvaloniaProperty.Register<NumberSlider, double?>(nameof(InputMaximum),
+            validate: v => v is null || v == double.PositiveInfinity || IsSupportedNumber(v.Value));
     public static readonly StyledProperty<bool> IsIntegerProperty =
         AvaloniaProperty.Register<NumberSlider, bool>(nameof(IsInteger));
     public static readonly StyledProperty<bool> IsReadOnlyProperty =
@@ -75,12 +73,10 @@ public class NumberSlider : TemplatedControl
     /// <summary>Unfocused display format; does not limit the precision of a typed value.</summary>
     public string FormatString { get => GetValue(FormatStringProperty); set => SetValue(FormatStringProperty, value); }
     public bool IsExponential { get => GetValue(IsExponentialProperty); set => SetValue(IsExponentialProperty, value); }
-    /// <summary>Lower limit for numeric input when it differs from the start of the track.</summary>
+    /// <summary>Lower input bound. Null follows Minimum; negative infinity removes the lower bound.</summary>
     public double? InputMinimum { get => GetValue(InputMinimumProperty); set => SetValue(InputMinimumProperty, value); }
-    /// <summary>Upper limit for numeric input when it differs from the end of the track.</summary>
+    /// <summary>Upper input bound. Null follows Maximum; positive infinity removes the upper bound.</summary>
     public double? InputMaximum { get => GetValue(InputMaximumProperty); set => SetValue(InputMaximumProperty, value); }
-    public bool AllowBelowMinimum { get => GetValue(AllowBelowMinimumProperty); set => SetValue(AllowBelowMinimumProperty, value); }
-    public bool AllowAboveMaximum { get => GetValue(AllowAboveMaximumProperty); set => SetValue(AllowAboveMaximumProperty, value); }
     public bool IsInteger { get => GetValue(IsIntegerProperty); set => SetValue(IsIntegerProperty, value); }
     public bool IsReadOnly { get => GetValue(IsReadOnlyProperty); set => SetValue(IsReadOnlyProperty, value); }
 
@@ -159,8 +155,8 @@ public class NumberSlider : TemplatedControl
         if (SnapInputToIncrement) value = SnapToIncrement(value);
         if (IsInteger)
             value = Math.Round(value, MidpointRounding.AwayFromZero);
-        value = Math.Max(InputMinimum ?? (AllowBelowMinimum ? double.NegativeInfinity : Minimum), value);
-        value = Math.Min(value, InputMaximum ?? (AllowAboveMaximum ? double.PositiveInfinity : Maximum));
+        value = Math.Max(InputMinimum ?? Minimum, value);
+        value = Math.Min(value, InputMaximum ?? Maximum);
         if (value == Value) return false;
         SetCurrentValue(ValueProperty, value);
         return true;

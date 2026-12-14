@@ -143,7 +143,7 @@ internal sealed unsafe class VulkanGraphicsDevice : SharedGraphicsDevice, IVulka
             };
             instance.Api.GetPhysicalDeviceProperties2(physical, &properties);
             if (Diagnostics.AppLog.Tracing)
-                Serilog.Log.Information("VulkanAdapterProbed {Adapter} {DeviceType} {ApiVersionRaw}",
+                Diagnostics.AppLog.Render.Information("VulkanAdapterProbed {Adapter} {DeviceType} {ApiVersionRaw}",
                     Marshal.PtrToStringUTF8((nint)properties.Properties.DeviceName), properties.Properties.DeviceType, properties.Properties.ApiVersion);
             if (properties.Properties.ApiVersion < VulkanInstance.RequiredApiVersion ||
                 properties.Properties.DeviceType == PhysicalDeviceType.Cpu)

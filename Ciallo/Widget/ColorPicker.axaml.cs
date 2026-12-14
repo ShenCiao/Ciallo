@@ -117,6 +117,7 @@ public sealed partial class ColorPicker : UserControl
                         or System.ComponentModel.Win32Exception
             )
         {
+            Diagnostics.AppLog.Failed(error, "ScreenColor.Sample");
             SampleError.Text = error.Message;
             SampleError.IsVisible = true;
             Refresh();
@@ -160,7 +161,7 @@ public sealed partial class ColorPicker : UserControl
             row.Slider.Maximum = Max(i);
             row.Slider.Increment = mode == ChannelMode.Linear ? .001 : 1;
             row.Slider.SpinIncrement = mode == ChannelMode.Linear ? .01 : null;
-            row.Slider.AllowAboveMaximum = i < 3 && mode is ChannelMode.RGB or ChannelMode.Linear;
+            row.Slider.InputMaximum = i < 3 && mode is ChannelMode.RGB or ChannelMode.Linear ? double.PositiveInfinity : null;
             row.Slider.Unit = mode is ChannelMode.HSV or ChannelMode.OKHSL && i < 3 ? (i == 0 ? "°" : "%") : null;
             row.Slider.CancelTextEdit();
         }
@@ -388,8 +389,8 @@ public sealed partial class ColorPicker : UserControl
                 : _mode is ChannelMode.HSV or ChannelMode.OKHSL ? cylinder[i] * (i == 0 ? 1 : 100)
                 : c[i] * Max(i);
             // The decimal input cannot display arbitrarily large HDR channels. Limit the projection, not the color.
-            row.Slider.Value = Math.Clamp((double)value, 0, row.Slider.AllowAboveMaximum
-                ? Math.BitDecrement((double)decimal.MaxValue) : row.Slider.Maximum);
+            var maximum = Math.Min(row.Slider.InputMaximum ?? row.Slider.Maximum, Math.BitDecrement((double)decimal.MaxValue));
+            row.Slider.Value = Math.Clamp((double)value, 0, maximum);
             UpdateGradient(i);
         }
         var v = Working;

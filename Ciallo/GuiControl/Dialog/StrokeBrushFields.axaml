@@ -71,7 +71,7 @@
 
   <StackPanel Classes="properties" IsVisible="{Binding RenderingType.Value, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static d:BrushRenderingType.Airbrush}}">
     <w:PropertyRow Header="{loc:Tr Opacity density}">
-      <w:NumberSlider Classes="brushStep" Minimum="0.1" Maximum="6" Increment="0.01" IsExponential="True" AllowAboveMaximum="True"
+      <w:NumberSlider Classes="brushStep" Minimum="0.1" Maximum="6" Increment="0.01" IsExponential="True" InputMaximum="Infinity"
                       Value="{Undoable {Binding AlphaDensity}, Label='Opacity density'}"/>
     </w:PropertyRow>
     <w:PropertyRow Classes="curve" Header="{loc:Tr Falloff}">
@@ -104,7 +104,7 @@
     </w:PropertyRow>
     <w:PropertyRow Header="{loc:Tr Stamp interval}">
       <w:NumberSlider Classes="brushStep" Minimum="0.015625" Maximum="6" Increment="0.001" IsExponential="True"
-                      AllowBelowMinimum="True" AllowAboveMaximum="True"
+                      InputMinimum="-Infinity" InputMaximum="Infinity"
                       Value="{Undoable {Binding StampInterval}, Label='Stamp interval'}"/>
     </w:PropertyRow>
     <w:PropertyRow Header="{loc:Tr Stamp rotation (°)}">
@@ -131,11 +131,11 @@
   </w:PropertyRow>
   <StackPanel Classes="properties" IsVisible="{Binding #Dash.IsChecked}">
     <w:PropertyRow Header="{loc:Tr Dash length}">
-      <w:NumberSlider x:Name="DashLengthInput" FormatString="G7" Minimum="0" Maximum="3" InputMaximum="10000" Increment="0.1"
+      <w:NumberSlider x:Name="DashLengthInput" FormatString="G7" Minimum="0" Maximum="3" InputMaximum="10000" Increment="0.1" IsExponential="True"
                       Value="{Undoable {Binding DashLength}, Label='Dash length'}"/>
     </w:PropertyRow>
     <w:PropertyRow Header="{loc:Tr Gap length}">
-      <w:NumberSlider FormatString="G7" Minimum="0" Maximum="3" InputMaximum="10000" Increment="0.1"
+      <w:NumberSlider FormatString="G7" Minimum="0" Maximum="3" InputMaximum="10000" Increment="0.1" IsExponential="True"
                       Value="{Undoable {Binding GapLength}, Label='Gap length'}"/>
     </w:PropertyRow>
   </StackPanel>

@@ -5,7 +5,7 @@ namespace Ciallo.Data;
 
 internal static class DocumentDataValidation
 {
-    public static void Validate(DataWorld data)
+    public static (int Layers, int Strokes, int Fills, int Markers) Validate(DataWorld data)
     {
         var root = data.Document;
         var entities = new HashSet<Entity>();
@@ -29,6 +29,7 @@ internal static class DocumentDataValidation
         foreach (var e in brushes.StrokeBrushes) { Reference<StrokeBrushSetting>(e); Require(brushEntities.Add(e), "Duplicate brush."); }
         foreach (var e in brushes.FillBrushes) { Reference<FillBrushSetting>(e); Require(brushEntities.Add(e), "Duplicate brush."); }
 
+        int layerCount = 0, strokes = 0, fills = 0, markers = 0;
         var visited = new HashSet<Entity>();
         var pending = new Stack<(Entity Entity, bool InCelFolder)>();
         pending.Push((root, false));
@@ -59,9 +60,10 @@ internal static class DocumentDataValidation
             if (isFillLayer)
                 foreach (var reference in entity.Get<VectorFillLayerSetting>().ReferenceLayers)
                     Reference<ShapeLayerSetting>(reference);
-            if (entity.Has<StrokeSetting>()) OptionalBrush<StrokeBrushSetting>(entity.Get<StrokeSetting>().Brush.Value);
-            if (entity.Has<FilledPolygonSetting>()) OptionalBrush<FillBrushSetting>(entity.Get<FilledPolygonSetting>().BrushE.Value);
-            if (entity.Has<VectorFillMarkerSetting>()) OptionalBrush<FillBrushSetting>(entity.Get<VectorFillMarkerSetting>().BrushE.Value);
+            if (entity.Has<StrokeSetting>()) { ++strokes; OptionalBrush<StrokeBrushSetting>(entity.Get<StrokeSetting>().Brush.Value); }
+            if (entity.Has<FilledPolygonSetting>()) { ++fills; OptionalBrush<FillBrushSetting>(entity.Get<FilledPolygonSetting>().BrushE.Value); }
+            if (entity.Has<VectorFillMarkerSetting>()) { ++markers; OptionalBrush<FillBrushSetting>(entity.Get<VectorFillMarkerSetting>().BrushE.Value); }
+            if (layers == 1 && entity != root) ++layerCount;
             foreach (var child in node.Children.Reverse())
             {
                 Reference<LayerTreeNode>(child);
@@ -102,6 +104,8 @@ internal static class DocumentDataValidation
         }
         OptionalBrush<StrokeBrushSetting>(selection.WorkingStrokeBrush.Value);
         OptionalBrush<FillBrushSetting>(selection.WorkingFillBrush.Value);
+
+        return (layerCount, strokes, fills, markers);
 
         void Reference<T>(Entity entity)
         {

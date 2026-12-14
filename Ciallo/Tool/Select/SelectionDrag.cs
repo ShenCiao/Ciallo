@@ -58,13 +58,13 @@ internal sealed class SelectionDrag : CapturingInteraction
         _restoreSelection = true;
         _lifetime = new();
         _moved = false;
-        Document.Get<CommandManager>().VersionChanged.Subscribe(_ => InteractionManager.Cancel()).AddTo(_lifetime);
-        Tool.Mode.Skip(1).Subscribe(_ => InteractionManager.Cancel()).AddTo(_lifetime);
+        Document.Get<CommandManager>().VersionChanged.Subscribe(_ => InteractionManager.Cancel("VersionChanged")).AddTo(_lifetime);
+        Tool.Mode.Skip(1).Subscribe(_ => InteractionManager.Cancel("SelectionModeChanged")).AddTo(_lifetime);
         Tool.Selection.SelectedShapes.Skip(1).Subscribe(_ =>
         {
             if (_writingSelection) return;
             _restoreSelection = false;
-            InteractionManager.Cancel();
+            InteractionManager.Cancel("SelectionChanged");
         }).AddTo(_lifetime);
         foreach (var marker in Tool.VisibleMarkers)
             Scene.Add(marker.Get<VectorFillMarkerView>()).AddTo(_lifetime);

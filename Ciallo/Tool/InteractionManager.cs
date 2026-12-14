@@ -48,8 +48,6 @@ internal static class InteractionManager
                 // A layer/tool change during the edit may discard a destination before its entry.
                 if (_entered != state) return;
                 _pendingRefresh = null; // Invalidations belong to this activation, not its successor.
-                if (state is InteractionScope or CapturingInteraction)
-                    Diagnostics.AppLog.Interaction("Exit", state.GetType().Name);
                 _entered = state.Parent;
                 _afterExit += state.Exit(t);
             });
@@ -206,16 +204,20 @@ internal static class InteractionManager
                 while (state.Parent != _entered) state = state.Parent!;
                 _entered = state;
                 state.Enter();
-                if (state is InteractionScope or CapturingInteraction)
-                    Diagnostics.AppLog.Interaction("Enter", state.GetType().Name);
+                if (state is InteractionScope) Diagnostics.AppLog.ToolChanged(state.GetType().Name);
             }
         }
         finally { _updating = false; }
         if (_notifyPending) { _notifyPending = false; StateChanged?.Invoke(); }
     }
-    public static void Cancel()
+    public static void Cancel(string reason = "Canceled")
     {
         if (CurrentInteraction is CapturingInteraction capture)
-            Update(() => { if (CurrentInteraction == capture) _machine.Fire(Trigger.InputCaptureLost); });
+            Update(() =>
+            {
+                if (CurrentInteraction != capture) return;
+                capture.CancelReason = reason;
+                _machine.Fire(Trigger.InputCaptureLost);
+            });
     }
 }

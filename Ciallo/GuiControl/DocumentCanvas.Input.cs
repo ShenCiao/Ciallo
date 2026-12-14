@@ -27,7 +27,7 @@ internal sealed partial class DocumentCanvas
         StopCameraTransition();
         _panPointer?.Capture(null);
         UpdateCursor();
-        if (ToolRouter.CurrentCanvas == this) InteractionManager.Cancel();
+        if (ToolRouter.CurrentCanvas == this) InteractionManager.Cancel("WindowDeactivated");
     }
 
     protected override void OnPointerExited(PointerEventArgs e)
@@ -76,6 +76,7 @@ internal sealed partial class DocumentCanvas
         using var batch = CanvasUpdates.DeferScenePublication();
         base.OnPointerPressed(e);
         if (!AcceptInput(e)) return;
+        Diagnostics.AppLog.Input(e.Pointer.Type);
         Focus();
         var point = e.GetCurrentPoint(this);
         StopCameraTransition(); // Hit testing and pen-down use the last published camera, not its destination.
@@ -178,7 +179,7 @@ internal sealed partial class DocumentCanvas
     {
         using var batch = CanvasUpdates.DeferScenePublication();
         base.OnPointerCaptureLost(e);
-        if (_toolPointer == e.Pointer) { _toolPointer = null; InteractionManager.Cancel(); }
+        if (_toolPointer == e.Pointer) { _toolPointer = null; InteractionManager.Cancel("InputCaptureLost"); }
         if (_panPointer != e.Pointer) return;
         _panPointer = null;
         UpdateCursor();

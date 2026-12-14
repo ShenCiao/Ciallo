@@ -1,18 +1,21 @@
 using System.Diagnostics;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Serilog;
 using Serilog.Formatting.Compact;
-using Ciallo.UserData;
 
 namespace Ciallo.Diagnostics;
 
-internal static class AppLog
+internal static partial class AppLog
 {
-    internal static string DirectoryPath => Path.Combine(AppPaths.UserDataDirectory, "logs");
-    internal static readonly string Session = Guid.NewGuid().ToString("N");
+    internal static string DirectoryPath { get; private set; } = null!;
+    internal static string Session { get; private set; } = null!;
     private static readonly Queue<string> Recent = new(96);
     private static bool _started;
+    internal static readonly AvaloniaLog Framework = new();
+    private static Lazy<Serilog.Core.Logger> _renderFile = null!;
+    internal static ILogger Render => _renderFile.Value;
     internal static bool Validation { get; private set; }
     private static long _traceUntil;
     private static int _traceViewport;
@@ -42,17 +45,29 @@ internal static class AppLog
     internal static string Graphics => Volatile.Read(ref _graphics);
     private static string _graphics = "Not initialized";
 
-    internal static void Start(string mode, bool trace, int viewport, bool validation)
+    private static Serilog.Core.Logger FileLogger(string prefix, int files) => new LoggerConfiguration()
+        .Enrich.FromLogContext().Enrich.WithProperty("Session", Session)
+        .WriteTo.File(new CompactJsonFormatter(), Path.Combine(DirectoryPath, $"{prefix}-.clef"),
+            rollingInterval: RollingInterval.Day, shared: true, rollOnFileSizeLimit: true,
+            fileSizeLimitBytes: 4 * 1024 * 1024, retainedFileCountLimit: files).CreateLogger();
+
+    internal static void Start(string userDataDirectory, string mode, bool trace, int viewport, bool validation)
     {
+        DirectoryPath = Path.Combine(userDataDirectory, "logs");
+        Session = Guid.NewGuid().ToString("N");
+        _renderFile = new(() => FileLogger("render", 4));
+        _input = null;
+        Recent.Clear();
         Serilog.Debugging.SelfLog.Enable(message => Console.Error.WriteLine(message));
-        Log.Logger = new LoggerConfiguration().Enrich.FromLogContext().Enrich.WithProperty("Session", Session).WriteTo.File(new CompactJsonFormatter(),
-            Path.Combine(DirectoryPath, "ciallo-.clef"), rollingInterval: RollingInterval.Day, shared: true,
-            rollOnFileSizeLimit: true, fileSizeLimitBytes: 4 * 1024 * 1024, retainedFileCountLimit: 16).CreateLogger();
+        Log.Logger = FileLogger("ciallo", 16);
         _started = true;
         Validation = validation;
         AppDomain.CurrentDomain.UnhandledException += Unhandled;
         TaskScheduler.UnobservedTaskException += Unobserved;
-        Log.ForContext("Lifecycle", "Start").ForContext("ProcessId", Environment.ProcessId).Information("SessionStarted {Mode} {Build} {OS} {Architecture} {Runtime} {RenderTrace} {VulkanValidation}",
+        Log.ForContext("Lifecycle", "Start").ForContext("ProcessId", Environment.ProcessId)
+            .ForContext("Configuration", typeof(AppLog).Assembly.GetCustomAttribute<AssemblyConfigurationAttribute>()!.Configuration)
+            .ForContext("Avalonia", typeof(Avalonia.Application).Assembly.GetName().Version)
+            .Information("SessionStarted {Mode} {Build} {OS} {Architecture} {Runtime} {RenderTrace} {VulkanValidation}",
             mode, AppVersion.Build, RuntimeInformation.OSDescription, RuntimeInformation.ProcessArchitecture,
             RuntimeInformation.FrameworkDescription, trace, validation);
         if (trace) TraceForOneMinute(viewport);
@@ -60,17 +75,21 @@ internal static class AppLog
 
     internal static void Stop(int exitCode)
     {
+        FlushHistory();
+        Framework.Flush();
         Log.ForContext("Lifecycle", "End").Information("SessionEnded {ExitCode}", exitCode);
         AppDomain.CurrentDomain.UnhandledException -= Unhandled;
         TaskScheduler.UnobservedTaskException -= Unobserved;
         _started = false;
         Volatile.Write(ref _traceUntil, 0);
+        if (_renderFile.IsValueCreated) _renderFile.Value.Dispose();
         Log.CloseAndFlush();
     }
 
     private sealed class Failure { internal readonly Guid Id = Guid.NewGuid(); internal int Written; }
     private static readonly ConditionalWeakTable<Exception, Failure> Failures = new();
     private static readonly string[] NativeErrorFields = ["GpuOperation", "VkResult", "MetalDomain", "MetalCode"];
+    internal static void Failed(Exception error, string stage) => Failed(error, Log.Logger, stage);
     internal static void Failed(Exception error, ILogger log, string stage)
     {
         foreach (string key in NativeErrorFields)
@@ -82,8 +101,10 @@ internal static class AppLog
     }
     private static void Unhandled(object sender, UnhandledExceptionEventArgs args)
     {
+        FlushHistory();
+        Framework.Flush();
         var error = (Exception)args.ExceptionObject;
-        Failed(error, Log.Logger, "UnhandledException");
+        Failed(error, "UnhandledException");
         Log.ForContext("Lifecycle", "Crash").Fatal("ProcessCrashed {Renderer} {RecentEvents}", Graphics, Summary());
     }
     private static void Unobserved(object? sender, UnobservedTaskExceptionEventArgs args) =>
@@ -110,48 +131,50 @@ internal static class AppLog
             Recent.Enqueue($"{DateTime.UtcNow:HH:mm:ss.fff}Z {text}");
         }
     }
-    internal static string Summary() { lock (Recent) return string.Join('\n', Recent); }
-
-    internal static void Interaction(string action, string state)
+    internal static string Summary()
     {
-        if (!_started) return;
-        Remember($"{action} {state}");
-        if (Tracing) Log.Information("InteractionChanged {Action} {State}", action, state);
+        FlushHistory();
+        lock (Recent) return string.Join('\n', Recent);
     }
 
-    // Command names are caller-supplied. The shareable report includes only these product labels;
-    // detailed local tracing retains the history label itself.
-    private static string ReportAction(string? label) => label switch {
-        "Paint stroke" or "Paint fill" or "Bucket fill" or "Trim" or "Liquify" or "Transform image"
-            or "Transform selection" or "Deform selection" or "Rename Layer" or "Move Layers" => label,
-        _ => "Edit" };
-
-    internal static void History(string action, string? command, long historyId, long version, bool joined)
+    // Only file / user operations get a scope. The same operation ID follows worker tasks.
+    internal sealed class OperationLog : IDisposable
     {
-        if (!_started) return;
-        Remember($"{action}: {ReportAction(command)} (history {historyId}, version {version}, merged {joined})");
-        if (Tracing) Log.Information("HistoryChanged {Action} {Command} {HistoryId} {Version} {Merged}", action, command, historyId, version, joined);
+        private readonly IDisposable _scope;
+        private readonly ILogger _log;
+        private readonly string _operation;
+        private readonly long _start = Stopwatch.GetTimestamp();
+
+        internal OperationLog(string operation, ILogger? context = null)
+        {
+            FlushHistory();
+            _operation = operation;
+            _scope = Serilog.Context.LogContext.PushProperty("OperationId", Guid.NewGuid());
+            _log = (context ?? Log.Logger).ForContext("Operation", operation);
+            _log.Information("OperationStarted");
+        }
+
+        internal void Complete()
+        {
+            _log.Information("OperationCompleted {ElapsedMs}", Stopwatch.GetElapsedTime(_start).TotalMilliseconds);
+            Remember($"{_operation} completed");
+        }
+
+        internal void Fail(Exception error) => Failed(error,
+            _log.ForContext("ElapsedMs", Stopwatch.GetElapsedTime(_start).TotalMilliseconds), _operation);
+        public void Dispose() => _scope.Dispose();
     }
 
-    // These are infrequent user/file operations, not paint-loop scopes. Preserve the original exception.
     internal static T Operation<T>(string operation, Func<T> work, ILogger? context = null)
     {
-        using var scope = Serilog.Context.LogContext.PushProperty("OperationId", Guid.NewGuid());
-        var log = (context ?? Log.Logger).ForContext("Operation", operation);
-        var start = Stopwatch.GetTimestamp();
-        log.Information("OperationStarted");
+        using var log = new OperationLog(operation, context);
         try
         {
             T result = work();
-            log.Information("OperationCompleted {ElapsedMs}", Stopwatch.GetElapsedTime(start).TotalMilliseconds);
-            Remember($"{operation} completed");
+            log.Complete();
             return result;
         }
-        catch (Exception error)
-        {
-            Failed(error, log.ForContext("ElapsedMs", Stopwatch.GetElapsedTime(start).TotalMilliseconds), operation);
-            throw;
-        }
+        catch (Exception error) { log.Fail(error); throw; }
     }
     internal static void Operation(string operation, Action work, ILogger? context = null) =>
         Operation(operation, () => { work(); return true; }, context);

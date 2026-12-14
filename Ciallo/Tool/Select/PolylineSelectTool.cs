@@ -98,6 +98,7 @@ internal sealed partial class PolylineSelectTool(Func<SelectionManager> getSelec
         try { await operation(owner.Clipboard!); }
         catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or TimeoutException or IOException)
         {
+            Diagnostics.AppLog.Failed(ex, "Selection.Clipboard");
             if (owner.IsVisible) await ShortcutDialogs.Message(owner, ex.Message);
         }
     }

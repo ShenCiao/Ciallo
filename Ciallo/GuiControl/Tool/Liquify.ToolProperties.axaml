@@ -23,7 +23,7 @@
       <w:NumberSlider Minimum="1" Maximum="512" IsExponential="True" Increment="1" Value="{Binding Radius.Value, Mode=TwoWay}"/>
     </w:PropertyRow>
     <w:PropertyRow IsVisible="{Binding Mode.Value, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static t:LiquifyMode.Push}}" Header="{loc:Tr Strength}">
-      <w:NumberSlider Minimum="0.01" Maximum="1" Increment="0.01" AllowAboveMaximum="True" Value="{Binding Strength.Value, Mode=TwoWay}"/>
+      <w:NumberSlider Minimum="0.01" Maximum="1" Increment="0.01" InputMaximum="Infinity" Value="{Binding Strength.Value, Mode=TwoWay}"/>
     </w:PropertyRow>
     <w:PropertyRow IsVisible="{Binding Mode.Value, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static t:LiquifyMode.Radial}}" Header="{loc:Tr Pinch (−) / expand (+)}">
       <w:NumberSlider Minimum="-1" Maximum="1" Increment="0.01" Value="{Binding RadialStrength.Value, Mode=TwoWay}"/>

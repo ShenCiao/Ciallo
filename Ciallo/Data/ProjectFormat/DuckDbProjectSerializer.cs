@@ -9,8 +9,6 @@ public static class DuckDbProjectSerializer
     public const int FormatVersion = 3;
     private const string FormatName = "ciallo-project-duckdb";
 
-    public static DataWorld Load(string filePath) => Diagnostics.AppLog.Operation("Document.Open", () => LoadCore(filePath));
-
     internal static ImmutableArray<Vector4> ReadSwatches(string filePath)
     {
         using var connection = ProjectDatabase.OpenRead(Path.GetFullPath(filePath));
@@ -29,7 +27,7 @@ public static class DuckDbProjectSerializer
         return swatches.IsDefault ? throw new InvalidDataException("Missing document swatches.") : swatches;
     }
 
-    private static DataWorld LoadCore(string filePath)
+    public static DataWorld Load(string filePath)
     {
         var path = Path.GetFullPath(filePath);
         using var connection = ProjectDatabase.OpenRead(path);
@@ -53,7 +51,9 @@ public static class DuckDbProjectSerializer
                 if (tables.ContainsKey(component.TableName))
                     hasOverrideColor |= ReadComponent(connection, component, context, tables);
             if (version == 1) CompleteVersionOneDocument(connection, context, tables, hasOverrideColor);
-            DocumentDataValidation.Validate(data);
+            var counts = DocumentDataValidation.Validate(data);
+            Serilog.Log.Information("ProjectLoaded {FormatVersion} {Layers} {Strokes} {Fills} {Markers}",
+                version, counts.Layers, counts.Strokes, counts.Fills, counts.Markers);
             data.Document.Get<DocumentSetting>().FilePath = path;
             return data;
         }
@@ -66,10 +66,7 @@ public static class DuckDbProjectSerializer
 
     public static void Save(DataWorld data, string filePath) => Save(data, filePath, null);
 
-    internal static void Save(DataWorld data, string filePath, DocumentSetting? saveAsSettings) =>
-        Diagnostics.AppLog.Operation("Document.Save", () => SaveCore(data, filePath, saveAsSettings));
-
-    private static void SaveCore(DataWorld data, string filePath, DocumentSetting? saveAsSettings)
+    internal static void Save(DataWorld data, string filePath, DocumentSetting? saveAsSettings)
     {
         var path = Path.GetFullPath(filePath);
         var directory = Path.GetDirectoryName(path)!;
@@ -243,7 +240,9 @@ public static class DuckDbProjectSerializer
     private static void DeleteStaging(string path)
     {
         try { File.Delete(path); }
-        catch (IOException) { }
-        catch (UnauthorizedAccessException) { }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            Diagnostics.AppLog.Failed(error, "Document.Cleanup");
+        }
     }
 }

@@ -23,7 +23,7 @@ internal sealed class LiquifyDrag : CapturingInteraction
             Tool.ShowMarkerOverlay(e, _lifetime);
             return new LiquifyTarget(e, sync);
         })];
-        Document.Get<CommandManager>().VersionChanged.Subscribe(_ => InteractionManager.Cancel()).AddTo(_lifetime);
+        Document.Get<CommandManager>().VersionChanged.Subscribe(_ => InteractionManager.Cancel("VersionChanged")).AddTo(_lifetime);
         _previous = cursor.Position;
         if (_mode != LiquifyMode.Push) Apply(Dab(cursor, Vector2.Zero, initial: true));
     }

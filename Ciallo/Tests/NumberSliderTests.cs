@@ -44,7 +44,7 @@ public class NumberSliderTests
     public void TrackRangeFitsWithoutValueDependentReflow(string language)
     {
         var slider = new NumberSlider { Minimum = .5, Maximum = 1.5, Increment = .05, Unit = "×",
-            AllowAboveMaximum = true, FontFamily = Localization.UIFonts.ForLanguage(language) };
+            InputMaximum = double.PositiveInfinity, FontFamily = Localization.UIFonts.ForLanguage(language) };
         var window = new Window { Content = slider, Width = 300, Height = 120 };
         try
         {
@@ -86,7 +86,7 @@ public class NumberSliderTests
         const double original = .3000000119;
         using var field = new BindableReactiveProperty<double>(original);
         using var history = new CommandManager();
-        var slider = new NumberSlider { Increment = .1, FormatString = "F2", AllowAboveMaximum = true };
+        var slider = new NumberSlider { Increment = .1, FormatString = "F2", InputMaximum = double.PositiveInfinity };
         var other = new Button();
         var window = new Window { Content = new StackPanel { Children = { slider, other } } };
         try

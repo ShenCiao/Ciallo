@@ -24,7 +24,7 @@ internal sealed record StartupOptions(bool FactoryStartup = false,
             if (string.IsNullOrWhiteSpace(path) || (path.StartsWith('-') && !args.Contains($"--user-data-dir={path}")))
                 result.AddError("--user-data-dir requires a directory. For names starting with '-', use --user-data-dir=DIR.");
         });
-        var trace = new Option<bool>("--trace-render") { Recursive = true, Description = "Trace rendering for 60 seconds; with Vulkan validation, paint gestures renew the trace." };
+        var trace = new Option<bool>("--trace-render") { Recursive = true, Description = "Trace rendering for 60 seconds." };
         var view = new Option<int>("--trace-viewport") { Recursive = true, Description = "Limit render tracing to a viewport ID (0 = all)." };
         var validation = new Option<bool>("--vulkan-validation") { Recursive = true, Description = "Require Vulkan validation and log driver messages." };
         var dx11 = new Option<bool>("--dx11-validation") { Recursive = true, Arity = ArgumentArity.Zero,
@@ -102,7 +102,7 @@ internal sealed record StartupOptions(bool FactoryStartup = false,
             var path = r.GetValue(exchangeInput)!; var destination = r.GetValue(exchangeOutput)!;
             if (string.Equals(Path.GetFullPath(path), Path.GetFullPath(destination), StringComparison.OrdinalIgnoreCase))
                 throw new ArgumentException("Exchange output must differ from the input document.");
-            using var data = DuckDbProjectSerializer.Load(path);
+            using var data = Diagnostics.AppLog.Operation("Document.Open", () => DuckDbProjectSerializer.Load(path));
             Ciallo.Prefab.EntityPrefab.RestoreForExport(data.Document);
             try { Rendering.RenderExchangeExporter.Save(data.Document, destination); return 0; }
             catch (NotSupportedException error) { Console.Error.WriteLine(error.Message); return 1; }
@@ -152,7 +152,7 @@ internal sealed record StartupOptions(bool FactoryStartup = false,
             Console.Error.WriteLine($"Ciallo: {error.Message}");
             return 2;
         }
-        Diagnostics.AppLog.Start(parsed.CommandResult.Command == command ? "Desktop" : parsed.CommandResult.Command.Name,
+        Diagnostics.AppLog.Start(AppPaths.UserDataDirectory, parsed.CommandResult.Command == command ? "Desktop" : parsed.CommandResult.Command.Name,
             parsed.GetValue(trace) || parsed.GetValue(view) > 0, parsed.GetValue(view), parsed.GetValue(validation));
         int code = parsed.Invoke(new InvocationConfiguration { EnableDefaultExceptionHandler = false });
         Diagnostics.AppLog.Stop(code);
@@ -164,13 +164,17 @@ internal sealed record StartupOptions(bool FactoryStartup = false,
     private static int RenderPng(string project, string output, int width, int height, int samples, int? selected = null, bool sequence = false)
     {
         using var gpu = Rendering.SharedGraphicsDevice.CreateStandalone();
-        using var data = DuckDbProjectSerializer.Load(project);
+        using var data = Diagnostics.AppLog.Operation("Document.Open", () => DuckDbProjectSerializer.Load(project));
         Prefab.EntityPrefab.RestoreForExport(data.Document);
         var job = PngExport.For(data.Document, output, width, height, sequence, selected);
         using var scene = new Rendering.CanvasScene();
         using var viewport = job.SetUp(data.Document, scene, gpu);
         var plan = PngTilePlan.For(viewport.Size, viewport.Presentation);
-        job.Write(job.Frames(viewport), gpu, plan);
+        using (var log = job.StartExport())
+        {
+            try { job.Write(job.Frames(viewport), gpu, plan); log.Complete(); }
+            catch (Exception error) { log.Fail(error); throw; }
+        }
         if (!sequence && plan.Image == plan.Tile) Diagnostics.ViewportBenchmark.Measure(viewport, gpu, samples);
         else if (!sequence) Console.WriteLine("Skipped the full-viewport benchmark for a tiled export.");
         return 0;

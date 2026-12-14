@@ -1,6 +1,8 @@
 using System.Numerics;
 using Ciallo.Data;
 using Ciallo.Geometry;
+using Ciallo.Diagnostics;
+using Serilog;
 using Ciallo.Imaging;
 using Ciallo.Localization;
 using Ciallo.Prefab;
@@ -18,10 +20,10 @@ public static partial class AppDocumentManager
     internal static CommandManager WorkingHistory => RequireWorkingWorld().Document.Get<CommandManager>();
 
     public static Entity Create(string name, Vector2? referenceSize = null, Vector4? backgroundColor = null)
-        => Create(name, referenceSize, backgroundColor, null);
+        => AppLog.Operation("Document.New", () => Create(name, referenceSize, backgroundColor, null));
 
     internal static Entity CreateFromImage(ImportedImage image) =>
-        Create(image.Name, new(image.Texture.Width, image.Texture.Height), Vector4.Zero, image);
+        AppLog.Operation("Document.FromImage", () => Create(image.Name, new(image.Texture.Width, image.Texture.Height), Vector4.Zero, image));
 
     private static Entity Create(string name, Vector2? referenceSize, Vector4? backgroundColor, ImportedImage? initialImage)
     {
@@ -63,28 +65,34 @@ public static partial class AppDocumentManager
         });
     }
 
-    public static Entity Open(string filePath)
+    public static Entity Open(string filePath) => AppLog.Operation("Document.Open", () => OpenCore(filePath));
+    public static Entity Reload() => AppLog.Operation("Document.Reload", () => OpenCore(WorkingFilePath()));
+
+    private static Entity OpenCore(string filePath)
     {
         using var source = DuckDbProjectSerializer.Load(filePath);
         return CopyDataWorld(source);
     }
 
-    public static Entity Reload() => Open(WorkingFilePath());
+    public static void Save() => SaveDocument(null);
+    public static void SaveAs(string filePath) => SaveDocument(filePath);
 
-    public static void Save()
+    private static void SaveDocument(string? filePath)
     {
         var world = RequireWorkingWorld();
         var history = world.Document.Get<CommandManager>();
         history.EnsureIdle();
-        DuckDbProjectSerializer.Save(world, WorkingFilePath());
-        history.OnSave();
+        AppLog.Operation(filePath == null ? "Document.Save" : "Document.SaveAs", () =>
+        {
+            if (filePath == null) DuckDbProjectSerializer.Save(world, WorkingFilePath());
+            else SaveAsCore(world, filePath);
+            history.OnSave();
+        }, Log.ForContext("HistoryId", history.HistoryId).ForContext("Version", history.Version)
+            .ForContext("FormatVersion", DuckDbProjectSerializer.FormatVersion));
     }
 
-    public static void SaveAs(string filePath)
+    private static void SaveAsCore(DataWorld world, string filePath)
     {
-        var world = RequireWorkingWorld();
-        var history = world.Document.Get<CommandManager>();
-        history.EnsureIdle();
         var settings = world.Document.Get<DocumentSetting>();
         var path = Path.GetFullPath(filePath);
         using var saved = new DocumentSetting
@@ -96,7 +104,6 @@ public static partial class AppDocumentManager
         };
         DuckDbProjectSerializer.Save(world, path, saved);
         settings.CopyFrom(saved);
-        history.OnSave();
     }
 
     public static void Close() => SetWorkingWorld(null);
@@ -126,8 +133,19 @@ public static partial class AppDocumentManager
     {
         var previous = _workingWorld;
         _workingWorld = next;
-        if (previous != null) Serilog.Log.Information("DocumentClosed {HistoryId}", previous.Document.Get<CommandManager>().HistoryId);
-        if (next != null) Serilog.Log.Information("DocumentActivated {HistoryId}", next.Document.Get<CommandManager>().HistoryId);
+        if (previous != null)
+        {
+            AppLog.FlushHistory();
+            var history = previous.Document.Get<CommandManager>();
+            Log.Information("DocumentClosed {HistoryId} {Version} {Modified}", history.HistoryId, history.Version, history.DocumentModified.CurrentValue);
+            AppLog.Remember($"Document closed (history {history.HistoryId}, modified {history.DocumentModified.CurrentValue})");
+        }
+        if (next != null)
+        {
+            var size = next.Document.Get<DocumentSetting>().ArtboardBounds.Value.Size;
+            Log.Information("DocumentActivated {HistoryId} {Width} {Height} {Frame}", next.Document.Get<CommandManager>().HistoryId,
+                size.X, size.Y, next.Document.Get<SelectionManager>().CurrentFrame.Value);
+        }
         try { Current.Value = next?.Document ?? Entity.Null; }
         finally
         {

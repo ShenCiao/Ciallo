@@ -14,7 +14,7 @@
       </ComboBox>
     </w:PropertyRow>
     <w:PropertyRow IsVisible="{Binding PickByPath.Value}" Header="{loc:Tr ShapePathRadius}">
-      <w:NumberSlider Minimum="0" Maximum="32" Increment="0.5" AllowAboveMaximum="True" Value="{Binding PathRadiusPixels.Value, Mode=TwoWay}"/>
+      <w:NumberSlider Minimum="0" Maximum="32" Increment="0.5" InputMaximum="Infinity" Value="{Binding PathRadiusPixels.Value, Mode=TwoWay}"/>
     </w:PropertyRow>
     <w:PropertyRow Header="{loc:Tr ShapeEditMode}">
       <ComboBox SelectedValue="{Binding Mode.Value, Mode=TwoWay}" SelectedValueBinding="{Binding Tag, DataType={x:Type ComboBoxItem}}">
@@ -35,12 +35,12 @@
     </StackPanel>
     <StackPanel Classes="properties" IsVisible="{Binding OnlyStrokes}">
       <w:PropertyRow Header="{loc:Tr RadiusMultiplier}" Description="{loc:Tr Stroke Radius Multiplier Tooltip}">
-        <w:NumberSlider Minimum="0.25" Maximum="4" IsExponential="True" Increment="0.01" AllowAboveMaximum="True" Unit="×" Value="{Binding StrokeRadiusMultiplier.Value, Mode=TwoWay}"/>
+        <w:NumberSlider Minimum="0.25" Maximum="4" IsExponential="True" Increment="0.01" InputMaximum="Infinity" Unit="×" Value="{Binding StrokeRadiusMultiplier.Value, Mode=TwoWay}"/>
       </w:PropertyRow>
       <Button Content="{loc:Tr ApplyStrokeRadii}" Command="{Binding MultiplyRadii}"/></StackPanel>
     <StackPanel Classes="properties" IsVisible="{Binding HasPaths}">
       <w:PropertyRow Header="{loc:Tr SimplificationTolerance}" Description="{loc:Tr Simplification Tolerance Tooltip}">
-        <w:NumberSlider Minimum="0.001" Maximum="2" IsExponential="True" Increment="0.001" AllowAboveMaximum="True" Value="{Binding SimplificationTolerance.Value, Mode=TwoWay}"/>
+        <w:NumberSlider Minimum="0.001" Maximum="2" IsExponential="True" Increment="0.001" InputMaximum="Infinity" Value="{Binding SimplificationTolerance.Value, Mode=TwoWay}"/>
       </w:PropertyRow>
       <WrapPanel Classes="actions"><Button Content="{loc:Tr SimplifyPath}" Command="{Binding Simplify}"/><Button Content="{loc:Tr SmoothPath}" Command="{Binding Smooth}"/>
         <Button Content="{loc:Tr CurvedSubdivide}" Command="{Binding CurveSubdivide}"/><Button Content="{loc:Tr LinearSubdivide}" Command="{Binding LinearSubdivide}"/></WrapPanel></StackPanel>

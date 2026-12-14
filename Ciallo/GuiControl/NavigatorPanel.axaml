@@ -31,7 +31,7 @@
       <StackPanel Grid.IsSharedSizeScope="True" Spacing="{DynamicResource UI.ItemSpacing}">
         <!-- Share each action column across rows, but let the toolbar cells wrap in a narrow dock. -->
         <w:AdaptivePair ColumnDefinitions="*,Auto" MinimumColumnEms="7" ColumnSpacing="{DynamicResource UI.ItemSpacing}">
-          <w:NumberSlider x:Name="Zoom" Minimum="1" InputMinimum="0.09765625" Maximum="1600" AllowAboveMaximum="True" IsExponential="True" Increment="0.1" FormatString="F0" ToolTip.Tip="{loc:Tr Zoom}" Unit="%"/>
+          <w:NumberSlider x:Name="Zoom" Minimum="1" InputMinimum="0.09765625" Maximum="1600" InputMaximum="Infinity" IsExponential="True" Increment="0.1" FormatString="F0" ToolTip.Tip="{loc:Tr Zoom}" Unit="%"/>
           <WrapPanel Classes="toolbar" VerticalAlignment="Center">
             <Grid>
               <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="NavigatorAction1"/></Grid.ColumnDefinitions>

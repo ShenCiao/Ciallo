@@ -37,7 +37,7 @@ internal static class Program
             .With(UIFonts.Options)
             .UseCialloGraphics()
             .UseR3(static error => Dispatcher.UIThread.Post(() => ExceptionDispatchInfo.Throw(error)));
-        Avalonia.Logging.Logger.Sink = new Diagnostics.AvaloniaLog();
+        Avalonia.Logging.Logger.Sink = Diagnostics.AppLog.Framework;
 #if DEBUG
         builder.UseMcpDiagnostics(options => options.Transport = TransportKind.Tcp);
 #endif

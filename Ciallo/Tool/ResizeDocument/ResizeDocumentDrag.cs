@@ -21,7 +21,7 @@ internal sealed class ResizeDocumentDrag : CapturingInteraction
         _press = cursor.Position;
         _lifetime = new();
         _guide = new SelectionGuides(Scene).AddTo(_lifetime);
-        ResizeDocumentTool.Saved.Skip(1).Subscribe(_ => InteractionManager.Cancel()).AddTo(_lifetime);
+        ResizeDocumentTool.Saved.Skip(1).Subscribe(_ => InteractionManager.Cancel("BoundsChanged")).AddTo(_lifetime);
         Tool.RefreshEditing();
         Preview(cursor);
     }

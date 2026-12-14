@@ -11,7 +11,7 @@
   <StackPanel Classes="properties">
     <TextBlock Opacity="0.8" Text="{loc:Tr CanvasEditingNotImplemented}"/>
     <w:PropertyRow Header="{loc:Tr MaximumGapLength}">
-      <w:NumberSlider Minimum="1" Maximum="128" IsExponential="True" Increment="1" AllowAboveMaximum="True" Value="{Binding DetectMaxGapLength.Value, Mode=TwoWay}"/>
+      <w:NumberSlider Minimum="1" Maximum="128" IsExponential="True" Increment="1" InputMaximum="Infinity" Value="{Binding DetectMaxGapLength.Value, Mode=TwoWay}"/>
     </w:PropertyRow>
   </StackPanel>
 </DataTemplate>

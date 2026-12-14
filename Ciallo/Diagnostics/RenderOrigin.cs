@@ -18,7 +18,7 @@ internal readonly record struct RenderOrigin(int SceneId, int ViewportId, string
         Write(stage, frames, width, height);
     }
     private void Write(string stage, CanvasFrames frames, int width, int height) =>
-        Log.Information("RenderStage {Stage} {SceneId} {ViewportId} {Purpose} {Publication} {Exposure} {Width} {Height}",
+        AppLog.Render.Information("RenderStage {Stage} {SceneId} {ViewportId} {Purpose} {Publication} {Exposure} {Width} {Height}",
             stage, SceneId, ViewportId, Purpose, frames.Publication, frames.Exposure, width, height);
 
     internal void Failed(Exception error, string stage, CanvasFrames frames, PixelSize size) =>

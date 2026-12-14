@@ -40,21 +40,29 @@ internal sealed record PngExport(string Output, int Width, int Height, int First
         }
     }
     // Freeze all exposures on the editor thread. The worker sees only frozen submissions, never the live world.
-    internal Task SaveAsync(Entity doc, IProgress<double> progress)
+    internal async Task SaveAsync(Entity doc, IProgress<double> progress)
+    {
+        using var log = StartExport();
+        try
+        {
+            await FreezeAndWrite(doc, progress);
+            log.Complete();
+        }
+        catch (Exception error) { log.Fail(error); throw; }
+    }
+    private Task FreezeAndWrite(Entity doc, IProgress<double> progress)
     {
         using var scene = new CanvasScene(); using var viewport = SetUp(doc, scene);
         var plan = PngTilePlan.For(viewport.Size, viewport.Presentation);
         var frames = Frames(viewport).ToArray();
         return Task.Run(() => Write(frames, GraphicsBackend.Device.GetAwaiter().GetResult(), plan, progress));
     }
+    internal Diagnostics.AppLog.OperationLog StartExport() => new(Sequence ? "Export.Sequence" : "Export.PNG",
+        Serilog.Log.ForContext("Width", Width).ForContext("Height", Height).ForContext("FirstFrame", First).ForContext("FrameCount", Count));
+
     internal void Write(IEnumerable<CanvasSubmission> frames, SharedGraphicsDevice device, PngTilePlan plan, IProgress<double>? progress = null)
     {
-        var context = Serilog.Log.ForContext("Width", Width).ForContext("Height", Height).ForContext("FirstFrame", First)
-            .ForContext("FrameCount", Count).ForContext("Backend", device.Api).ForContext("TileSize", plan.Tile);
-        Diagnostics.AppLog.Operation(Sequence ? "Export.Sequence" : "Export.PNG", () => WriteFrames(frames, device, plan, progress), context);
-    }
-    private void WriteFrames(IEnumerable<CanvasSubmission> frames, SharedGraphicsDevice device, PngTilePlan plan, IProgress<double>? progress)
-    {
+        Serilog.Log.Information("ExportWriting {Backend} {TileSize}", device.Api, plan.Tile);
         if (Sequence) Directory.CreateDirectory(Output);
         for (int i = 0; i < Count; i++)
             if (File.Exists(PathAt(i))) throw new IOException($"Output already exists: {PathAt(i)}");

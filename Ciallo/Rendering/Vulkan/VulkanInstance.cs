@@ -36,7 +36,7 @@ internal sealed unsafe class VulkanInstance : IVulkanInstance, IDisposable
         DebugUtilsMessengerCallbackDataEXT* data, void* user)
     {
         var level = severity == DebugUtilsMessageSeverityFlagsEXT.ErrorBitExt ? Serilog.Events.LogEventLevel.Error : Serilog.Events.LogEventLevel.Warning;
-        Serilog.Log.Write(level, "VulkanValidation {MessageType} {MessageId} {Message}", type,
+        Diagnostics.AppLog.Render.Write(level, "VulkanValidation {MessageType} {MessageId} {Message}", type,
             Marshal.PtrToStringUTF8((nint)data->PMessageIdName), Marshal.PtrToStringUTF8((nint)data->PMessage));
         return false;
     }

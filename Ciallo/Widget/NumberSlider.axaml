@@ -87,7 +87,7 @@
   </ControlTheme>
   <Design.PreviewWith>
     <StackPanel Width="220" Margin="8" Spacing="4">
-      <widget:NumberSlider Minimum="0.01" Maximum="256" Increment="0.01" IsExponential="True" AllowAboveMaximum="True" Value="12.34"
+      <widget:NumberSlider Minimum="0.01" Maximum="256" Increment="0.01" IsExponential="True" InputMaximum="Infinity" Value="12.34"
                            Theme="{StaticResource {x:Type widget:NumberSlider}}"/>
       <widget:NumberSlider Minimum="0" Maximum="1" Increment="0.01" Value="0.5" TrackBrush="{StaticResource NeutralOpacityTrack}"
                            Theme="{StaticResource {x:Type widget:NumberSlider}}"/>

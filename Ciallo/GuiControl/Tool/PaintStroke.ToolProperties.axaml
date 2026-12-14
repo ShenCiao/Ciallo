@@ -25,19 +25,19 @@
         <w:PropertyRow.Header>
           <CheckBox x:Name="PressureTaperStartEnabled" Content="{loc:Tr TaperInRow}" IsChecked="{Binding PressureTaperStartEnabled.Value, Mode=TwoWay}"/>
         </w:PropertyRow.Header>
-        <w:NumberSlider Minimum="0" Maximum="256" IsExponential="True" Increment="1" AllowAboveMaximum="True" ToolTip.Tip="{loc:Tr Pressure Taper Length Tooltip}" Value="{Binding PressureTaperStartLength.Value, Mode=TwoWay}"/>
+        <w:NumberSlider Minimum="0" Maximum="256" IsExponential="True" Increment="1" InputMaximum="Infinity" ToolTip.Tip="{loc:Tr Pressure Taper Length Tooltip}" Value="{Binding PressureTaperStartLength.Value, Mode=TwoWay}"/>
       </w:PropertyRow>
       <w:PropertyRow Description="{loc:Tr End Pressure Taper Tooltip}">
         <w:PropertyRow.Header>
           <CheckBox x:Name="PressureTaperEndEnabled" Content="{loc:Tr TaperOutRow}" IsChecked="{Binding PressureTaperEndEnabled.Value, Mode=TwoWay}"/>
         </w:PropertyRow.Header>
-        <w:NumberSlider Minimum="0" Maximum="256" IsExponential="True" Increment="1" AllowAboveMaximum="True" ToolTip.Tip="{loc:Tr Pressure Taper Length Tooltip}" Value="{Binding PressureTaperEndLength.Value, Mode=TwoWay}"/>
+        <w:NumberSlider Minimum="0" Maximum="256" IsExponential="True" Increment="1" InputMaximum="Infinity" ToolTip.Tip="{loc:Tr Pressure Taper Length Tooltip}" Value="{Binding PressureTaperEndLength.Value, Mode=TwoWay}"/>
       </w:PropertyRow>
       <w:PropertyRow>
         <w:PropertyRow.Header>
           <CheckBox Content="{loc:Tr Snap distance}" IsChecked="{Binding SnapEnabled.Value, Mode=TwoWay}"/>
         </w:PropertyRow.Header>
-        <w:NumberSlider Minimum="1" Maximum="128" IsExponential="True" Increment="1" AllowAboveMaximum="True" Value="{Binding SnapDistance.Value, Mode=TwoWay}"/>
+        <w:NumberSlider Minimum="1" Maximum="128" IsExponential="True" Increment="1" InputMaximum="Infinity" Value="{Binding SnapDistance.Value, Mode=TwoWay}"/>
       </w:PropertyRow>
     </StackPanel>
     <local:DocumentBrushEditor Stroke="True"/>

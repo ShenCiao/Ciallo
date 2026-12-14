@@ -159,7 +159,7 @@ internal sealed class CanvasScene : IDisposable
         if (_closed) return;
         Published = Read();
         _queued = false;
-        if (Diagnostics.AppLog.Tracing) Serilog.Log.Information("ScenePublished {SceneId} {Frame}", SceneId, Frame);
+        if (Diagnostics.AppLog.Tracing) Diagnostics.AppLog.Render.Information("ScenePublished {SceneId} {Frame}", SceneId, Frame);
         Changed?.Invoke();
     }
     public void Dispose()

@@ -42,7 +42,7 @@ internal abstract class PolyCubicBezierPaint : CurvePaint
     }
     private void UndoAnchor()
     {
-        if (_anchors.Count == 1) { InteractionManager.Cancel(); return; }
+        if (_anchors.Count == 1) { InteractionManager.Cancel("LastAnchorRemoved"); return; }
         _redo.Push(_anchors[^1]);
         _anchors.RemoveAt(_anchors.Count - 1);
         RefreshPreview();

@@ -84,6 +84,7 @@ public class ImageEditor : TemplatedControl
         catch (OperationCanceledException) { return; }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException or System.Runtime.InteropServices.COMException)
         {
+            Diagnostics.AppLog.Failed(ex, "Image.PickFile");
             ErrorMessage = string.Format(Localizer.Current["Cannot load image: {0}"], ex.Message);
             return;
         }

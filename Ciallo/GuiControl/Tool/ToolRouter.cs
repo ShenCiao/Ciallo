@@ -104,7 +104,7 @@ internal static class ToolRouter
         if (view != null && CurrentCanvas is { } previous && previous.Document == view.Document)
         {
             // A capture can reach this branch only if its canvas is being detached.
-            InteractionManager.Cancel();
+            InteractionManager.Cancel("CanvasChanged");
             InteractionManager.PointerLeft();
             InteractionManager.ResetCursor();
             CurrentCanvas = view;
@@ -145,11 +145,11 @@ internal static class ToolRouter
             selection.LeavingLayerScope -= LeaveLayerScope;
             selection.LayerScopeChanged -= Refresh;
         }).AddTo(Bindings);
-        selection.CurrentFrame.Skip(1).Subscribe(_ => InteractionManager.Cancel()).AddTo(Bindings);
+        selection.CurrentFrame.Skip(1).Subscribe(_ => InteractionManager.Cancel("FrameChanged")).AddTo(Bindings);
         var history = view.Document.Get<CommandManager>();
         history.IsWriting.Subscribe(InteractionManager.DeferEntry).AddTo(Bindings);
         history.VersionChanged.Subscribe(_ => InteractionManager.RequestReentry(Trigger.VersionChanged)).AddTo(Bindings);
-        history.HistoryNavigated.Subscribe(_ => InteractionManager.Cancel()).AddTo(Bindings);
+        history.HistoryNavigated.Subscribe(_ => InteractionManager.Cancel("HistoryNavigated")).AddTo(Bindings);
         // Each branch emits once on selection, then only for its own scope changes.
         ActiveTool.Select(active => active.Id switch
         {

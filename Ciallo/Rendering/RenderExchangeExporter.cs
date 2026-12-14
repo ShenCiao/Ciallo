@@ -15,8 +15,13 @@ namespace Ciallo.Rendering;
 /// <summary>Current-frame, display-only RIFF export. The C2DI draft is consumed by the web gallery.</summary>
 public static class RenderExchangeExporter
 {
-    public static void Save(Entity document, string path) =>
-        Diagnostics.AppLog.Operation("Export.C2DI", () => Write(document, path));
+    public static void Save(Entity document, string path)
+    {
+        var size = document.Get<DocumentSetting>().ArtboardBounds.Value.Size;
+        var context = Serilog.Log.ForContext("Width", size.X).ForContext("Height", size.Y)
+            .ForContext("Frame", document.Get<SelectionManager>().CurrentFrame.Value);
+        Diagnostics.AppLog.Operation("Export.C2DI", () => Write(document, path), context);
+    }
 
     private static void Write(Entity document, string path)
     {

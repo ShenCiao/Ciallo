@@ -12,7 +12,7 @@
   <Style Selector="w|NumberSlider.brushRadius">
     <Setter Property="Minimum" Value="0.01"/><Setter Property="Maximum" Value="256"/>
     <Setter Property="Increment" Value="0.01"/><Setter Property="IsExponential" Value="True"/>
-    <Setter Property="AllowAboveMaximum" Value="True"/>
+    <Setter Property="InputMaximum" Value="Infinity"/>
   </Style>
   <Style Selector="w|NumberSlider.brushAlpha">
     <Setter Property="TrackBrush" Value="{StaticResource NeutralOpacityTrack}"/>

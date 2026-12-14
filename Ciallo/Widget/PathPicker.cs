@@ -69,7 +69,11 @@ public class PathPicker : TemplatedControl
             }
         }
         catch (OperationCanceledException) { }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException or ArgumentException or System.Runtime.InteropServices.COMException) { ErrorMessage = string.Format(Localizer.Current["Cannot select path: {0}"], ex.Message); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException or ArgumentException or System.Runtime.InteropServices.COMException)
+        {
+            Diagnostics.AppLog.Failed(ex, "Path.Pick");
+            ErrorMessage = string.Format(Localizer.Current["Cannot select path: {0}"], ex.Message);
+        }
         finally { _browse!.IsEnabled = true; }
     }
 }

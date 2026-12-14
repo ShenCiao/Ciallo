@@ -168,6 +168,8 @@ public sealed partial class TimelinePanel : UserControl
         A.Selection.CurrentFrame.Value = frame >= End - 1 ? Start : frame;
         _fraction = 0;
         _tick = Stopwatch.GetTimestamp();
+        Serilog.Log.Information("PlaybackStarted {Frame} {FirstFrame} {EndExclusive} {FrameRate} {Loop}",
+            A.Frame, Start, End, A.Timeline.FrameRate.Value, A.Timeline.LoopPlaybackEnabled.Value);
         _timer.Start();
         ((AppIcon)Play.Content!).Glyph = "stop";
         DocumentPanels.DescribeButton(Play, "Stop playback");
@@ -214,6 +216,7 @@ public sealed partial class TimelinePanel : UserControl
         if (!Playing)
             return;
         _timer.Stop();
+        Serilog.Log.Information("PlaybackStopped {Frame}", A.Frame);
         _inputRoot!.RemoveHandler(PointerPressedEvent, BlockPointer);
         _inputRoot.RemoveHandler(KeyDownEvent, BlockKey);
         _inputRoot = null;

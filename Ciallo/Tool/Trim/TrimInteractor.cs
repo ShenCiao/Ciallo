@@ -23,7 +23,7 @@ internal sealed class TrimInteractor : CapturingInteraction
         _lifetime = new();
         var topology = Tool.Topology;
         _arrangement = topology.CurrentValue!;
-        topology.Skip(1).Subscribe(_ => InteractionManager.Cancel()).AddTo(_lifetime);
+        topology.Skip(1).Subscribe(_ => InteractionManager.Cancel("TopologyChanged")).AddTo(_lifetime);
         _trail = Overlay(_path);
     }
 

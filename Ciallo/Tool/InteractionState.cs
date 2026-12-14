@@ -94,6 +94,7 @@ internal abstract class Interaction : InteractionState
     internal sealed override void OnEntry()
     {
         BindReentry?.Invoke(_reentryBindings = new());
+        if (this is CapturingInteraction) Diagnostics.AppLog.GestureStarted(GetType().Name, Document, LatestCursor.Device);
         Start(LatestCursor);
     }
     internal sealed override Action? OnExit(InteractionMachine.Transition transition)
@@ -103,13 +104,18 @@ internal abstract class Interaction : InteractionState
         var exit = CancelsOn(transition) ? InteractionExit.Cancel : InteractionExit.End;
         if (!transition.IsReentry && transition.Source == this && transition.Destination is Interaction destination)
             destination.BeforeSourceExit(this, exit);
-        return exit == InteractionExit.Cancel ? Cancel() : End(LatestCursor);
+        var edit = exit == InteractionExit.Cancel ? Cancel() : End(LatestCursor);
+        if (this is CapturingInteraction capture)
+            Diagnostics.AppLog.GestureEnded(GetType().Name, exit == InteractionExit.Cancel,
+                transition.Trigger == Trigger.InputCaptureLost ? capture.CancelReason : transition.Trigger.ToString());
+        return edit;
     }
     internal virtual bool CancelsOn(InteractionMachine.Transition transition) => false;
 }
 
 internal abstract class CapturingInteraction : Interaction
 {
+    internal string CancelReason { get; set; } = "InputCaptureLost";
     internal readonly HashSet<(Trigger, InteractionState)> EndTransitions = [];
     public abstract override Action? Cancel();
     internal sealed override bool CancelsOn(InteractionMachine.Transition transition) =>

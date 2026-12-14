@@ -39,6 +39,11 @@ internal static class GraphicsBackend
         Debug.Assert(submission.CheckAccess());
         var gpu = new Dx11GraphicsDevice(device, submission);
         Diagnostics.Dx11Validation.Current?.AttachDevice(gpu.Native);
+        using var dxgi = gpu.Native.QueryInterface<Vortice.DXGI.IDXGIDevice>();
+        using var adapter = dxgi.GetAdapter();
+        if (adapter.CheckInterfaceSupport<Vortice.DXGI.IDXGIDevice>(out long driver))
+            Serilog.Log.Information("Dx11Driver {DriverVersion}", new Version((ushort)(driver >> 48),
+                (ushort)(driver >> 32), (ushort)(driver >> 16), (ushort)driver).ToString());
         Ready.SetResult(gpu);
         Diagnostics.AppLog.DeviceReady(gpu, "Shared");
         return gpu;
@@ -64,7 +69,7 @@ internal static class GraphicsBackend
                 initializeSkia();
                 AvaloniaGraphicsBridge.Install(OnContextCreated, error =>
                 {
-                    Diagnostics.AppLog.Failed(error, Serilog.Log.Logger, "Graphics.Context");
+                    Diagnostics.AppLog.Failed(error, "Graphics.Context");
                     Ready.TrySetException(error);
                 });
             }, builder.RenderingSubsystemName!)
@@ -92,7 +97,7 @@ internal static class GraphicsBackend
         {
             skia();
             AvaloniaLocator.CurrentMutable.Bind<IRenderTimer>().ToConstant(new Dx11SubmissionThread());
-            AvaloniaGraphicsBridge.Install(_ => { }, e => Diagnostics.AppLog.Failed(e, Serilog.Log.Logger, "Graphics.Context"));
+            AvaloniaGraphicsBridge.Install(_ => { }, e => Diagnostics.AppLog.Failed(e, "Graphics.Context"));
         }, builder.RenderingSubsystemName!).With(new Win32PlatformOptions
         {
             RenderingMode = [Win32RenderingMode.AngleEgl],

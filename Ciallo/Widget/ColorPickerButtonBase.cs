@@ -6,6 +6,7 @@ using Avalonia.Controls.Primitives.PopupPositioning;
 using Avalonia.Input;
 using Avalonia.LogicalTree;
 using Ciallo.Data;
+using Ciallo.Editor;
 using Ciallo.GuiControl;
 using Frent;
 using R3;

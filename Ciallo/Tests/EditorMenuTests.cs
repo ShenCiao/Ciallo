@@ -12,6 +12,7 @@ using Dock.Model.Controls;
 using Dock.Controls.DeferredContentControl;
 using Ciallo.Command;
 using Ciallo.Data;
+using Ciallo.Editor;
 using Ciallo.GuiControl;
 
 namespace Ciallo.Tests;

@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Ciallo.Command;
 using Ciallo.Data;
+using Ciallo.Editor;
 using Ciallo.GuiBinding;
 using Frent;
 

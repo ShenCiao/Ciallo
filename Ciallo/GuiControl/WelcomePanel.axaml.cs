@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using Avalonia.Interactivity;
 using Ciallo.Data;
+using Ciallo.Editor;
 using Ciallo.Input;
 using Ciallo.Localization;
 using Frent;

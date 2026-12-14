@@ -1,7 +1,8 @@
+using Ciallo.Data;
 using Ciallo.Prefab;
 using Frent;
 
-namespace Ciallo.Data;
+namespace Ciallo.Editor;
 
 public static partial class AppDocumentManager
 {

@@ -2,6 +2,7 @@ using Avalonia.Input;
 using Avalonia.Input.Platform;
 using System.Numerics;
 using Ciallo.Data;
+using Ciallo.Editor;
 using Ciallo.Geometry;
 using Ciallo.Rendering;
 using Frent;

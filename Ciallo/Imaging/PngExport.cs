@@ -1,9 +1,10 @@
 using System.Diagnostics;
 using System.Numerics;
+using Ciallo.Data;
 using Ciallo.Rendering;
 using Frent;
 
-namespace Ciallo.Data;
+namespace Ciallo.Imaging;
 
 internal sealed record PngExport(string Output, int Width, int Height, int First, int Count, float FrameRate, bool Sequence)
 {

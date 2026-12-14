@@ -18,7 +18,7 @@ DuckDbProjectSerializer.Save(data, outputPath);
 加载会解析实体引用并验证文档树、画笔引用、时间线曝光和几何数据，然后才返回结果。
 失败时释放本次加载的数据。保存只包含带 `ToSerializeTag` 的实体，并通过同目录临时
 数据库替换目标文件。`Save` 不修改文档的 `FilePath`，另存后的会话路径由调用者管理。
-编辑器代码通过 `AppDocumentManager` 管理当前文档。在编辑器线程调用 `Open(path)`
+编辑器代码通过 `Ciallo.Editor.AppDocumentManager` 管理当前文档。在编辑器线程调用 `Open(path)`
 会读取临时 `DataWorld`，通过 Prefab 重建独立文档，成功后才替换 `WorkingDocument`。
 `Create(name)` 创建未保存的文档；首次保存使用 `SaveAs(path)`。另存成功后，新文件
 取得独立的文档 ID，`Save()` 和 `Reload()` 使用新路径。`Close()` 释放当前 World；

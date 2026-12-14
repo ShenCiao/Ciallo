@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using System.Text.Json;
 using Ciallo.Geometry;
 using Ciallo.Data;
+using Ciallo.Imaging;
 using Ciallo.Prefab;
 using Ciallo.Rendering;
 using SkiaSharp;

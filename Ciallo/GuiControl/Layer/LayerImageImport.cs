@@ -3,6 +3,8 @@ using Avalonia.Controls;
 using Avalonia.Platform.Storage;
 using Ciallo.Command;
 using Ciallo.Data;
+using Ciallo.Editor;
+using Ciallo.Imaging;
 using Frent;
 
 namespace Ciallo.GuiControl;

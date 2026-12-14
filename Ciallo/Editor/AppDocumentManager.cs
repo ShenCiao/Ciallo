@@ -1,11 +1,13 @@
-using Ciallo.Geometry;
 using System.Numerics;
+using Ciallo.Data;
+using Ciallo.Geometry;
+using Ciallo.Imaging;
 using Ciallo.Localization;
 using Ciallo.Prefab;
 using Frent;
 using R3;
 
-namespace Ciallo.Data;
+namespace Ciallo.Editor;
 
 /// <summary>Owns the one working document. Call from the editor thread.</summary>
 public static partial class AppDocumentManager

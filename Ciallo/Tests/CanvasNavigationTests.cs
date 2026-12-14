@@ -7,6 +7,7 @@ using Avalonia.Input;
 using Avalonia.Threading;
 using Ciallo.Command;
 using Ciallo.Data;
+using Ciallo.Editor;
 using Ciallo.GuiControl;
 using Ciallo.Rendering;
 using Ciallo.Tool;

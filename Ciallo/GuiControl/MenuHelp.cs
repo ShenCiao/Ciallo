@@ -3,6 +3,7 @@ using Ciallo.Diagnostics;
 using System.Runtime.InteropServices;
 using Avalonia.Controls;
 using Avalonia.Input.Platform;
+using Ciallo.Editor;
 using Ciallo.Localization;
 
 namespace Ciallo.GuiControl;

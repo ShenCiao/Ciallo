@@ -3,10 +3,11 @@ using System.Numerics;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Ciallo.Command;
+using Ciallo.Data;
 using Ciallo.Prefab;
 using Frent;
 
-namespace Ciallo.Data;
+namespace Ciallo.Editor;
 
 internal sealed class ShapeClipboard
 {

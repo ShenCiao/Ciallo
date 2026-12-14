@@ -1,5 +1,6 @@
 using System.Numerics;
 using System.Text.Json;
+using Ciallo.Data;
 using Ciallo.Geometry;
 using Ciallo.Localization;
 using Ciallo.Prefab;
@@ -7,7 +8,7 @@ using Frent;
 using ObservableCollections;
 using R3;
 
-namespace Ciallo.Data;
+namespace Ciallo.Editor;
 
 internal static class AppStrokeBrushLibrary
 {

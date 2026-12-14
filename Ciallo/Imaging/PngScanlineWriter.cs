@@ -2,7 +2,7 @@ using System.Buffers.Binary;
 using System.IO.Compression;
 using System.IO.Hashing;
 
-namespace Ciallo.Data;
+namespace Ciallo.Imaging;
 
 // Non-interlaced, straight sRGB RGBA8. One zlib stream spans all rows and IDAT chunks.
 internal sealed class PngScanlineWriter : IDisposable

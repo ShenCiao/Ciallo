@@ -1,7 +1,8 @@
 using Avalonia.Platform.Storage;
+using Ciallo.Data;
 using Ciallo.Localization;
 
-namespace Ciallo.Data;
+namespace Ciallo.Imaging;
 
 internal sealed record ImportedImage(string Name, ImageTexture Texture)
 {

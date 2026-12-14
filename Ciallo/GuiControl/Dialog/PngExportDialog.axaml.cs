@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Ciallo.Data;
+using Ciallo.Imaging;
 using Ciallo.Localization;
 using Ciallo.Widget;
 using Frent;

@@ -2,7 +2,7 @@ using System.Numerics;
 using Avalonia;
 using Ciallo.Rendering;
 
-namespace Ciallo.Data;
+namespace Ciallo.Imaging;
 
 internal sealed record PngTilePlan(PixelSize Image, PixelSize Tile, int WorkingTargets)
 {

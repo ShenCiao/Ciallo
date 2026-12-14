@@ -2,6 +2,7 @@ using System.CommandLine;
 using System.Globalization;
 using Avalonia;
 using Ciallo.Data;
+using Ciallo.Imaging;
 
 namespace Ciallo.CommandLine;
 
@@ -162,9 +163,9 @@ internal sealed record StartupOptions(bool FactoryStartup = false,
     private static int RenderPng(string project, string output, int width, int height, int samples, int? selected = null, bool sequence = false)
     {
         using var gpu = Rendering.SharedGraphicsDevice.CreateStandalone();
-        using var data = Data.DuckDbProjectSerializer.Load(project);
+        using var data = DuckDbProjectSerializer.Load(project);
         Prefab.EntityPrefab.RestoreForExport(data.Document);
-        var job = Data.PngExport.For(data.Document, output, width, height, sequence, selected);
+        var job = PngExport.For(data.Document, output, width, height, sequence, selected);
         using var scene = new Rendering.CanvasScene();
         using var viewport = job.SetUp(data.Document, scene, gpu);
         var plan = PngTilePlan.For(viewport.Size, viewport.Presentation);

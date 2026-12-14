@@ -1,4 +1,6 @@
 using Ciallo.Data;
+using Ciallo.Editor;
+using Ciallo.Imaging;
 using Ciallo.Input;
 using Avalonia;
 using Avalonia.Controls;

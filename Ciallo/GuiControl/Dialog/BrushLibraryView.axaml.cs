@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Ciallo.Command;
 using Ciallo.Data;
+using Ciallo.Editor;
 using Ciallo.Localization;
 using Frent;
 using ObservableCollections;

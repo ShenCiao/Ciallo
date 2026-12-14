@@ -84,7 +84,7 @@ public partial class MainWindow
     }
 
     private void ActivateTool(object? sender, EventArgs e) =>
-        AppPreference.ToolSelection.Select((ToolButton)((NativeMenuItem)sender!).CommandParameter!);
+        ToolRouting.Selection.Select((ToolButton)((NativeMenuItem)sender!).CommandParameter!);
     private async void CloseDocument(object? sender, EventArgs e)
     {
         if (await EditorShortcuts.CanReplace(this, Document)) AppDocumentManager.Close();

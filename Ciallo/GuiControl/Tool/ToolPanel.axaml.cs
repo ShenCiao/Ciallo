@@ -1,11 +1,12 @@
 using Avalonia.Controls;
+using Ciallo.Tool;
 using R3;
 
 namespace Ciallo.GuiControl;
 
 public partial class ToolPanel : UserControl, IDisposable
 {
-    private readonly ToolSelection _selection = AppPreference.ToolSelection;
+    private readonly ToolSelection _selection = ToolRouting.Selection;
     private readonly IDisposable _selectionBinding;
     private ToolButton? _shownTemporary;
     private bool _refreshing;
@@ -23,7 +24,7 @@ public partial class ToolPanel : UserControl, IDisposable
         {
             if (_refreshing || Buttons.SelectedItem is not ToolButton button) return;
             _selection.Select(button);
-            if (Buttons.SelectedItem != _selection.ActiveButton) Refresh();
+            if (!ReferenceEquals(Buttons.SelectedItem, _selection.ActiveButton)) Refresh();
         };
         _selectionBinding = _selection.ButtonChanged.Subscribe(_ => Refresh());
         Refresh();

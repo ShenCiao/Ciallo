@@ -1,10 +1,8 @@
-using Ciallo.Tool;
 using System.ComponentModel;
 using Ciallo.Localization;
+using Ciallo.Tool;
 
 namespace Ciallo.GuiControl;
-
-public enum ToolButtonId { Select, PaintStroke, PaintFill, BucketFill, Liquify, TopologyRepair }
 
 internal sealed record ToolButton(ToolButtonId? Id, string TitleKey, string Icon, params Hotkey[] Shortcuts) : INotifyPropertyChanged
 {
@@ -22,16 +20,16 @@ internal sealed record ToolButton(ToolButtonId? Id, string TitleKey, string Icon
     private static void Notify()
     {
         foreach (var button in All) button.PropertyChanged?.Invoke(button, new(null));
-        if (AppPreference.ToolSelection.Temporary.Value is { } temp) temp.PropertyChanged?.Invoke(temp, new(null));
+        if (ToolRouting.Selection.Temporary.Value is { } temp) temp.PropertyChanged?.Invoke(temp, new(null));
     }
     public string Tip => string.Join("\n", new[] { Title }.Concat(Shortcuts.Where(a => !a.Gestures.IsEmpty)
         .Select(a => Shortcuts.Length == 1 ? a.Display : $"{a.Label}: {a.Display}")));
 
     internal void Select(Hotkey shortcut)
     {
-        var selection = AppPreference.ToolSelection;
-        if (shortcut == AppHotkeys.Tools.Trim) selection.Repair.Value = RepairChoice.Trim;
-        if (shortcut == AppHotkeys.Tools.GapRepair) selection.Repair.Value = RepairChoice.GapRepair;
+        var selection = ToolRouting.Selection;
+        if (shortcut == AppHotkeys.Tools.Trim) selection.Settings.Repair.Value = RepairChoice.Trim;
+        if (shortcut == AppHotkeys.Tools.GapRepair) selection.Settings.Repair.Value = RepairChoice.GapRepair;
         selection.Select(this);
     }
     public static readonly ToolButton[] All = [

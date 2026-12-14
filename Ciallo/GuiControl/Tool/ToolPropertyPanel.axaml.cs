@@ -7,7 +7,7 @@ namespace Ciallo.GuiControl;
 
 public partial class ToolPropertyPanel : UserControl, IDisposable
 {
-    private readonly ToolSelection _selection = AppPreference.ToolSelection;
+    private readonly ToolSelection _selection = ToolRouting.Selection;
     private readonly Entity _document;
     private readonly Dictionary<bool, DocumentBrushOptions> _brushes = [];
 

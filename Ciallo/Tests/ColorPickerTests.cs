@@ -11,6 +11,7 @@ using Avalonia.VisualTree;
 using Ciallo.Command;
 using Ciallo.Data;
 using Ciallo.GuiControl;
+using Ciallo.Tool;
 using Ciallo.Widget;
 
 namespace Ciallo.Tests;

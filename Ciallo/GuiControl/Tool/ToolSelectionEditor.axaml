@@ -12,18 +12,18 @@
     </MultiBinding>
   </UserControl.IsVisible>
   <StackPanel>
-    <w:PropertyRow x:Name="RepairRow" IsVisible="{Binding Selected.Value, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static local:ToolButtonId.TopologyRepair}}" Header="{loc:Tr RepairMethod}">
-      <ComboBox SelectedValue="{Binding Repair.Value, Mode=TwoWay}"
+    <w:PropertyRow x:Name="RepairRow" IsVisible="{Binding Settings.Selected.Value, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static t:ToolButtonId.TopologyRepair}}" Header="{loc:Tr RepairMethod}">
+      <ComboBox SelectedValue="{Binding Settings.Repair.Value, Mode=TwoWay}"
                 SelectedValueBinding="{Binding Tag, DataType={x:Type ComboBoxItem}}">
-        <ComboBoxItem Tag="{x:Static local:RepairChoice.GapRepair}" Content="{loc:Tr GapRepair}"/>
-        <ComboBoxItem Tag="{x:Static local:RepairChoice.Trim}" Content="{loc:Tr Trim}"/>
+        <ComboBoxItem Tag="{x:Static t:RepairChoice.GapRepair}" Content="{loc:Tr GapRepair}"/>
+        <ComboBoxItem Tag="{x:Static t:RepairChoice.Trim}" Content="{loc:Tr Trim}"/>
       </ComboBox>
     </w:PropertyRow>
-    <w:PropertyRow x:Name="BucketRow" IsVisible="{Binding Selected.Value, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static local:ToolButtonId.BucketFill}}" Header="{loc:Tr Output}">
-      <ComboBox SelectedValue="{Binding Bucket.Value, Mode=TwoWay}"
+    <w:PropertyRow x:Name="BucketRow" IsVisible="{Binding Settings.Selected.Value, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static t:ToolButtonId.BucketFill}}" Header="{loc:Tr Output}">
+      <ComboBox SelectedValue="{Binding Settings.Bucket.Value, Mode=TwoWay}"
                 SelectedValueBinding="{Binding Tag, DataType={x:Type ComboBoxItem}}">
-        <ComboBoxItem Tag="{x:Static local:BucketOutput.Polygon}" Content="{loc:Tr Polygon}"/>
-        <ComboBoxItem Tag="{x:Static local:BucketOutput.Marker}" Content="{loc:Tr Marker}"/>
+        <ComboBoxItem Tag="{x:Static t:BucketOutput.Polygon}" Content="{loc:Tr Polygon}"/>
+        <ComboBoxItem Tag="{x:Static t:BucketOutput.Marker}" Content="{loc:Tr Marker}"/>
       </ComboBox>
     </w:PropertyRow>
   </StackPanel>

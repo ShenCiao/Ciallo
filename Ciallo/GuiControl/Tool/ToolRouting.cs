@@ -10,6 +10,7 @@ internal static class ToolRouting
 {
     private static readonly List<DocumentCanvas> Views = [];
     private static readonly CompositeDisposable Bindings = new();
+    internal static ToolSelection Selection { get; } = new(AppPreference.ToolSelection);
     internal static DocumentCanvas? CurrentCanvas { get; private set; }
     private static event Action<DocumentCanvas>? CanvasChanged;
     internal static bool IsPlayingOrScrubbing => CurrentCanvas?.Document.Get<SelectionManager>().IsPlayingOrScrubbing.Value == true;
@@ -60,7 +61,7 @@ internal static class ToolRouting
         Bindings.Clear();
         InteractionManager.LeaveTool(); // Old state releases the old viewport's resources.
         InteractionManager.ResetCursor();
-        AppPreference.ToolSelection.Temporary.Value = null;
+        Selection.Temporary.Value = null;
         CurrentCanvas = view;
         if (view == null)
         {
@@ -73,7 +74,7 @@ internal static class ToolRouting
         void Resolve()
         {
             var layers = selection.SelectedLayers.Value;
-            var tool = selection.IsPlayingOrScrubbing.Value ? null : AppPreference.ToolSelection.Resolve(InteractionManager.States, layers);
+            var tool = selection.IsPlayingOrScrubbing.Value ? null : Selection.Resolve(InteractionManager.States, layers);
             InteractionManager.RequestTool(tool?.AcceptsLayers(layers) == true ? tool : null, layers);
         }
         void LeaveLayerScope()
@@ -93,7 +94,7 @@ internal static class ToolRouting
         history.IsWriting.Subscribe(InteractionManager.DeferEntry).AddTo(Bindings);
         history.VersionChanged.Subscribe(_ => InteractionManager.RequestReentry(Trigger.VersionChanged)).AddTo(Bindings);
         history.HistoryNavigated.Subscribe(_ => InteractionManager.Cancel()).AddTo(Bindings);
-        AppPreference.ToolSelection.RequestChanged.Where(_ => !selection.IsPlayingOrScrubbing.Value).Subscribe(_ => Resolve()).AddTo(Bindings);
+        Selection.RequestChanged.Where(_ => !selection.IsPlayingOrScrubbing.Value).Subscribe(_ => Resolve()).AddTo(Bindings);
         Resolve();
     }
 }

@@ -131,6 +131,7 @@ public partial class App : Application
                     AppDocumentManager.Close();
                     AppStrokeBrushLibrary.Close();
                     subscriptions.Dispose();
+                    ToolRouting.Selection.Dispose();
                     AppPreference.Dispose();
                 }
             };

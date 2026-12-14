@@ -5,8 +5,9 @@ using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.VisualTree;
 using Ciallo.GuiControl;
-using Ciallo.Widget;
+using Ciallo.Tool;
 using Ciallo.Data;
+using Ciallo.Widget;
 using R3;
 
 namespace Ciallo.Tests;
@@ -90,7 +91,7 @@ public sealed class PreferenceTests
         try
         {
             using var saved = new Preference();
-            saved.ToolSelection.Repair.Value = Ciallo.GuiControl.RepairChoice.Trim;
+            saved.ToolSelection.Repair.Value = RepairChoice.Trim;
             saved.Tools.PolylineSelect.PickByPath.Value = true;
             saved.Tools.PolylineSelect.PathRadiusPixels.Value = 8.5f;
             saved.Tools.VectorFill.LayerBoundedAreaColor.Value = null;
@@ -99,7 +100,7 @@ public sealed class PreferenceTests
 
             using var loaded = new Preference();
             Assert.True(loaded.TryLoad(path));
-            Assert.Equal(Ciallo.GuiControl.RepairChoice.Trim, loaded.ToolSelection.Repair.Value);
+            Assert.Equal(RepairChoice.Trim, loaded.ToolSelection.Repair.Value);
             Assert.True(loaded.Tools.PolylineSelect.PickByPath.Value);
             Assert.Equal(8.5f, loaded.Tools.PolylineSelect.PathRadiusPixels.Value);
             Assert.Null(loaded.Tools.VectorFill.LayerBoundedAreaColor.Value);

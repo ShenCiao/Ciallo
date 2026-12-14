@@ -22,7 +22,7 @@ public sealed class ResizeDocumentTests
         var initial = saved.Value = new(new(20, 40), new(420, 240));
         using var input = new TestToolViewport(doc, ToolButtonId.PaintStroke);
         using var other = new DocumentCanvas(doc);
-        var selected = Global.AppPreference.ToolSelection;
+        var selected = ToolRouting.Selection;
         var stroke = selected.ActiveButton;
         selected.Select(ToolButton.ResizeDocument);
         var tool = Assert.IsType<ResizeDocumentTool>(InteractionManager.CurrentTool);

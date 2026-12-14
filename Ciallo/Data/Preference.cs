@@ -5,7 +5,6 @@ using System.Runtime.Serialization;
 using System.Text.Json;
 using Avalonia.Controls;
 using Ciallo.Geometry;
-using Ciallo.GuiControl;
 using Ciallo.Tool;
 using ObservableCollections;
 using R3;
@@ -24,7 +23,7 @@ public sealed partial class Preference : IDisposable
 
     internal InputMap InputMap { get; } = new();
     [DataMember] private ShortcutSettingsData Shortcuts { get => InputMap.Snapshot(); set => InputMap.Restore(value); }
-    [DataMember] public ToolSelection ToolSelection { get; } = new();
+    [DataMember] public ToolSelectionSettings ToolSelection { get; } = new();
     [DataMember] internal ToolPreferences Tools { get; } = new();
     [DataMember] internal ColorPickerPreferences ColorPicker { get; } = new();
     [DataMember] internal MainWindowSettings MainWindow { get; } = new();

@@ -5,6 +5,7 @@
             x:Class="Ciallo.GuiControl.StrokeBrushFields" x:DataType="d:StrokeBrushSetting" Classes="properties">
   <Design.Width>500</Design.Width>
   <Design.DataContext><d:StrokeBrushSetting/></Design.DataContext>
+
   <w:PropertyRow Header="{loc:Tr Name}">
     <TextBox Text="{Undoable {Binding Name}, Label='Name'}"/>
   </w:PropertyRow>
@@ -23,6 +24,7 @@
       <ComboBoxItem Tag="{x:Static d:BlendMode.Erase}" Content="{loc:Tr Erase}"/>
     </ComboBox>
   </w:PropertyRow>
+
   <w:PropertyRow HorizontalContentAlignment="Left">
     <w:PropertyRow.Header>
       <CheckBox x:Name="UseRgb" Content="{loc:Tr Independent color}"
@@ -48,6 +50,7 @@
     <w:NumberSlider x:Name="IndependentRadiusInput" Classes="brushRadius" ToolTip.Tip="{loc:Tr Independent Radius Tooltip}"
                     Value="{Undoable {Binding IndependentRadius}, Part={x:Static local:BrushParts.EnabledRadius}, Label='Independent radius'}"/>
   </w:PropertyRow>
+
   <w:PropertyRow Classes="curve">
     <w:PropertyRow.Header>
       <CheckBox x:Name="Pressure2Flow" Content="{loc:Tr Pressure2Flow}" ToolTip.Tip="{loc:Tr Pressure → flow}"
@@ -65,6 +68,7 @@
     <w:MappingCurveEditor x:Name="RadiusCurve" MinimumValue="0.01"
                          Curve="{Undoable {Binding Pressure2RadiusCurve}, Label='Pressure → radius'}"/>
   </w:PropertyRow>
+
   <StackPanel Classes="properties" IsVisible="{Binding RenderingType.Value, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static d:BrushRenderingType.Airbrush}}">
     <w:PropertyRow Header="{loc:Tr Opacity density}">
       <w:NumberSlider Classes="brushStep" Minimum="0.1" Maximum="6" Increment="0.01" IsExponential="True" AllowAboveMaximum="True"
@@ -74,6 +78,7 @@
       <w:MappingCurveEditor Kind="Radial" Curve="{Undoable {Binding FalloffCurve}, Label='Falloff'}"/>
     </w:PropertyRow>
   </StackPanel>
+
   <StackPanel Classes="properties" IsVisible="{Binding RenderingType.Value, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static d:BrushRenderingType.Stamp}}">
     <StackPanel>
       <CheckBox x:Name="StampTexture" Content="{loc:Tr StampTexture}"
@@ -116,6 +121,7 @@
                       Value="{Undoable {Binding RotationNoiseAmplitude}, Label='Rotation noise'}"/>
     </w:PropertyRow>
   </StackPanel>
+
   <w:PropertyRow>
     <w:PropertyRow.Header>
       <CheckBox x:Name="Dash" Content="{loc:Tr Dash}"
@@ -123,5 +129,14 @@
                                      Policy={x:Static cmd:CommitPolicy.Separate}, Label='Dash'}"/>
     </w:PropertyRow.Header>
   </w:PropertyRow>
-  <local:BrushDashFields IsVisible="{Binding #Dash.IsChecked}"/>
+  <StackPanel Classes="properties" IsVisible="{Binding #Dash.IsChecked}">
+    <w:PropertyRow Header="{loc:Tr Dash length}">
+      <w:NumberSlider x:Name="DashLengthInput" FormatString="G7" Minimum="0" Maximum="3" InputMaximum="10000" Increment="0.1"
+                      Value="{Undoable {Binding DashLength}, Label='Dash length'}"/>
+    </w:PropertyRow>
+    <w:PropertyRow Header="{loc:Tr Gap length}">
+      <w:NumberSlider FormatString="G7" Minimum="0" Maximum="3" InputMaximum="10000" Increment="0.1"
+                      Value="{Undoable {Binding GapLength}, Label='Gap length'}"/>
+    </w:PropertyRow>
+  </StackPanel>
 </StackPanel>

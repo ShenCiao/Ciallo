@@ -19,7 +19,8 @@ public class UndoBindingTests
         using var brush = new StrokeBrushSetting();
         using var history = new CommandManager();
         brush.ActiveBrushFlags.Value |= BrushFlags.Pressure2Radius;
-        var fields = new StrokeBrushFields(brush, default, history);
+        var fields = new StrokeBrushFields();
+        fields.Bind(brush, default, history);
         var curve = fields.FindControl<MappingCurveEditor>("RadiusCurve")!;
         var original = brush.Pressure2RadiusCurve.Value;
         var next = original.SetItem(0, new(0, .5f));
@@ -53,7 +54,8 @@ public class UndoBindingTests
         using var brush = new StrokeBrushSetting();
         using var history = new CommandManager();
         brush.IndependentRadius.Value = 1.06f;
-        var fields = new StrokeBrushFields(brush, default, history);
+        var fields = new StrokeBrushFields();
+        fields.Bind(brush, default, history);
         var gate = fields.FindControl<CheckBox>("OwnRadius")!;
         Assert.True(gate.IsChecked);
         Assert.Equal(1.06f, brush.IndependentRadius.Value);
@@ -73,8 +75,8 @@ public class UndoBindingTests
         using var second = new StrokeBrushSetting();
         using var historyA = new CommandManager();
         using var historyB = new CommandManager();
-        var fields = new BrushDashFields { DataContext = first };
-        var editor = (NumberSlider)((PropertyRow)fields.Children[0]).Content!;
+        var fields = new StrokeBrushFields { DataContext = first };
+        var editor = fields.DashLengthInput;
         EditScope.SetHistory(fields, historyA);
         first.DashLength.Value = 5;
         Assert.Equal(5d, editor.Value);

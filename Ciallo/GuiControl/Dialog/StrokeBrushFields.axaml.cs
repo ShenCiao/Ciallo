@@ -11,7 +11,7 @@ internal sealed partial class StrokeBrushFields : StackPanel
 {
     public StrokeBrushFields() => InitializeComponent();
 
-    internal StrokeBrushFields(StrokeBrushSetting brush, Entity document, CommandManager history) : this()
+    internal void Bind(StrokeBrushSetting brush, Entity document, CommandManager history)
     {
         EditScope.SetHistory(this, history);
         Rgb.PaletteDocument = document;

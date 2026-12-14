@@ -21,7 +21,8 @@ public class PropertyRowTests
     {
         using var brush = new StrokeBrushSetting();
         using var history = new CommandManager();
-        var fields = new StrokeBrushFields(brush, default, history);
+        var fields = new StrokeBrushFields();
+        fields.Bind(brush, default, history);
         using var panel = new ToolPropertyPanel();
         var window = new Window { Width = 480, Height = 360, Content = fields };
         try

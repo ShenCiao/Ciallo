@@ -17,7 +17,7 @@ internal sealed partial class BrushEditorDialog : EditorDialog
         using var life = new CompositeDisposable();
         var w = new BrushEditorDialog { Title = Localizer.Current[brush.Library != null ? "Library brush settings" : "Document brush settings"] };
         w.PreviewHost.Child = new BrushDetail(brush.Preview);
-        w.FieldsHost.Content = new StrokeBrushFields(brush.Library ?? brush.Brush.Get<StrokeBrushSetting>(), brush.Document, history);
+        w.Fields.Bind(brush.Library ?? brush.Brush.Get<StrokeBrushSetting>(), brush.Document, history);
         history
             .HistoryNavigated.Subscribe(_ =>
             {

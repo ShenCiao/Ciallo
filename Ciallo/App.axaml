@@ -41,6 +41,7 @@
       <Setter Property="ClickMode" Value="Press" />
     </Style>
     <StyleInclude Source="avares://Ciallo/Widget/ColorPickerButton.axaml" />
+    <StyleInclude Source="avares://Ciallo/Widget/ResizableFlyout.axaml" />
     <Style Selector=":is(Popup)">
       <Setter Property="InheritsTransform" Value="True" />
     </Style>

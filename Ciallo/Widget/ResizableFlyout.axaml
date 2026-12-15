@@ -1,0 +1,38 @@
+<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Design.PreviewWith>
+    <FlyoutPresenter Classes="resizable" Design.Width="360" Design.Height="240">
+      <TextBlock Text="Resizable flyout"/>
+    </FlyoutPresenter>
+  </Design.PreviewWith>
+
+  <!-- Keep the theme's initial size limits until the user chooses a size. -->
+  <Style Selector="FlyoutPresenter.resizable.userSized">
+    <Setter Property="MaxWidth" Value="Infinity"/>
+    <Setter Property="MaxHeight" Value="Infinity"/>
+  </Style>
+  <Style Selector="FlyoutPresenter.resizable">
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}">
+          <Grid RowDefinitions="*,Auto">
+            <ContentPresenter x:Name="PART_ContentPresenter" Padding="{TemplateBinding Padding}"
+                              Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                              HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+            <Thumb x:Name="PART_ResizeGrip" Grid.Row="1" HorizontalAlignment="Right" Cursor="BottomRightCorner"
+                   MinWidth="{DynamicResource IconOnlyButtonMinSize}" MinHeight="{DynamicResource IconSize}">
+              <Thumb.Template>
+                <ControlTemplate>
+                  <Border Background="Transparent" Padding="{DynamicResource UI.Inset}">
+                    <Path HorizontalAlignment="Right" VerticalAlignment="Bottom" Data="M 0,10 L 10,0 M 5,10 L 10,5"
+                          Stroke="{DynamicResource UI.TextBrush}" StrokeThickness="1.5"/>
+                  </Border>
+                </ControlTemplate>
+              </Thumb.Template>
+            </Thumb>
+          </Grid>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+</Styles>

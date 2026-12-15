@@ -2,15 +2,17 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives.PopupPositioning;
 using Avalonia.Input;
-using Avalonia.Styling;
+using Avalonia.Interactivity;
 using Ciallo.Tool;
+using Ciallo.Widget;
 using R3;
 
 namespace Ciallo.GuiControl;
 
-internal sealed partial class ToolPopupPresenter : ContentControl, IDisposable
+internal sealed partial class ToolPopupPresenter : FlyoutPresenter, IDisposable
 {
-    private readonly Flyout _flyout;
+    protected override Type StyleKeyOverride => typeof(FlyoutPresenter);
+    private readonly ResizableFlyout _flyout;
     private readonly CompositeDisposable _lifetime = new();
     private readonly CompositeDisposable _whileOpen = new();
     public ToolEditorContext Editors { get; private set; } = null!;
@@ -18,10 +20,11 @@ internal sealed partial class ToolPopupPresenter : ContentControl, IDisposable
     public ToolPopupPresenter()
     {
         InitializeComponent();
-        _flyout = new Flyout
+        AddHandler(KeyDownEvent, PreviewKey, RoutingStrategies.Tunnel);
+        _flyout = new ResizableFlyout(this)
         {
-            Content = this, FlyoutPresenterTheme = (ControlTheme)Resources["ToolFlyout"]!,
-            Placement = PlacementMode.Custom, OverlayDismissEventPassThrough = false,
+            Placement = PlacementMode.AnchorAndGravity, OverlayDismissEventPassThrough = false,
+            PlacementAnchor = PopupAnchor.TopLeft, PlacementGravity = PopupGravity.BottomRight,
             PlacementConstraintAdjustment = PopupPositionerConstraintAdjustment.FlipX | PopupPositionerConstraintAdjustment.FlipY |
                 PopupPositionerConstraintAdjustment.SlideX | PopupPositionerConstraintAdjustment.SlideY |
                 PopupPositionerConstraintAdjustment.ResizeX | PopupPositionerConstraintAdjustment.ResizeY,
@@ -51,29 +54,23 @@ internal sealed partial class ToolPopupPresenter : ContentControl, IDisposable
         if (canvas.Document != Editors.Document) return;
         _flyout.Hide();
         InteractionManager.CurrentTool!.Deactivated.Subscribe(_ => _flyout.Hide()).AddTo(_whileOpen);
-        Observable.FromEvent(h => InteractionManager.StateChanged += h, h => InteractionManager.StateChanged -= h)
-            .Subscribe(_ => CheckContext()).AddTo(_whileOpen);
         Content = request.Content;
+        _flyout.ResizeKey = request.Content is StrokeBrushPopup ? DocumentBrushPicker.PopupSize : null;
         var pixel = request.Pixel;
         var point = new Point(pixel.X / canvas.ViewSize.X * canvas.Bounds.Width, pixel.Y / canvas.ViewSize.Y * canvas.Bounds.Height);
-        _flyout.CustomPopupPlacementCallback = placement =>
-        {
-            var origin = placement.AnchorRectangle.Position;
-            placement.AnchorRectangle = new Rect(origin + point, new Size(1, 1));
-            placement.Anchor = PopupAnchor.TopLeft;
-            placement.Gravity = PopupGravity.BottomRight;
-        };
+        _flyout.Popup.PlacementRect = new Rect(point, new Size(1, 1));
         _flyout.ShowAt(canvas);
     }
 
-    private void CheckContext()
+    protected override void OnGotFocus(FocusChangedEventArgs e)
     {
-        if (InteractionManager.IsCapturing || _flyout.Target != ToolRouter.CurrentCanvas) _flyout.Hide();
+        base.OnGotFocus(e);
+        // Clicking the frame or the grip must leave local gestures with the popup content.
+        if (e.Source == this && Presenter?.Child is { Focusable: true } child) child.Focus();
     }
 
-    protected override void OnKeyDown(KeyEventArgs e)
+    private void PreviewKey(object? sender, KeyEventArgs e)
     {
-        base.OnKeyDown(e);
         if (e.Key != Key.Escape) return;
         e.Handled = true;
         _flyout.Hide();

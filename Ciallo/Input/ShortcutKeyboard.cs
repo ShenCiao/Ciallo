@@ -7,6 +7,15 @@ using Avalonia.Interactivity;
 
 namespace Ciallo.Input;
 
+// The focused subtree handles its own gestures without starting editor shortcuts.
+internal sealed class ShortcutScope : AvaloniaObject
+{
+    public static readonly AttachedProperty<bool> LocalOnlyProperty =
+        AvaloniaProperty.RegisterAttached<ShortcutScope, InputElement, bool>("LocalOnly", inherits: true);
+    public static bool GetLocalOnly(InputElement element) => element.GetValue(LocalOnlyProperty);
+    public static void SetLocalOnly(InputElement element, bool value) => element.SetValue(LocalOnlyProperty, value);
+}
+
 // Observe before the GUI consumes events, but never execute an action here. The focused control,
 // active tool and window all query the same event, independently of its route through the tree.
 internal sealed class ShortcutKeyboard(InputMap map)
@@ -19,13 +28,17 @@ internal sealed class ShortcutKeyboard(InputMap map)
     public bool IsDown(Hotkey action) => _held.Values.Any(keys => keys.Contains(action));
     public void Clear() => _held.Clear();
     public Stroke Read(KeyEventArgs e) => _events.GetValue(e, Observe);
+
     private Stroke Observe(KeyEventArgs e)
     {
         var key = (e.PhysicalKey, e.PhysicalKey == PhysicalKey.None ? e.Key : Key.None);
         if (e.RoutedEvent == InputElement.KeyUpEvent)
             return new(_held.Remove(key, out var released) ? released : [], false, false);
         if (_held.TryGetValue(key, out var previous)) return new(previous, true, true);
-        var actions = Bindings.Match(e);
+        // Only the first press chooses the scope. A local gesture can close its popup before
+        // the next repeat, just as a key pressed in the editor can be released inside a popup.
+        var local = e.Source is InputElement source && ShortcutScope.GetLocalOnly(source);
+        var actions = local ? [] : Bindings.Match(e);
         _held.Add(key, actions);
         return new(actions, true, false);
     }
@@ -36,11 +49,11 @@ internal sealed class ShortcutKeyboard(InputMap map)
         public bool Released(Hotkey action) => !Down && Actions.Contains(action);
     }
 
-    // Installed once per process, including floating windows. A release in a textbox still clears the press.
+    // Native popups have their own TopLevel. Closing one is not a loss of window activation.
     static ShortcutKeyboard()
     {
-        InputElement.KeyDownEvent.AddClassHandler<Window>((_, e) => Current.Read(e), RoutingStrategies.Tunnel, true);
-        InputElement.KeyUpEvent.AddClassHandler<Window>((_, e) => Current.Read(e), RoutingStrategies.Tunnel, true);
+        InputElement.KeyDownEvent.AddClassHandler<TopLevel>((_, e) => Current.Read(e), RoutingStrategies.Tunnel, true);
+        InputElement.KeyUpEvent.AddClassHandler<TopLevel>((_, e) => Current.Read(e), RoutingStrategies.Tunnel, true);
         Window.IsActiveProperty.Changed.AddClassHandler<Window>((window, _) => { if (!window.IsActive) Current.Clear(); });
         Window.WindowClosedEvent.AddClassHandler<Window>((_, _) => Current.Clear());
     }

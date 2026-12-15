@@ -2,10 +2,26 @@
       xmlns:local="using:Ciallo.GuiControl" xmlns:loc="using:Ciallo.Localization"
       x:Class="Ciallo.GuiControl.DocumentBrushPicker" x:DataType="local:DocumentBrushOptions"
       RowDefinitions="Auto,*" RowSpacing="{DynamicResource PropertyGroupSpacing}" Design.Width="430"
-      Focusable="{Binding !#Palette.ItemCount}">
+      Focusable="True">
+  <Grid.Styles>
+    <Style Selector="FlyoutPresenter:not(.userSized) ListBox#Palette">
+      <Setter Property="MaxHeight" Value="{x:Static local:DocumentBrushPicker.PaletteHeightLimit}"/>
+    </Style>
+  </Grid.Styles>
   <TextBlock Classes="sectionTitle" Text="{Binding Title}" TextWrapping="Wrap"/>
-  <local:BrushGridList Grid.Row="1" x:Name="Palette" ItemsSource="{Binding Choices}" MaxHeight="{x:Static local:DocumentBrushPicker.PaletteHeightLimit}"
+  <local:BrushGridList Grid.Row="1" x:Name="Palette" ItemsSource="{Binding Choices}"
                        SelectedItem="{Binding Selected, Mode=OneWay}" IsVisible="{Binding !!#Palette.ItemCount}"
-                       Tapped="Choose" KeyDown="Confirm"/>
+                       Tapped="Choose" IsTextSearchEnabled="False"
+                       ContainerPrepared="PrepareTile" ContainerIndexChanged="RenumberTile">
+    <local:BrushGridList.ItemTemplate>
+      <DataTemplate x:DataType="local:BrushChoice">
+        <Grid MaxWidth="{Binding #Tile.MaxWidth}" MaxHeight="{Binding #Tile.MaxHeight}">
+          <local:BrushTile x:Name="Tile"/>
+          <ContentPresenter Classes="keycap" Content="{Binding $parent[ListBoxItem].Tag}"
+                            HorizontalAlignment="Left" VerticalAlignment="Top" Margin="{DynamicResource UI.Inset}"/>
+        </Grid>
+      </DataTemplate>
+    </local:BrushGridList.ItemTemplate>
+  </local:BrushGridList>
   <TextBlock Grid.Row="1" Text="{loc:Tr MissingShapeBrush}" TextWrapping="Wrap" IsVisible="{Binding !#Palette.ItemCount}"/>
 </Grid>

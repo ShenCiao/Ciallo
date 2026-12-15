@@ -10,6 +10,7 @@ using Ciallo.Command;
 using Ciallo.Data;
 using Ciallo.Editor;
 using Ciallo.GuiControl;
+using Ciallo.Input;
 using Ciallo.Tool;
 using Ciallo.UserData;
 using R3;
@@ -51,20 +52,42 @@ public sealed class ToolPopupTests
                 Assert.Same(opened, Assert.Single(window.OpenedPopups));
                 return Assert.Single(opened.Child!.GetVisualDescendants().OfType<BrushGridList>());
             }
+            void Tap(Key key, PhysicalKey physical)
+            {
+                window.KeyPress(key, RawInputModifiers.None, physical, null);
+                window.KeyRelease(key, RawInputModifiers.None, physical, null);
+                Dispatcher.UIThread.RunJobs();
+            }
 
             var list = Open();
+            Tap(Key.Right, PhysicalKey.ArrowRight);
+            Tap(Key.Enter, PhysicalKey.Enter);
+            Tap(Key.D9, PhysicalKey.Digit9);
+            Assert.Single(window.OpenedPopups);
             Assert.Equal(original, ((BrushChoice)list.SelectedItem!).Brush);
-            var popup = TopLevel.GetTopLevel(list)!;
-            popup.KeyPress(Key.Right, RawInputModifiers.None, PhysicalKey.ArrowRight, null);
-            Assert.Equal(other, ((BrushChoice)list.SelectedItem!).Brush);
-            popup.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
-            Dispatcher.UIThread.RunJobs();
+            // Holding a local key through dismissal must not turn its repeat into a tool switch.
+            window.KeyPress(Key.V, RawInputModifiers.None, PhysicalKey.V, null);
+            Assert.False(AppHotkeys.Tools.Select.IsPressed);
+            Tap(Key.Escape, PhysicalKey.Escape);
+            Assert.Empty(window.OpenedPopups);
+            window.KeyPress(Key.V, RawInputModifiers.None, PhysicalKey.V, null);
+            Assert.False(AppHotkeys.Tools.Select.IsPressed);
+            window.KeyRelease(Key.V, RawInputModifiers.None, PhysicalKey.V, null);
+            Assert.Equal(ToolId.PaintStroke, selected.Value);
+            Assert.Equal(original, working.Value);
+
+            Open();
+            Tap(Key.D2, PhysicalKey.Digit2);
+            Assert.Empty(window.OpenedPopups);
+            Assert.Equal(other, working.Value);
+            Open();
+            Tap(Key.NumPad1, PhysicalKey.NumPad1);
             Assert.Empty(window.OpenedPopups);
             Assert.Equal(original, working.Value);
 
             list = Open();
             Assert.Equal(original, ((BrushChoice)list.SelectedItem!).Brush);
-            popup = TopLevel.GetTopLevel(list)!;
+            var popup = TopLevel.GetTopLevel(list)!;
             var tile = list.GetVisualDescendants().OfType<ListBoxItem>().Single(i => ((BrushChoice)i.DataContext!).Brush == other);
             var at = tile.TranslatePoint(new Rect(tile.Bounds.Size).Center, popup)!.Value;
             popup.MouseDown(at, MouseButton.Left);

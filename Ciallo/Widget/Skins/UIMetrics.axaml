@@ -23,6 +23,8 @@
   <Thickness x:Key="ExpanderContentPadding">0</Thickness>
 
   <Thickness x:Key="ImageChoiceBorderThickness">1</Thickness>
+  <Thickness x:Key="KeycapPadding">6,1</Thickness>
+  <Thickness x:Key="KeycapBorderThickness">1,1,1,2</Thickness>
 
   <!-- Fields, lists, and menus use the resource keys read by Fluent. -->
   <Thickness x:Key="NumberUnitSpacing">2,0,0,0</Thickness>

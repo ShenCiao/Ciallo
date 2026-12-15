@@ -397,6 +397,20 @@
     <Setter Property="FontSize" Value="{DynamicResource UI.TitleSize}"/>
     <Setter Property="FontWeight" Value="SemiBold"/><Setter Property="TextWrapping" Value="Wrap"/>
   </Style>
+  <Style Selector="ContentPresenter.keycap">
+    <Setter Property="IsHitTestVisible" Value="False"/>
+    <Setter Property="Padding" Value="{DynamicResource KeycapPadding}"/>
+    <Setter Property="Background" Value="{DynamicResource UI.SurfaceBrush}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource UI.EdgeBrush}"/>
+    <Setter Property="BorderThickness" Value="{DynamicResource KeycapBorderThickness}"/>
+    <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}"/>
+    <Setter Property="Foreground" Value="{DynamicResource UI.TextBrush}"/>
+    <Setter Property="FontSize" Value="{DynamicResource UI.CaptionSize}"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
+  </Style>
+  <Style Selector="ContentPresenter.keycap:empty">
+    <Setter Property="IsVisible" Value="False"/>
+  </Style>
   <Style Selector="TextBox.inlineRename">
     <Setter Property="Padding" Value="0"/>
     <Setter Property="BorderThickness" Value="0"/>

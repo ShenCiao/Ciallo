@@ -40,8 +40,6 @@ internal sealed class SimplifyDisplay(CanvasScene scene) : IDisposable
                     new(samples.Positions.AsMemory(), samples.Radii.AsMemory(), samples.Pressures.AsMemory());
             else if (path.Source.Polygon)
                 shape.Get<PolygonFillView>().Geometry.In(scene).AddTo(_overrides).Value = (path.Mesh, Matrix3x2.Identity);
-            else
-                shape.Get<VectorFillMarkerView>().Positions.In(scene).AddTo(_overrides).Value = samples.Positions;
         }
     }
 

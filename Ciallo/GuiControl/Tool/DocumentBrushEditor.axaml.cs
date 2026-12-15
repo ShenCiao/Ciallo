@@ -34,20 +34,7 @@ internal partial class DocumentBrushEditor : ContentControl
     private void PaletteInitialized(object? sender, EventArgs e)
     {
         var list = (BrushGridList)sender!;
-        BrushTransfer.Attach(
-            list,
-            source => source == list,
-            (drag, slot, _) =>
-            {
-                var doc = Options.Document;
-                var palette = doc.Get<BrushManager>();
-                var brushes = Stroke ? palette.StrokeBrushes : palette.FillBrushes;
-                int from = brushes.IndexOf(drag.Choice.Brush);
-                int to = slot > from ? slot - 1 : slot;
-                if (from != to)
-                    CommandBuffer.Begin(doc, "Move brush").Move(brushes, from, to).Commit();
-            }
-        );
+        BrushTransfer.Attach(list, source => source == list, (drag, slot, _) => Options.MoveToSlot(drag.Choice, slot));
     }
 
     private DocumentBrushOptions Options => (DocumentBrushOptions)Content!;

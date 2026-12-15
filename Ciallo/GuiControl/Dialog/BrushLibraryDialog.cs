@@ -1,29 +1,18 @@
-using Ciallo.Editor;
+using Ciallo.Data;
 using Ciallo.Localization;
 using Avalonia.Controls;
-using Ciallo.Command;
 using Frent;
-using ObservableCollections;
-using R3;
 
 namespace Ciallo.GuiControl;
 
 internal sealed class BrushLibraryDialog : EditorDialog
 {
-    private readonly CompositeDisposable _libraryBindings = new();
-    private readonly IEnumerable<BrushChoice> _libraryEntries;
-
-    internal BrushLibraryDialog()
-    {
-        // Application brushes and their previews live independently of any open document.
-        _libraryEntries = AppStrokeBrushLibrary.Brushes
-            .CreateView(s => new BrushChoice(default, AppStrokeBrushLibrary.EntityFor(s), s.Name, s))
-            .AddTo(_libraryBindings).ToNotifyCollectionChanged().AddTo(_libraryBindings);
-    }
+    // Application brushes and their previews live independently of any open document.
+    private readonly BrushChoices<StrokeBrushSetting> _library = BrushChoices.ForLibrary();
 
     protected override void OnClosed(EventArgs e)
     {
-        _libraryBindings.Dispose();
+        _library.Dispose();
         base.OnClosed(e);
     }
 
@@ -43,7 +32,7 @@ internal sealed class BrushLibraryDialog : EditorDialog
         // With a document open, both brush panes intentionally share its undo history.
         using var standalone = doc.IsNull ? new CommandManager() : null;
         var history = standalone ?? doc.Get<CommandManager>();
-        using var bindings = new CompositeDisposable();
+        using var palette = doc.IsNull ? null : BrushChoices.ForDocument(doc, stroke: true);
         Title = Localizer.Current["Brush library"];
         WindowState = WindowState.Normal;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -51,7 +40,7 @@ internal sealed class BrushLibraryDialog : EditorDialog
         MinHeight = 320;
         Width = doc.IsNull ? 480 : 880;
         Height = 630;
-        Content = new BrushLibraryView(doc, history, _libraryEntries, bindings);
+        Content = new BrushLibraryView(doc, history, _library, palette);
         using var keys = BrushEditorDialog.BindKeys(this, history);
         try { await ShowFor(owner, doc.IsNull ? DialogKind.BrushLibrary : DialogKind.BrushLibraryWithDocument); }
         finally { Content = null; }

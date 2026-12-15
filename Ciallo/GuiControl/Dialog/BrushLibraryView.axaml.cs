@@ -6,7 +6,6 @@ using Ciallo.Editor;
 using Ciallo.Localization;
 using Frent;
 using ObservableCollections;
-using R3;
 
 namespace Ciallo.GuiControl;
 
@@ -14,27 +13,27 @@ internal sealed partial class BrushLibraryView : UserControl
 {
     private readonly Entity _document;
     private readonly CommandManager _history = null!;
-    private ObservableList<Entity> Palette => _document.Get<BrushManager>().StrokeBrushes;
-    private static ObservableList<StrokeBrushSetting> Library => AppStrokeBrushLibrary.Brushes;
+    private readonly BrushChoices<Entity> _palette = null!;
+    private readonly BrushChoices<StrokeBrushSetting> _library = null!;
+    private ObservableList<StrokeBrushSetting> Library => _library.Source;
     private BrushChoice SelectedDocument => (BrushChoice)DocumentList.SelectedItem!;
     private BrushChoice SelectedLibrary => (BrushChoice)LibraryList.SelectedItem!;
 
     public BrushLibraryView() => InitializeComponent();
 
-    internal BrushLibraryView(Entity document, CommandManager history, IEnumerable<BrushChoice> libraryEntries, CompositeDisposable bindings) : this()
+    internal BrushLibraryView(Entity document, CommandManager history, BrushChoices<StrokeBrushSetting> library,
+        BrushChoices<Entity>? palette) : this()
     {
         _document = document;
         _history = history;
-        LibraryList.ItemsSource = libraryEntries;
-        WireDrops(LibraryList, Library, AddLibrary);
+        _library = library;
+        BindList(LibraryList, library, AddLibrary);
 
-        DocumentPane.IsVisible = !document.IsNull;
-        if (document.IsNull) return;
-        DocumentList.ItemsSource = Palette
-            .CreateView(e => new BrushChoice(document, e, e.Get<StrokeBrushSetting>().Name))
-            .AddTo(bindings).ToNotifyCollectionChanged().AddTo(bindings);
-        DocumentList.SelectedIndex = Palette.IndexOf(document.Get<SelectionManager>().WorkingStrokeBrush.Value);
-        WireDrops(DocumentList, Palette, AddDocument);
+        DocumentPane.IsVisible = palette != null;
+        if (palette == null) return;
+        _palette = palette;
+        BindList(DocumentList, palette, AddDocument);
+        DocumentList.SelectedIndex = palette.Source.IndexOf(document.Get<SelectionManager>().WorkingStrokeBrush.Value);
     }
 
     private static StrokeBrushSetting Settings(BrushChoice brush) => brush.Library ?? brush.Brush.Get<StrokeBrushSetting>();
@@ -55,35 +54,25 @@ internal sealed partial class BrushLibraryView : UserControl
         CommandBuffer.Begin(_history, "Delete brush").Delete(SelectedDocument.Brush).Commit();
     private void DeleteLibraryBrush(object? sender, RoutedEventArgs e) =>
         CommandBuffer.Begin(_history, "Delete library brush").RemoveAt(Library, LibraryList.SelectedIndex).Commit();
-    private void MoveDocumentUp(object? sender, RoutedEventArgs e) => MoveSelection(DocumentList, Palette, -1);
-    private void MoveDocumentDown(object? sender, RoutedEventArgs e) => MoveSelection(DocumentList, Palette, 1);
-    private void MoveLibraryUp(object? sender, RoutedEventArgs e) => MoveSelection(LibraryList, Library, -1);
-    private void MoveLibraryDown(object? sender, RoutedEventArgs e) => MoveSelection(LibraryList, Library, 1);
+    private void MoveDocumentUp(object? sender, RoutedEventArgs e) => _palette.MoveBy(_history, SelectedDocument, -1);
+    private void MoveDocumentDown(object? sender, RoutedEventArgs e) => _palette.MoveBy(_history, SelectedDocument, 1);
+    private void MoveLibraryUp(object? sender, RoutedEventArgs e) => _library.MoveBy(_history, SelectedLibrary, -1);
+    private void MoveLibraryDown(object? sender, RoutedEventArgs e) => _library.MoveBy(_history, SelectedLibrary, 1);
 
-    private void WireDrops<T>(BrushGridList list, ObservableList<T> items, Action<StrokeBrushSetting, int> insert) =>
+    private void BindList<T>(BrushGridList list, BrushChoices<T> choices, Action<StrokeBrushSetting, int> insert)
+    {
+        list.ItemsSource = choices.Items;
         BrushTransfer.Attach(list, source => source == DocumentList || source == LibraryList, (drag, slot, replace) =>
         {
             if (drag.Source == list)
-            {
-                int from = list.Items.IndexOf(drag.Choice);
-                Move(list, items, from, slot > from ? slot - 1 : slot);
-            }
+                choices.MoveToSlot(_history, drag.Choice, slot);
             else if (replace)
             {
-                Replace((BrushChoice)list.Items[slot]!, Settings(drag.Choice));
+                Replace(choices.Items[slot], Settings(drag.Choice));
                 list.SelectedIndex = slot;
             }
             else insert(Settings(drag.Choice), slot);
         });
-
-    private void MoveSelection<T>(ListBox list, ObservableList<T> items, int delta) =>
-        Move(list, items, list.SelectedIndex, list.SelectedIndex + delta);
-
-    private void Move<T>(ListBox list, ObservableList<T> items, int from, int to)
-    {
-        if (from == to || to < 0 || to >= items.Count) return;
-        CommandBuffer.Begin(_history, "Move brush").Move(items, from, to).Commit();
-        list.SelectedIndex = to;
     }
 
     private void Replace(BrushChoice target, StrokeBrushSetting source)
@@ -96,7 +85,7 @@ internal sealed partial class BrushLibraryView : UserControl
     private void AddDocument(StrokeBrushSetting source, int at = -1)
     {
         var brush = BrushEdits.AddDocumentStrokeBrush(_document, source, at);
-        DocumentList.SelectedIndex = Palette.IndexOf(brush);
+        DocumentList.SelectedIndex = _palette.Source.IndexOf(brush);
     }
 
     private void AddLibrary(StrokeBrushSetting source, int at = -1)

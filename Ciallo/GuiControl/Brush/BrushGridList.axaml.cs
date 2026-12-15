@@ -1,5 +1,7 @@
+using System.Collections.Specialized;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Selection;
 using Ciallo.Localization;
 using Ciallo.Prefab;
 using Ciallo.Widget;
@@ -12,8 +14,21 @@ internal partial class BrushGridList : ListBox
 
     public BrushGridList()
     {
+        Selection = new BrushSelection();
         InitializeComponent();
         if (Design.IsDesignMode) ItemsSource = PreviewSamples.SampleBrushes;
+    }
+
+    private sealed class BrushSelection : SelectionModel<BrushChoice>
+    {
+        protected override void OnSourceCollectionChanged(NotifyCollectionChangedEventArgs e)
+        {
+            // The default selection model treats moving the selected item as deleting it.
+            if (e.Action == NotifyCollectionChangedAction.Move && SelectedIndex == e.OldStartingIndex)
+                SelectedIndex = e.NewStartingIndex;
+            else
+                base.OnSourceCollectionChanged(e);
+        }
     }
 
     internal BrushGridPanel Grid => (BrushGridPanel)ItemsPanelRoot!;

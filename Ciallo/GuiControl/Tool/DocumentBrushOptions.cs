@@ -4,7 +4,6 @@ using System.Numerics;
 using Ciallo.Command;
 using Ciallo.Data;
 using Frent;
-using ObservableCollections;
 using R3;
 
 namespace Ciallo.GuiControl;
@@ -14,6 +13,7 @@ internal sealed class DocumentBrushOptions : INotifyPropertyChanged, IDisposable
 {
     private readonly CompositeDisposable _bindings = new(),
         _material = new();
+    private readonly BrushChoices<Entity> _palette;
     private readonly BindableReactiveProperty<Entity> _working;
     private readonly BindableReactiveProperty<Vector4> _documentColor;
     public Entity Document { get; }
@@ -21,7 +21,7 @@ internal sealed class DocumentBrushOptions : INotifyPropertyChanged, IDisposable
     public BrushManager Brushes { get; }
     public bool Stroke { get; }
     public string Title => Localizer.Current[Stroke ? "Stroke brush" : "Fill brush"];
-    public IReadOnlyList<BrushChoice> Choices { get; }
+    public IReadOnlyList<BrushChoice> Choices => _palette.Items;
     public event PropertyChangedEventHandler? PropertyChanged;
 
     public DocumentBrushOptions(Entity document, bool stroke)
@@ -33,18 +33,12 @@ internal sealed class DocumentBrushOptions : INotifyPropertyChanged, IDisposable
         _documentColor = document.Get<ColorManager>().CurrentColor;
         var selection = document.Get<SelectionManager>();
         _working = stroke ? selection.WorkingStrokeBrush : selection.WorkingFillBrush;
-        var palette = stroke ? Brushes.StrokeBrushes : Brushes.FillBrushes;
-        var view = palette
-            .CreateView(b => new BrushChoice(
-                document,
-                b,
-                stroke ? b.Get<StrokeBrushSetting>().Name : b.Get<FillBrushSetting>().Name
-            ))
-            .AddTo(_bindings);
-        Choices = view.ToNotifyCollectionChanged().AddTo(_bindings);
+        _palette = BrushChoices.ForDocument(document, stroke).AddTo(_bindings);
         Watch(_documentColor, nameof(MixedColor), _bindings);
         _working.Subscribe(BindMaterial).AddTo(_bindings);
     }
+
+    public void MoveToSlot(BrushChoice choice, int slot) => _palette.MoveToSlot(History, choice, slot);
 
     public BrushChoice? Selected
     {

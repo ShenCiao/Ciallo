@@ -1,5 +1,7 @@
 using System.Numerics;
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
 using Avalonia.Threading;
@@ -21,6 +23,59 @@ namespace Ciallo.Tests;
 [Collection("Frent worlds")]
 public class PaintMigrationTests
 {
+    [AvaloniaFact]
+    public void DraggingABrushKeepsTilesAndSelectionInSyncThroughUndoAndRedo()
+    {
+        var doc = AppDocumentManager.Create("Reorder brushes");
+        using var options = new DocumentBrushOptions(doc, stroke: true);
+        var editor = new DocumentBrushEditor { Stroke = true, Content = options };
+        var window = new Window { Content = editor, Width = 700, Height = 480 };
+        try
+        {
+            var working = doc.Get<SelectionManager>().WorkingStrokeBrush;
+            var first = working.Value;
+            CommandBuffer.Begin(doc, "Add brushes")
+                .AddStrokeBrush(out var second, "B").AddStrokeBrush(out var third, "C").Commit();
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            var list = Assert.Single(editor.GetVisualDescendants().OfType<BrushGridList>());
+            void Check(Frent.Entity[] order, Frent.Entity selected)
+            {
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal(order, options.Brushes.StrokeBrushes);
+                var tiles = list.Grid.Children.Cast<ListBoxItem>().ToArray();
+                Assert.Equal(order, tiles.Select(t => ((BrushChoice)t.DataContext!).Brush));
+                Assert.Equal(selected, ((BrushChoice)Assert.Single(tiles, t => t.IsSelected).DataContext!).Brush);
+                Assert.Equal(selected, working.Value);
+            }
+            Point TilePoint(int index, double fraction = .5)
+            {
+                var tile = list.Grid.Children[index];
+                return tile.TranslatePoint(new Point(tile.Bounds.Width * fraction, tile.Bounds.Height * fraction), window)!.Value;
+            }
+
+            var begin = TilePoint(0);
+            var drop = TilePoint(2, .8);
+            window.MouseDown(begin, MouseButton.Left);
+            window.MouseMove((begin + drop) / 2, RawInputModifiers.LeftMouseButton);
+            window.MouseMove(drop, RawInputModifiers.LeftMouseButton);
+            window.MouseUp(drop, MouseButton.Left);
+            Check([second, third, first], first);
+            options.History.Undo();
+            Check([first, second, third], first);
+            options.History.Redo();
+            Check([second, third, first], first);
+
+            var at = TilePoint(0);
+            window.MouseDown(at, MouseButton.Left);
+            window.MouseUp(at, MouseButton.Left);
+            Assert.Equal(second, working.Value);
+            options.History.Undo();
+            Check([first, second, third], second);
+        }
+        finally { window.Close(); AppDocumentManager.Close(); }
+    }
+
     [AvaloniaFact]
     public async Task ReplacingABrushNeedsBothSelectionsAndUndoesOnTheDocument()
     {

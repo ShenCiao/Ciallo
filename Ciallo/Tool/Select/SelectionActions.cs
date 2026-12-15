@@ -112,27 +112,13 @@ internal sealed partial class PolylineSelectTool : INotifyPropertyChanged
     public void Simplify()
     {
         using var cmd = Edit("Simplify paths");
-        foreach (var e in Shapes)
+        foreach (var shape in Shapes)
         {
-            var s = e.Get<SampledPolyline>();
-            var pts = s.Positions.Value.SimplifyRdp(
-                SimplificationTolerance.Value,
-                out var keep,
-                radii: s.Radii.Value.IsEmpty ? null : s.Radii.Value,
-                pressures: s.Pressures.Value.IsEmpty ? null : s.Pressures.Value
-            );
-            if (keep.Count != s.Count)
-                cmd.SetSamples(
-                    e,
-                    [.. pts],
-                    Keep(s.Radii.Value, keep),
-                    Keep(s.Pressures.Value, keep),
-                    Keep(s.Tilts.Value, keep)
-                );
+            var original = shape.Get<SampledPolyline>().Snapshot();
+            var simplified = original.Simplify(SimplificationTolerance.Value);
+            if (simplified != original) cmd.SetSamples(shape, simplified);
         }
         cmd.Commit();
-        static ImmutableArray<T> Keep<T>(ImmutableArray<T> a, List<int> indices) =>
-            a.IsEmpty ? [] : [.. indices.Select(i => a[i])];
     }
 
     public void Smooth()

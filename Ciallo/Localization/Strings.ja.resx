@@ -375,7 +375,7 @@ Cialloのユニークな技術は、開発者Shen Ciaoによって研究・開�
   <data name="Shortcuts" xml:space="preserve"><value>ショートカット</value></data>
   <data name="Show reference wireframe" xml:space="preserve"><value>参照レイヤーの輪郭を表示</value></data>
   <data name="Show selection wireframe" xml:space="preserve"><value>選択のワイヤーフレームを表示</value></data>
-  <data name="Simplification Tolerance Tooltip" xml:space="preserve"><value>線が元の形からずれてよい最大の距離です（キャンバス単位）。大きいほど多くのポイントが減ります。0 ならすべて残します。</value></data>
+  <data name="Simplification Tolerance Tooltip" xml:space="preserve"><value>線が元の形からずれてよい最大の距離です（キャンバス単位）。大きいほど多くのポイントが減ります。</value></data>
   <data name="Snap distance" xml:space="preserve"><value>スナップ距離</value></data>
   <data name="Snapping" xml:space="preserve"><value>スナップ</value></data>
   <data name="Soft airbrush" xml:space="preserve"><value>ソフトエアブラシ</value></data>
@@ -438,4 +438,19 @@ Cialloのユニークな技術は、開発者Shen Ciaoによって研究・開�
   <data name="Dimensions (px)" xml:space="preserve"><value>寸法（px）</value></data>
   <data name="Lock aspect ratio" xml:space="preserve"><value>縦横比を固定</value></data>
   <data name="Resize anchor" xml:space="preserve"><value>基準点</value></data>
+  <data name="Simplify paths" xml:space="preserve"><value>パスを簡略化</value></data>
+  <data name="Scope" xml:space="preserve"><value>対象範囲</value></data>
+  <data name="Entire document" xml:space="preserve"><value>ドキュメント全体</value></data>
+  <data name="Current frame" xml:space="preserve"><value>現在のフレーム</value></data>
+  <data name="Selected layers" xml:space="preserve"><value>選択中のレイヤー</value></data>
+  <data name="Paths" xml:space="preserve"><value>パス数</value></data>
+  <data name="Original points" xml:space="preserve"><value>元の点数</value></data>
+  <data name="Simplified points" xml:space="preserve"><value>簡略化後の点数</value></data>
+  <data name="Reduction" xml:space="preserve"><value>削減率</value></data>
+  <data name="Updating…" xml:space="preserve"><value>更新中…</value></data>
+  <data name="Preview" xml:space="preserve"><value>プレビュー</value></data>
+  <data name="Show nodes" xml:space="preserve"><value>ノードを表示</value></data>
+  <data name="Hold to compare" xml:space="preserve"><value>長押しで比較</value></data>
+  <data name="Apply" xml:space="preserve"><value>適用</value></data>
+  <data name="Shared cel warning" xml:space="preserve"><value>共有セルを編集すると、そのセルを使う他のフレームにも反映されます。</value></data>
 </root>

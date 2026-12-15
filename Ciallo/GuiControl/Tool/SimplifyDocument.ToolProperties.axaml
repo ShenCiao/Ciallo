@@ -1,0 +1,39 @@
+<DataTemplate x:Class="Ciallo.GuiControl.SimplifyDocumentToolProperties"
+              xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+              xmlns:t="using:Ciallo.Tool" xmlns:w="using:Ciallo.Widget" xmlns:loc="using:Ciallo.Localization"
+              DataType="t:SimplifyDocumentTool">
+  <Design.PreviewWith><ContentControl Design.Width="310"><t:SimplifyDocumentTool/></ContentControl></Design.PreviewWith>
+  <StackPanel Classes="properties">
+    <w:PropertyRow Header="{loc:Tr Scope}">
+      <ComboBox SelectedValue="{Binding Scope.Value, Mode=TwoWay}" SelectedValueBinding="{Binding Tag, DataType={x:Type ComboBoxItem}}">
+        <ComboBoxItem Tag="{x:Static t:SimplifyScope.Document}" Content="{loc:Tr Entire document}"/>
+        <ComboBoxItem Tag="{x:Static t:SimplifyScope.CurrentFrame}" Content="{loc:Tr Current frame}" ToolTip.Tip="{loc:Tr Shared cel warning}"/>
+        <ComboBoxItem Tag="{x:Static t:SimplifyScope.SelectedLayers}" Content="{loc:Tr Selected layers}"/>
+      </ComboBox>
+    </w:PropertyRow>
+    <w:PropertyRow Header="{loc:Tr SimplificationTolerance}" Description="{loc:Tr Simplification Tolerance Tooltip}">
+      <w:NumberSlider Minimum="0.001" Maximum="2" IsExponential="True" Increment="0.001" InputMaximum="Infinity" Value="{Binding Tolerance.Value, Mode=TwoWay}"/>
+    </w:PropertyRow>
+    <WrapPanel Classes="actions">
+      <CheckBox Content="{loc:Tr Preview}" IsChecked="{Binding ShowPreview.Value, Mode=TwoWay}"/>
+      <CheckBox Content="{loc:Tr Show nodes}" IsChecked="{Binding ShowNodes.Value, Mode=TwoWay}"/>
+    </WrapPanel>
+    <Button Content="{loc:Tr Hold to compare}" Focusable="False" IsEnabled="{Binding ShowPreview.Value}"
+            IsPressed="{Binding Comparing.Value, Mode=OneWayToSource}"/>
+    <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="{DynamicResource UI.ItemSpacing}">
+      <TextBlock Text="{loc:Tr Paths}"/>
+      <TextBlock Grid.Column="1" HorizontalAlignment="Right" Text="{Binding Statistics.Value.Paths, StringFormat='{}{0:N0}'}"/>
+      <TextBlock Grid.Row="1" Text="{loc:Tr Original points}"/>
+      <TextBlock Grid.Row="1" Grid.Column="1" HorizontalAlignment="Right" Text="{Binding Statistics.Value.OriginalPoints, StringFormat='{}{0:N0}'}"/>
+      <TextBlock Grid.Row="2" Text="{loc:Tr Simplified points}"/>
+      <TextBlock Grid.Row="2" Grid.Column="1" HorizontalAlignment="Right" Text="{Binding Statistics.Value.ResultPoints, StringFormat='{}{0:N0}'}"/>
+      <TextBlock Grid.Row="3" Text="{loc:Tr Reduction}"/>
+      <TextBlock Grid.Row="3" Grid.Column="1" HorizontalAlignment="Right" Text="{Binding Statistics.Value.Reduction, StringFormat='{}{0:P1}'}"/>
+    </Grid>
+    <WrapPanel Classes="actions">
+      <Button Content="{loc:Tr Apply}" Command="{Binding Apply}" IsEnabled="{Binding CanApply.Value}"/>
+      <Button Content="{loc:Tr Cancel}" Command="{Binding Cancel}"/>
+      <TextBlock Text="{loc:Tr Updating…}" VerticalAlignment="Center" IsVisible="{Binding IsUpdating.Value}"/>
+    </WrapPanel>
+  </StackPanel>
+</DataTemplate>

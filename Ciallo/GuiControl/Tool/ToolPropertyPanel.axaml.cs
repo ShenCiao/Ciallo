@@ -7,14 +7,16 @@ namespace Ciallo.GuiControl;
 
 public partial class ToolPropertyPanel : UserControl, IDisposable
 {
-    private readonly Entity _document;
-    private readonly Dictionary<bool, DocumentBrushOptions> _brushes = [];
+    private readonly ToolEditorContext? _standalone;
+    internal ToolEditorContext Editors { get; }
 
     public ToolPropertyPanel() : this(ToolRouter.CurrentCanvas?.Document ?? Entity.Null) { }
 
-    internal ToolPropertyPanel(Entity document)
+    internal ToolPropertyPanel(Entity document) : this(new ToolEditorContext(document)) => _standalone = Editors;
+
+    internal ToolPropertyPanel(ToolEditorContext editors)
     {
-        _document = document;
+        Editors = editors;
         InitializeComponent();
         ToolPropertyTemplates.Register(Options.DataTemplates);
         if (Design.IsDesignMode)
@@ -32,7 +34,7 @@ public partial class ToolPropertyPanel : UserControl, IDisposable
     }
     private void Refresh()
     {
-        bool hasInput = ToolRouter.CurrentCanvas?.Document == _document;
+        bool hasInput = ToolRouter.CurrentCanvas?.Document == Editors.Document;
         IsEnabled = hasInput && !ToolRouter.IsPlayingOrScrubbing;
         if (!hasInput) Options.Show(null);
         else if (IsEnabled) ShowProperties();
@@ -51,20 +53,12 @@ public partial class ToolPropertyPanel : UserControl, IDisposable
         HintSection.IsVisible = hints.Length != 0;
     }
     private void OnLanguageChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e) => Refresh();
-    internal DocumentBrushOptions BrushOptions(bool stroke)
-    {
-        if (!_brushes.TryGetValue(stroke, out var options))
-            _brushes.Add(stroke, options = new DocumentBrushOptions(_document, stroke));
-        return options;
-    }
-
     public void Dispose()
     {
         Localizer.Current.PropertyChanged -= OnLanguageChanged;
         AppPreference.InputMap.Changed -= Refresh;
         InteractionManager.StateChanged -= Refresh;
         Options.ClearPages();
-        foreach (var options in _brushes.Values) options.Dispose();
-        _brushes.Clear();
+        _standalone?.Dispose();
     }
 }

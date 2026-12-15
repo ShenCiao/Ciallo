@@ -3,6 +3,7 @@ using System.Numerics;
 using Avalonia.Input;
 using Frent;
 using Ciallo.Input;
+using R3;
 
 namespace Ciallo.Tool;
 
@@ -15,6 +16,8 @@ internal static class InteractionManager
     private static Action? _afterExit;
     private static bool _updating, _deferEntry, _notifyPending;
     private static Trigger? _pendingRefresh;
+    private static ToolPopupRequest? _pendingPopup;
+    private static readonly Subject<ToolPopupRequest> _popupRequested = new();
     private static readonly InteractionMachine _machine;
     private static readonly Dictionary<InteractionState, Trigger[]> _keyRoutes;
     // Stateless chooses the destination; this is the deepest state whose entry has actually run.
@@ -28,13 +31,19 @@ internal static class InteractionManager
     public static bool IsCapturing => CurrentInteraction is CapturingInteraction;
     internal static bool HasCursor { get; private set; }
     internal static void PointerLeft() { HasCursor = false; if (!IsCapturing) CurrentInteraction?.PointerLeft(); }
-    internal static void ResetCursor() { HasCursor = false; LatestCursor = default; }
+    internal static void ResetCursor() { _pendingPopup = null; HasCursor = false; LatestCursor = default; }
     internal static void RefreshViewport(Vector2 pixel, Vector2 position)
     {
         if (HasCursor || IsCapturing) LatestCursor = LatestCursor with { Pixel = pixel, Position = position };
         CurrentInteraction?.RefreshCursor(CursorRefresh.ViewportChanged);
     }
     public static event Action? StateChanged;
+    internal static Observable<ToolPopupRequest> PopupRequested => _popupRequested;
+    internal static void RequestPopup(ToolPopup popup)
+    {
+        _pendingPopup = new(popup, LatestCursor.Pixel);
+        Update(notify: false);
+    }
 
     static InteractionManager()
     {
@@ -47,6 +56,7 @@ internal static class InteractionManager
             {
                 // A layer/tool change during the edit may discard a destination before its entry.
                 if (_entered != state) return;
+                if (state.Parent == null) _pendingPopup = null;
                 _pendingRefresh = null; // Invalidations belong to this activation, not its successor.
                 _entered = state.Parent;
                 _afterExit += state.Exit(t);
@@ -208,6 +218,13 @@ internal static class InteractionManager
             }
         }
         finally { _updating = false; }
+        // TODO: Generalize deferred popup requests into a UI Effect system. Opening a flyout can
+        // move focus and reenter input routing, so publish effects only after the graph has settled.
+        if (_pendingPopup is { } popup)
+        {
+            _pendingPopup = null;
+            if (!IsCapturing) _popupRequested.OnNext(popup);
+        }
         if (_notifyPending) { _notifyPending = false; StateChanged?.Invoke(); }
     }
     public static void Cancel(string reason = "Canceled")

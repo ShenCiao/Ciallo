@@ -1,0 +1,11 @@
+<Grid xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:local="using:Ciallo.GuiControl" xmlns:loc="using:Ciallo.Localization"
+      x:Class="Ciallo.GuiControl.DocumentBrushPicker" x:DataType="local:DocumentBrushOptions"
+      RowDefinitions="Auto,*" RowSpacing="{DynamicResource PropertyGroupSpacing}" Design.Width="430"
+      Focusable="{Binding !#Palette.ItemCount}">
+  <TextBlock Classes="sectionTitle" Text="{Binding Title}" TextWrapping="Wrap"/>
+  <local:BrushGridList Grid.Row="1" x:Name="Palette" ItemsSource="{Binding Choices}" MaxHeight="{x:Static local:DocumentBrushPicker.PaletteHeightLimit}"
+                       SelectedItem="{Binding Selected, Mode=OneWay}" IsVisible="{Binding !!#Palette.ItemCount}"
+                       Tapped="Choose" KeyDown="Confirm"/>
+  <TextBlock Grid.Row="1" Text="{loc:Tr MissingShapeBrush}" TextWrapping="Wrap" IsVisible="{Binding !#Palette.ItemCount}"/>
+</Grid>

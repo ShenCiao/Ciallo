@@ -27,7 +27,7 @@ internal partial class DocumentBrushEditor : ContentControl
         AttachedToLogicalTree += (_, _) =>
         {
             if (this.GetLogicalAncestors().OfType<ToolPropertyPanel>().FirstOrDefault() is { } panel)
-                Content = panel.BrushOptions(Stroke);
+                Content = Stroke ? panel.Editors.StrokeBrush : panel.Editors.FillBrush;
         };
     }
 

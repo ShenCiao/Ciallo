@@ -8,4 +8,5 @@
   <x:String x:Key="{x:Static t:ToolId.Liquify}">Liquify</x:String>
   <x:String x:Key="{x:Static t:ToolId.TopologyRepair}">TopologyRepair</x:String>
   <x:String x:Key="{x:Static local:TemporaryTools.ResizeDocument}">Resize document</x:String>
+  <x:String x:Key="{x:Static local:TemporaryTools.SimplifyDocument}">Simplify paths</x:String>
 </ResourceDictionary>

@@ -12,6 +12,7 @@ internal delegate InteractionScope TemporaryTool(InteractionGraph graph);
 internal static class TemporaryTools
 {
     public static readonly TemporaryTool ResizeDocument = graph => graph.ResizeDocumentTool;
+    public static readonly TemporaryTool SimplifyDocument = graph => graph.SimplifyDocumentTool;
 }
 
 // Connect only the input viewport's document and the app's tool selection to the global graph.
@@ -41,6 +42,8 @@ internal static class ToolRouter
         if (InteractionManager.IsCapturing) return;
         Temporary.Value = tool;
     }
+
+    internal static void ExitTemporary() => Temporary.Value = null;
 
     private static InteractionScope? Resolve(InteractionGraph states, ImmutableArray<Entity> layers)
     {

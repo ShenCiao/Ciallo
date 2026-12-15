@@ -9,8 +9,10 @@ set(CGAL_DISABLE_GMP ON)
 set(CGAL_DO_NOT_USE_BOOST_MP ON)
 find_package(CGAL 6.1 EXACT REQUIRED CONFIG PATHS "${cgal_headers_SOURCE_DIR}" NO_DEFAULT_PATH)
 
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
 add_library(CialloGeometry SHARED cdt.cpp polygons.cpp arrangement.cpp)
-target_compile_features(CialloGeometry PRIVATE cxx_std_20)
 target_link_libraries(CialloGeometry PRIVATE CGAL::CGAL)
 target_compile_definitions(CialloGeometry PRIVATE CIALLO_GEOMETRY_BUILD)
 set_target_properties(CialloGeometry PROPERTIES CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN YES)

@@ -375,7 +375,7 @@ Ciallo特有的技术由开发者Shen Ciao研发 - 因爱而生，靠您的捐�
   <data name="Shortcuts" xml:space="preserve"><value>快捷键</value></data>
   <data name="Show reference wireframe" xml:space="preserve"><value>显示参考图层轮廓</value></data>
   <data name="Show selection wireframe" xml:space="preserve"><value>显示选中线框</value></data>
-  <data name="Simplification Tolerance Tooltip" xml:space="preserve"><value>线条允许偏离原样的最大距离（画布单位）。数值越大，删掉的点越多；0 表示不删点。</value></data>
+  <data name="Simplification Tolerance Tooltip" xml:space="preserve"><value>线条允许偏离原样的最大距离（画布单位）。数值越大，删掉的点越多。</value></data>
   <data name="Snap distance" xml:space="preserve"><value>吸附距离</value></data>
   <data name="Snapping" xml:space="preserve"><value>吸附</value></data>
   <data name="Soft airbrush" xml:space="preserve"><value>软喷枪</value></data>
@@ -438,4 +438,19 @@ Ciallo特有的技术由开发者Shen Ciao研发 - 因爱而生，靠您的捐�
   <data name="Dimensions (px)" xml:space="preserve"><value>尺寸（px）</value></data>
   <data name="Lock aspect ratio" xml:space="preserve"><value>锁定宽高比</value></data>
   <data name="Resize anchor" xml:space="preserve"><value>固定点</value></data>
+  <data name="Simplify paths" xml:space="preserve"><value>简化路径</value></data>
+  <data name="Scope" xml:space="preserve"><value>作用范围</value></data>
+  <data name="Entire document" xml:space="preserve"><value>整个文档</value></data>
+  <data name="Current frame" xml:space="preserve"><value>当前帧</value></data>
+  <data name="Selected layers" xml:space="preserve"><value>选中的图层</value></data>
+  <data name="Paths" xml:space="preserve"><value>路径数</value></data>
+  <data name="Original points" xml:space="preserve"><value>原始节点数</value></data>
+  <data name="Simplified points" xml:space="preserve"><value>简化后节点数</value></data>
+  <data name="Reduction" xml:space="preserve"><value>减少比例</value></data>
+  <data name="Updating…" xml:space="preserve"><value>更新中…</value></data>
+  <data name="Preview" xml:space="preserve"><value>预览</value></data>
+  <data name="Show nodes" xml:space="preserve"><value>显示节点</value></data>
+  <data name="Hold to compare" xml:space="preserve"><value>按住对比原图</value></data>
+  <data name="Apply" xml:space="preserve"><value>应用</value></data>
+  <data name="Shared cel warning" xml:space="preserve"><value>修改共用的赛璐珞也会影响使用它的其他帧。</value></data>
 </root>

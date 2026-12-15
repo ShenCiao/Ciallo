@@ -29,6 +29,8 @@ See [property editors](property-editors.md) for row layout and optional editors.
 
 **Edit → Resize document**: drag inside to move the paper, or drag a corner or edge midpoint to resize about the opposite corner or edge. Alt resizes about the center and Shift constrains proportions. The anchor in Tool Property applies only to numerical changes. Release commits one edit; cancel discards the current drag. Moving the paper does not move any drawing.
 
+**Edit → Simplify paths** includes hidden layers. Entire document includes unexposed cels; Current frame edits the exposed cels in place, including their uses on other frames. Selected layers includes descendants of folders and tracks, regardless of shape selection. The input canvas previews visible paths, not regenerated vector-fill regions. Those regions update when the edit is applied.
+
 ## Interaction lifecycle
 
 `CurrentTool` is the active scope; `CurrentInteraction` is the leaf (often a hover). `IsCapturing` describes the logical gesture, not whether Avalonia still holds a pointer button. There is one `InteractionManager` and one graph for the application. During capture only the initiating canvas accepts input, including shortcuts and camera navigation; other views continue rendering.

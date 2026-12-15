@@ -42,6 +42,8 @@
           <NativeMenuItemSeparator/>
           <NativeMenuItem Header="{loc:Tr Resize document}" IsEnabled="{Binding #CialloWindow.CanEditDocument.Value}"
                           CommandParameter="{x:Static local:TemporaryTools.ResizeDocument}" Click="ActivateTool"/>
+          <NativeMenuItem Header="{loc:Tr Simplify paths}" IsEnabled="{Binding #CialloWindow.CanEditDocument.Value}"
+                          CommandParameter="{x:Static local:TemporaryTools.SimplifyDocument}" Click="ActivateTool"/>
         </NativeMenu>
       </NativeMenuItem>
       <NativeMenuItem Header="{loc:Tr Window}" Menu="{StaticResource PanelsMenu}"/>

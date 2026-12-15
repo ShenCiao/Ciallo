@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using System.Numerics;
 using Ciallo.Data;
+using Ciallo.Geometry;
 using Frent;
 
 namespace Ciallo.Command;
@@ -232,6 +233,9 @@ public static class LayerEdits
             buffer.Set(layers[i].Get<CommonLayerSetting>().Name, $"{prefix} {i + 1}");
         return buffer;
     }
+
+    internal static CommandBuffer SetSamples(this CommandBuffer buffer, Entity shape, PolylineSnapshot samples) =>
+        buffer.SetSamples(shape, samples.Positions, samples.Radii, samples.Pressures, samples.Tilts);
 
     public static CommandBuffer SetSamples(this CommandBuffer buffer, Entity shape,
         ImmutableArray<Vector2>? positions = null, ImmutableArray<float>? radii = null,

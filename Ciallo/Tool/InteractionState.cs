@@ -28,6 +28,7 @@ internal abstract class InteractionState
     protected ImmutableArray<Entity> SelectedLayers => InteractionManager.SelectedLayers;
     protected Entity PrimaryLayer => SelectedLayers[0];
     protected void Fire(Trigger trigger) => InteractionManager.Fire(trigger);
+    protected static void RequestPopup(ToolPopup popup) => InteractionManager.RequestPopup(popup);
     internal virtual bool IsValid => true;
     protected ToolCursor LatestCursor => InteractionManager.LatestCursor;
     public virtual void ConfigureStateMachine(InteractionMachine sm) { }
@@ -56,6 +57,8 @@ internal interface ILayerDependent
 
 internal abstract class InteractionScope : InteractionState
 {
+    private readonly Subject<Unit> _deactivated = new();
+    internal Observable<Unit> Deactivated => _deactivated;
     internal Func<ImmutableArray<Entity>, bool> AcceptsLayers { get; set; } = static _ => true;
     public virtual StandardCursorType PointerShape => StandardCursorType.Arrow;
     protected virtual void OnActivated() { }
@@ -63,6 +66,7 @@ internal abstract class InteractionScope : InteractionState
     internal sealed override void OnEntry() => OnActivated();
     internal sealed override Action? OnExit(InteractionMachine.Transition transition)
     {
+        _deactivated.OnNext(Unit.Default);
         OnDeactivated();
         return null;
     }
@@ -121,6 +125,9 @@ internal abstract class CapturingInteraction : Interaction
     internal sealed override bool CancelsOn(InteractionMachine.Transition transition) =>
         !EndTransitions.Contains((transition.Trigger, transition.Destination));
 }
+
+internal abstract record ToolPopup;
+internal readonly record struct ToolPopupRequest(ToolPopup Content, Vector2 Pixel);
 
 internal sealed class Trigger(string name, Hotkey? action = null, bool press = false)
 {

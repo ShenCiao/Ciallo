@@ -1,0 +1,18 @@
+<ContentControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                xmlns:local="using:Ciallo.GuiControl" xmlns:t="using:Ciallo.Tool"
+                x:Class="Ciallo.GuiControl.ToolPopupPresenter" HorizontalContentAlignment="Stretch"
+                VerticalContentAlignment="Stretch" Design.Width="430">
+  <ContentControl.Resources>
+    <!-- The picker scrolls its own grid; give it the bounded area of the flyout. -->
+    <ControlTheme x:Key="ToolFlyout" TargetType="FlyoutPresenter" BasedOn="{StaticResource {x:Type FlyoutPresenter}}">
+      <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
+      <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Disabled"/>
+    </ControlTheme>
+  </ContentControl.Resources>
+  <ContentControl.DataTemplates>
+    <DataTemplate DataType="t:StrokeBrushPopup">
+      <local:DocumentBrushPicker DataContext="{Binding $parent[local:ToolPopupPresenter].Editors.StrokeBrush}"
+                                 DismissCommand="{Binding $parent[local:ToolPopupPresenter].Dismiss}"/>
+    </DataTemplate>
+  </ContentControl.DataTemplates>
+</ContentControl>

@@ -375,7 +375,7 @@ Ob sie dünner oder blasser wird, hängt von den Druckeinstellungen des Pinsels 
   <data name="Shortcuts" xml:space="preserve"><value>Tastenkürzel</value></data>
   <data name="Show reference wireframe" xml:space="preserve"><value>Umriss der Referenzebene anzeigen</value></data>
   <data name="Show selection wireframe" xml:space="preserve"><value>Auswahl-Drahtgitter anzeigen</value></data>
-  <data name="Simplification Tolerance Tooltip" xml:space="preserve"><value>Wie weit eine Linie vom Original abweichen darf, in Leinwandeinheiten. Größere Werte entfernen mehr Punkte. 0 behält alle Punkte.</value></data>
+  <data name="Simplification Tolerance Tooltip" xml:space="preserve"><value>Wie weit eine Linie vom Original abweichen darf, in Leinwandeinheiten. Größere Werte entfernen mehr Punkte.</value></data>
   <data name="Snap distance" xml:space="preserve"><value>Einrastabstand</value></data>
   <data name="Snapping" xml:space="preserve"><value>Einrasten</value></data>
   <data name="Soft airbrush" xml:space="preserve"><value>Weicher Airbrush</value></data>
@@ -438,4 +438,19 @@ Ob sie dünner oder blasser wird, hängt von den Druckeinstellungen des Pinsels 
   <data name="Dimensions (px)" xml:space="preserve"><value>Maße (px)</value></data>
   <data name="Lock aspect ratio" xml:space="preserve"><value>Seitenverhältnis sperren</value></data>
   <data name="Resize anchor" xml:space="preserve"><value>Ankerpunkt</value></data>
+  <data name="Simplify paths" xml:space="preserve"><value>Pfade vereinfachen</value></data>
+  <data name="Scope" xml:space="preserve"><value>Bereich</value></data>
+  <data name="Entire document" xml:space="preserve"><value>Gesamtes Dokument</value></data>
+  <data name="Current frame" xml:space="preserve"><value>Aktuelles Bild</value></data>
+  <data name="Selected layers" xml:space="preserve"><value>Ausgewählte Ebenen</value></data>
+  <data name="Paths" xml:space="preserve"><value>Pfade</value></data>
+  <data name="Original points" xml:space="preserve"><value>Punkte vorher</value></data>
+  <data name="Simplified points" xml:space="preserve"><value>Punkte nachher</value></data>
+  <data name="Reduction" xml:space="preserve"><value>Reduktion</value></data>
+  <data name="Updating…" xml:space="preserve"><value>Aktualisiere…</value></data>
+  <data name="Preview" xml:space="preserve"><value>Vorschau</value></data>
+  <data name="Show nodes" xml:space="preserve"><value>Knoten anzeigen</value></data>
+  <data name="Hold to compare" xml:space="preserve"><value>Zum Vergleichen gedrückt halten</value></data>
+  <data name="Apply" xml:space="preserve"><value>Anwenden</value></data>
+  <data name="Shared cel warning" xml:space="preserve"><value>Änderungen an einem mehrfach verwendeten Cel wirken sich auf alle Bilder aus, die es verwenden.</value></data>
 </root>

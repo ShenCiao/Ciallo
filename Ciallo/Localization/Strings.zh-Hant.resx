@@ -375,7 +375,7 @@ Ciallo特有的技術由開發者Shen Ciao研發──源於愛並由您的捐�
   <data name="Shortcuts" xml:space="preserve"><value>快速鍵</value></data>
   <data name="Show reference wireframe" xml:space="preserve"><value>顯示參考圖層輪廓</value></data>
   <data name="Show selection wireframe" xml:space="preserve"><value>顯示選取線框</value></data>
-  <data name="Simplification Tolerance Tooltip" xml:space="preserve"><value>線條允許偏離原樣的最大距離（畫布單位）。數值越大，刪掉的點越多；0 表示不刪點。</value></data>
+  <data name="Simplification Tolerance Tooltip" xml:space="preserve"><value>線條允許偏離原樣的最大距離（畫布單位）。數值越大，刪掉的點越多。</value></data>
   <data name="Snap distance" xml:space="preserve"><value>吸附距離</value></data>
   <data name="Snapping" xml:space="preserve"><value>吸附</value></data>
   <data name="Soft airbrush" xml:space="preserve"><value>軟噴槍</value></data>
@@ -438,4 +438,19 @@ Ciallo特有的技術由開發者Shen Ciao研發──源於愛並由您的捐�
   <data name="Dimensions (px)" xml:space="preserve"><value>尺寸（px）</value></data>
   <data name="Lock aspect ratio" xml:space="preserve"><value>鎖定長寬比</value></data>
   <data name="Resize anchor" xml:space="preserve"><value>固定點</value></data>
+  <data name="Simplify paths" xml:space="preserve"><value>簡化路徑</value></data>
+  <data name="Scope" xml:space="preserve"><value>作用範圍</value></data>
+  <data name="Entire document" xml:space="preserve"><value>整份文件</value></data>
+  <data name="Current frame" xml:space="preserve"><value>目前影格</value></data>
+  <data name="Selected layers" xml:space="preserve"><value>選取的圖層</value></data>
+  <data name="Paths" xml:space="preserve"><value>路徑數</value></data>
+  <data name="Original points" xml:space="preserve"><value>原始節點數</value></data>
+  <data name="Simplified points" xml:space="preserve"><value>簡化後節點數</value></data>
+  <data name="Reduction" xml:space="preserve"><value>減少比例</value></data>
+  <data name="Updating…" xml:space="preserve"><value>更新中…</value></data>
+  <data name="Preview" xml:space="preserve"><value>預覽</value></data>
+  <data name="Show nodes" xml:space="preserve"><value>顯示節點</value></data>
+  <data name="Hold to compare" xml:space="preserve"><value>按住比較原圖</value></data>
+  <data name="Apply" xml:space="preserve"><value>套用</value></data>
+  <data name="Shared cel warning" xml:space="preserve"><value>修改共用的賽璐珞也會影響使用它的其他影格。</value></data>
 </root>

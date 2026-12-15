@@ -52,6 +52,7 @@ namespace Ciallo.UserData;
 [JsonSerializable(typeof(FillOperation))]
 [JsonSerializable(typeof(LiquifyMode))]
 [JsonSerializable(typeof(SelectMode))]
+[JsonSerializable(typeof(SimplifyScope))]
 [JsonSerializable(typeof(StrokeMode))]
 internal sealed partial class AppJson : JsonSerializerContext
 {

@@ -16,6 +16,8 @@ public enum StrokeMode
     PolyCubicBezier,
 }
 
+internal sealed record StrokeBrushPopup : ToolPopup;
+
 [DataContract, RegisterState]
 internal sealed partial class PaintStrokeTool : PathPaintTool, ILayerDependent
 {
@@ -95,6 +97,7 @@ internal sealed partial class PaintStrokeTool : PathPaintTool, ILayerDependent
     public override void ConfigureStateMachine(InteractionMachine sm)
     {
         sm.Configure(Hover)
+            .InternalTransition(Trigger.Press(MouseButton.Right), _ => RequestPopup(new StrokeBrushPopup()))
             .PermitReentry(Trigger.ToolParametersChanged)
             .PermitReentry(() => SnapEnabled.Value ? Topology : null)
             .PermitDynamicIf(Trigger.Press(MouseButton.Left), () => Mode.Value switch

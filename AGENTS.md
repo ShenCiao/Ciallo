@@ -41,6 +41,7 @@
 
 ## Project conventions
 
+- Prefer R3 `Subject<T>` over C# `event Action` for all application events. Bind subscriptions to the owning lifetime with `.AddTo(...)`.
 - Before adding or migrating a canvas tool, read [Tool refresh and shortcuts](docs/tools.md#refresh-and-shortcuts). Its state graph is the contract for preview invalidation and discoverable actions.
 
 - Do not consider compatibility other than DuckDb database file, for example do not code for the AppPreference compatibility.

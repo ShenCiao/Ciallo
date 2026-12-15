@@ -375,7 +375,7 @@ Le fait qu’il s’affine ou s’éclaircisse dépend des réglages de pression
   <data name="Shortcuts" xml:space="preserve"><value>Raccourcis</value></data>
   <data name="Show reference wireframe" xml:space="preserve"><value>Afficher le contour du calque de référence</value></data>
   <data name="Show selection wireframe" xml:space="preserve"><value>Afficher le fil de la sélection</value></data>
-  <data name="Simplification Tolerance Tooltip" xml:space="preserve"><value>Distance maximale dont une ligne peut s’écarter de l’original, en unités du canevas. Plus la valeur est grande, plus de points sont supprimés. 0 conserve tous les points.</value></data>
+  <data name="Simplification Tolerance Tooltip" xml:space="preserve"><value>Distance maximale dont une ligne peut s’écarter de l’original, en unités du canevas. Plus la valeur est grande, plus de points sont supprimés.</value></data>
   <data name="Snap distance" xml:space="preserve"><value>Distance d'accrochage</value></data>
   <data name="Snapping" xml:space="preserve"><value>Accrochage</value></data>
   <data name="Soft airbrush" xml:space="preserve"><value>Aérographe doux</value></data>
@@ -438,4 +438,19 @@ Le fait qu’il s’affine ou s’éclaircisse dépend des réglages de pression
   <data name="Dimensions (px)" xml:space="preserve"><value>Dimensions (px)</value></data>
   <data name="Lock aspect ratio" xml:space="preserve"><value>Verrouiller les proportions</value></data>
   <data name="Resize anchor" xml:space="preserve"><value>Point fixe</value></data>
+  <data name="Simplify paths" xml:space="preserve"><value>Simplifier les tracés</value></data>
+  <data name="Scope" xml:space="preserve"><value>Portée</value></data>
+  <data name="Entire document" xml:space="preserve"><value>Document entier</value></data>
+  <data name="Current frame" xml:space="preserve"><value>Image actuelle</value></data>
+  <data name="Selected layers" xml:space="preserve"><value>Calques sélectionnés</value></data>
+  <data name="Paths" xml:space="preserve"><value>Tracés</value></data>
+  <data name="Original points" xml:space="preserve"><value>Points avant</value></data>
+  <data name="Simplified points" xml:space="preserve"><value>Points après</value></data>
+  <data name="Reduction" xml:space="preserve"><value>Réduction</value></data>
+  <data name="Updating…" xml:space="preserve"><value>Mise à jour…</value></data>
+  <data name="Preview" xml:space="preserve"><value>Aperçu</value></data>
+  <data name="Show nodes" xml:space="preserve"><value>Afficher les nœuds</value></data>
+  <data name="Hold to compare" xml:space="preserve"><value>Maintenir pour comparer</value></data>
+  <data name="Apply" xml:space="preserve"><value>Appliquer</value></data>
+  <data name="Shared cel warning" xml:space="preserve"><value>Modifier un cellulo partagé affecte aussi les autres images qui l’utilisent.</value></data>
 </root>

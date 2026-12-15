@@ -375,7 +375,7 @@ Whether it gets thinner or lighter depends on the brush's pressure settings.</va
   <data name="Shortcuts" xml:space="preserve"><value>Shortcuts</value></data>
   <data name="Show reference wireframe" xml:space="preserve"><value>Show reference layer outline</value></data>
   <data name="Show selection wireframe" xml:space="preserve"><value>Show selection wireframe</value></data>
-  <data name="Simplification Tolerance Tooltip" xml:space="preserve"><value>How far a line may drift from the original, in canvas units. Larger values remove more points. 0 keeps every point.</value></data>
+  <data name="Simplification Tolerance Tooltip" xml:space="preserve"><value>How far a line may drift from the original, in canvas units. Larger values remove more points.</value></data>
   <data name="Snap distance" xml:space="preserve"><value>Snap distance</value></data>
   <data name="Snapping" xml:space="preserve"><value>Snapping</value></data>
   <data name="Soft airbrush" xml:space="preserve"><value>Soft airbrush</value></data>
@@ -438,4 +438,19 @@ Whether it gets thinner or lighter depends on the brush's pressure settings.</va
   <data name="Dimensions (px)" xml:space="preserve"><value>Dimensions (px)</value></data>
   <data name="Lock aspect ratio" xml:space="preserve"><value>Lock aspect ratio</value></data>
   <data name="Resize anchor" xml:space="preserve"><value>Resize anchor</value></data>
+  <data name="Simplify paths" xml:space="preserve"><value>Simplify paths</value></data>
+  <data name="Scope" xml:space="preserve"><value>Scope</value></data>
+  <data name="Entire document" xml:space="preserve"><value>Entire document</value></data>
+  <data name="Current frame" xml:space="preserve"><value>Current frame</value></data>
+  <data name="Selected layers" xml:space="preserve"><value>Selected layers</value></data>
+  <data name="Paths" xml:space="preserve"><value>Paths</value></data>
+  <data name="Original points" xml:space="preserve"><value>Original points</value></data>
+  <data name="Simplified points" xml:space="preserve"><value>Simplified points</value></data>
+  <data name="Reduction" xml:space="preserve"><value>Reduction</value></data>
+  <data name="Updating…" xml:space="preserve"><value>Updating…</value></data>
+  <data name="Preview" xml:space="preserve"><value>Preview</value></data>
+  <data name="Show nodes" xml:space="preserve"><value>Show nodes</value></data>
+  <data name="Hold to compare" xml:space="preserve"><value>Hold to compare</value></data>
+  <data name="Apply" xml:space="preserve"><value>Apply</value></data>
+  <data name="Shared cel warning" xml:space="preserve"><value>Editing a shared cel also changes other frames that use it.</value></data>
 </root>

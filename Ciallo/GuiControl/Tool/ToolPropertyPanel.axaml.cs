@@ -23,11 +23,10 @@ public partial class ToolPropertyPanel : UserControl, IDisposable
         {
             ToolTitle.Text = ToolNames.Get(ToolId.PaintStroke);
             Selector.IsVisible = false;
-            Status.IsVisible = HintSection.IsVisible = false;
+            Status.IsVisible = false;
             Options.Show(new PaintStrokeTool());
             return;
         }
-        AppPreference.InputMap.Changed += Refresh;
         Localizer.Current.PropertyChanged += OnLanguageChanged;
         InteractionManager.StateChanged += Refresh;
         Refresh();
@@ -48,15 +47,11 @@ public partial class ToolPropertyPanel : UserControl, IDisposable
         Options.Show(current);
         Status.Text = current == null ? Localizer.Current["Not available on the selected layers."] : null;
         Status.IsVisible = Status.Text != null;
-        var hints = ToolShortcuts.Hints();
-        Hints.ItemsSource = hints;
-        HintSection.IsVisible = hints.Length != 0;
     }
     private void OnLanguageChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e) => Refresh();
     public void Dispose()
     {
         Localizer.Current.PropertyChanged -= OnLanguageChanged;
-        AppPreference.InputMap.Changed -= Refresh;
         InteractionManager.StateChanged -= Refresh;
         Options.ClearPages();
         _standalone?.Dispose();

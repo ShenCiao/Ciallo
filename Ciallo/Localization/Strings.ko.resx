@@ -371,7 +371,6 @@ Ciallo의 독특한 기술은 개발자 Shen Ciao가 연구하고 개발했습�
   <data name="Selected Color Tooltip" xml:space="preserve"><value>선택한 항목의 색과 불투명도를 바꿉니다. 브러시에 고유한 색이나 불투명도가 있으면 브러시 설정이 우선합니다.</value></data>
   <data name="Set Playback End" xml:space="preserve"><value>재생 끝 설정</value></data>
   <data name="Set Playback Start" xml:space="preserve"><value>재생 시작 설정</value></data>
-  <data name="Shortcuts" xml:space="preserve"><value>단축키</value></data>
   <data name="Show reference wireframe" xml:space="preserve"><value>참조 레이어 윤곽 표시</value></data>
   <data name="Show selection wireframe" xml:space="preserve"><value>선택 와이어프레임 표시</value></data>
   <data name="Simplification Tolerance Tooltip" xml:space="preserve"><value>선이 원래 모양에서 벗어나도 되는 최대 거리입니다(캔버스 단위). 클수록 더 많은 점이 사라집니다.</value></data>

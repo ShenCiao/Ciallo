@@ -132,8 +132,6 @@ internal static class InteractionManager
         return TryFire(trigger) || interaction?.OnMouseButton(button, pressed, cursor) == true || interaction is CapturingInteraction;
     }
 
-    internal static IEnumerable<Trigger> ActiveKeyRoutes => _keyRoutes[_machine.State].Where(CanFire);
-
     public static bool DispatchKey(KeyEventArgs key)
     {
         UpdateModifiers(key.KeyModifiers);

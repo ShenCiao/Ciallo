@@ -19,6 +19,6 @@ internal sealed partial class PolylineSelectToolProperties
         var selected = used.Where(b => b.Selected).Take(2).ToArray();
         var current = selected.Length == 1 ? selected[0].Preview : null;
         editors.Popups.ShowAt(button, new BrushPickerModel(options, current,
-            choice => tool.AssignBrush(choice.Brush, stroke)));
+            choice => tool.AssignBrush(choice.Brush, stroke), ShowMarker: !stroke && tool.HasSelectedFillMarkers));
     }
 }

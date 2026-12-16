@@ -371,7 +371,6 @@ Cialloのユニークな技術は、開発者Shen Ciaoによって研究・開�
   <data name="Selected Color Tooltip" xml:space="preserve"><value>選択中のものの色と不透明度を変えます。ブラシが独自の色や不透明度を持っている場合は、ブラシの設定が優先されます。</value></data>
   <data name="Set Playback End" xml:space="preserve"><value>再生終了を設定</value></data>
   <data name="Set Playback Start" xml:space="preserve"><value>再生開始を設定</value></data>
-  <data name="Shortcuts" xml:space="preserve"><value>ショートカット</value></data>
   <data name="Show reference wireframe" xml:space="preserve"><value>参照レイヤーの輪郭を表示</value></data>
   <data name="Show selection wireframe" xml:space="preserve"><value>選択のワイヤーフレームを表示</value></data>
   <data name="Simplification Tolerance Tooltip" xml:space="preserve"><value>線が元の形からずれてよい最大の距離です（キャンバス単位）。大きいほど多くのポイントが減ります。</value></data>

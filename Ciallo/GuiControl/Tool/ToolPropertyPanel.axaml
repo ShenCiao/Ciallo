@@ -1,5 +1,4 @@
 <UserControl xmlns="https://github.com/avaloniaui"
-             xmlns:loc="using:Ciallo.Localization"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:w="using:Ciallo.Widget" xmlns:local="using:Ciallo.GuiControl"
              x:Class="Ciallo.GuiControl.ToolPropertyPanel">
@@ -16,16 +15,6 @@
     <StackPanel Margin="{DynamicResource ToolPropertyPanelPadding}" Spacing="{DynamicResource PropertyGroupSpacing}">
       <TextBlock x:Name="ToolTitle" Classes="sectionTitle"/>
       <TextBlock x:Name="Status" Opacity="0.8"/>
-      <StackPanel x:Name="HintSection" Spacing="{DynamicResource UI.ItemSpacing}">
-        <TextBlock Text="{loc:Tr Shortcuts}" FontWeight="SemiBold"/>
-        <ItemsControl x:Name="Hints">
-          <ItemsControl.ItemTemplate><DataTemplate x:DataType="local:ShortcutHint">
-            <w:AdaptivePair ColumnDefinitions="2*,3*" MinimumColumnEms="5" ColumnSpacing="{DynamicResource UI.ItemSpacing}">
-              <TextBlock Text="{Binding Gesture}" FontWeight="SemiBold"/><TextBlock Text="{Binding Label}"/>
-            </w:AdaptivePair>
-          </DataTemplate></ItemsControl.ItemTemplate>
-        </ItemsControl>
-      </StackPanel>
       <local:ToolSelectionEditor x:Name="Selector"/>
       <local:ToolPropertyPages x:Name="Options"/>
     </StackPanel>

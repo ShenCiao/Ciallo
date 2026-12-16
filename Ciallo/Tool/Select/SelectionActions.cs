@@ -307,6 +307,7 @@ internal sealed partial class PolylineSelectTool : INotifyPropertyChanged
     public bool HasUsedFillBrushes => UsedFillBrushes.Length != 0;
     public bool HasSelectedStrokes => UsedStrokeBrushes.Any(b => b.Selected);
     public bool HasSelectedFills => UsedFillBrushes.Any(b => b.Selected);
+    internal bool HasSelectedFillMarkers => Shapes.Any(e => e.Has<VectorFillMarkerSetting>());
 
     private UsedSelectionBrush[] Used(bool stroke, HashSet<Entity> selected)
     {

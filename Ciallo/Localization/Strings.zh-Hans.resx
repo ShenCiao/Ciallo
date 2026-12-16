@@ -371,7 +371,6 @@ Ciallo特有的技术由开发者Shen Ciao研发 - 因爱而生，靠您的捐�
   <data name="Selected Color Tooltip" xml:space="preserve"><value>更改选中内容的颜色和不透明度。如果笔刷自带颜色或不透明度，则以笔刷的设置为准。</value></data>
   <data name="Set Playback End" xml:space="preserve"><value>设置播放终点</value></data>
   <data name="Set Playback Start" xml:space="preserve"><value>设置播放起点</value></data>
-  <data name="Shortcuts" xml:space="preserve"><value>快捷键</value></data>
   <data name="Show reference wireframe" xml:space="preserve"><value>显示参考图层轮廓</value></data>
   <data name="Show selection wireframe" xml:space="preserve"><value>显示选中线框</value></data>
   <data name="Simplification Tolerance Tooltip" xml:space="preserve"><value>线条允许偏离原样的最大距离（画布单位）。数值越大，删掉的点越多。</value></data>

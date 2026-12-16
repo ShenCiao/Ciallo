@@ -4,7 +4,6 @@ using Ciallo.Tool;
 
 namespace Ciallo.GuiControl;
 
-internal sealed record ShortcutHint(string Gesture, string Label);
 internal static class ToolShortcuts
 {
     private readonly record struct Binding(Hotkey Key, ToolId Id, Action? Configure = null);
@@ -25,10 +24,6 @@ internal static class ToolShortcuts
         var labels = keys.Where(key => !key.Gestures.IsEmpty).Select(key => keys.Length == 1 ? key.Display : $"{key.Label}: {key.Display}");
         return string.Join("\n", labels.Prepend(ToolNames.Get(id)));
     }
-
-    public static ShortcutHint[] Hints() => !InteractionManager.IsCapturing ? [] :
-        [.. InteractionManager.ActiveKeyRoutes.Where(t => t.IsPress && !t.Action!.Gestures.IsEmpty)
-            .Select(t => new ShortcutHint(t.Action!.Display, t.Action.Label))];
 
     public static void Handle(KeyEventArgs e)
     {

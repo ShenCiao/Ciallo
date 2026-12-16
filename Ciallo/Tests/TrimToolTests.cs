@@ -50,7 +50,6 @@ public sealed class TrimToolTests
             var b = a.WithY(a.Y + 16);
             window.MouseDown(a, MouseButton.Left);
             Assert.IsType<TrimInteractor>(InteractionManager.CurrentInteraction);
-            Assert.Equal(2, ToolShortcuts.Hints().Length);
             window.MouseMove(b, RawInputModifiers.LeftMouseButton);
             Assert.Equal(2, canvas.Viewport!.Presentation.Overlay!.Scene.Draws.Count(s => s.Op == PaintOp.Stroke));
             Assert.Null(other.Viewport!.Presentation.Overlay);

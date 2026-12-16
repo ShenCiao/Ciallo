@@ -371,7 +371,6 @@ Ob sie dünner oder blasser wird, hängt von den Druckeinstellungen des Pinsels 
   <data name="Selected Color Tooltip" xml:space="preserve"><value>Ändert Farbe und Deckkraft der Auswahl. Hat der Pinsel eigene Farbe oder Deckkraft, gilt die Einstellung des Pinsels.</value></data>
   <data name="Set Playback End" xml:space="preserve"><value>Wiedergabeende festlegen</value></data>
   <data name="Set Playback Start" xml:space="preserve"><value>Wiedergabestart festlegen</value></data>
-  <data name="Shortcuts" xml:space="preserve"><value>Tastenkürzel</value></data>
   <data name="Show reference wireframe" xml:space="preserve"><value>Umriss der Referenzebene anzeigen</value></data>
   <data name="Show selection wireframe" xml:space="preserve"><value>Auswahl-Drahtgitter anzeigen</value></data>
   <data name="Simplification Tolerance Tooltip" xml:space="preserve"><value>Wie weit eine Linie vom Original abweichen darf, in Leinwandeinheiten. Größere Werte entfernen mehr Punkte.</value></data>

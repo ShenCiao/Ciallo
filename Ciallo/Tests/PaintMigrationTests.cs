@@ -283,7 +283,7 @@ public class PaintMigrationTests
     [AvaloniaTheory]
     [InlineData(ToolId.PaintStroke)]
     [InlineData(ToolId.PaintFill)]
-    public void PolyCubicAnchorHistoryAndDisplayedShortcutsFollowTheSameGesture(ToolId toolId)
+    public void PolyCubicAnchorHistoryStaysLocalToTheGesture(ToolId toolId)
     {
         var doc = AppDocumentManager.Create("Path history");
         try
@@ -291,23 +291,14 @@ public class PaintMigrationTests
             using var input = new TestToolViewport(doc, toolId);
             if (toolId == ToolId.PaintFill) InteractionManager.States.PaintFillTool.Mode.Value = FillMode.PolyCubicBezier;
             else InteractionManager.States.PaintStrokeTool.Mode.Value = StrokeMode.PolyCubicBezier;
-            using var panel = new ToolPropertyPanel(doc);
-            var hints = panel.FindControl<ItemsControl>("Hints")!;
-            bool Shown(Hotkey action) => hints.Items.OfType<ShortcutHint>().Any(h => h.Gesture == action.Display);
             var a = new ToolCursor { Position = new(10, 10), Pixel = new(10, 10) };
             var b = a with { Position = new(70, 55), Pixel = new(70, 55) };
             InteractionManager.DispatchMouseButton(MouseButton.Left, true, a);
-            Assert.False(Shown(AppHotkeys.Edit.Undo));
             InteractionManager.DispatchMouseButton(MouseButton.Left, false, a);
-            Assert.True(Shown(AppHotkeys.Edit.Undo));
             InteractionManager.DispatchMouseButton(MouseButton.Left, true, b);
-            Assert.False(Shown(AppHotkeys.Edit.Undo));
             InteractionManager.DispatchMouseButton(MouseButton.Left, false, b);
-            Assert.False(Shown(AppHotkeys.Edit.Redo));
             Tap(AppHotkeys.Edit.Undo);
-            Assert.True(Shown(AppHotkeys.Edit.Redo));
             Tap(AppHotkeys.Edit.Redo);
-            Assert.False(Shown(AppHotkeys.Edit.Redo));
             Tap(AppHotkeys.Edit.Undo);
             Assert.True(InteractionManager.IsCapturing);
             Tap(AppHotkeys.Edit.Undo); // Last anchor cancels the path, not a document history entry.

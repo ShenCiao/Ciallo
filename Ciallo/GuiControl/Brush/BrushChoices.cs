@@ -11,9 +11,11 @@ internal static class BrushChoices
     internal static BrushChoices<Entity> ForDocument(Entity document, bool stroke)
     {
         var brushes = document.Get<BrushManager>();
-        return new(stroke ? brushes.StrokeBrushes : brushes.FillBrushes, b => new BrushChoice(
-            document, b, stroke ? b.Get<StrokeBrushSetting>().Name : b.Get<FillBrushSetting>().Name));
+        return new(stroke ? brushes.StrokeBrushes : brushes.FillBrushes, b => ForDocumentBrush(document, b, stroke));
     }
+
+    internal static BrushChoice ForDocumentBrush(Entity document, Entity brush, bool stroke) =>
+        new(document, brush, stroke ? brush.Get<StrokeBrushSetting>().Name : brush.Get<FillBrushSetting>().Name);
 
     internal static BrushChoices<StrokeBrushSetting> ForLibrary() => new(AppStrokeBrushLibrary.Brushes,
         s => new BrushChoice(default, AppStrokeBrushLibrary.EntityFor(s), s.Name, s));

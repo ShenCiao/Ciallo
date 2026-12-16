@@ -4,15 +4,8 @@
                  VerticalContentAlignment="Stretch" Focusable="True" input:ShortcutScope.LocalOnly="True"
                  Design.Width="430">
   <FlyoutPresenter.DataTemplates>
-    <DataTemplate DataType="t:StrokeBrushPopup">
-      <local:DocumentBrushPicker DataContext="{Binding $parent[local:ToolPopupPresenter].Editors.StrokeBrush}"
-                                 w:ScalingTileGrid.ColumnWidthAtWrapEms="9"
-                                 DismissCommand="{Binding $parent[local:ToolPopupPresenter].Dismiss}"/>
-    </DataTemplate>
-    <DataTemplate DataType="t:FillBrushPopup">
-      <local:DocumentBrushPicker DataContext="{Binding $parent[local:ToolPopupPresenter].Editors.FillBrush}"
-                                 w:ScalingTileGrid.ColumnWidthAtWrapEms="8"
-                                 local:BrushMarker.Show="{Binding $parent[local:ToolPopupPresenter].((t:FillBrushPopup)Content).ShowMarker}"
+    <DataTemplate DataType="local:BrushPickerModel">
+      <local:DocumentBrushPicker local:BrushMarker.Show="{Binding ShowMarker}"
                                  DismissCommand="{Binding $parent[local:ToolPopupPresenter].Dismiss}"/>
     </DataTemplate>
     <DataTemplate DataType="t:SelectionPopup">

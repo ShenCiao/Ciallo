@@ -139,7 +139,6 @@ internal sealed partial class PolylineSelectTool(Func<SelectionManager> getSelec
         if (!Selection.IsPlayingOrScrubbing.Value)
         {
             Handles = null;
-            StrokeBrushes = FillBrushes = [];
             UsedStrokeBrushes = UsedFillBrushes = [];
         }
     }

@@ -11,8 +11,6 @@ using R3;
 
 namespace Ciallo.Tool;
 
-internal sealed record SelectionBrush(Entity Brush, BrushChoice? Preview = null);
-
 internal sealed record UsedSelectionBrush(bool Selected, Action OnToggle, BrushChoice? Preview = null)
 {
     public void Toggle() => OnToggle();
@@ -85,8 +83,6 @@ internal sealed partial class PolylineSelectTool : INotifyPropertyChanged
 
     internal void UpdateControls()
     {
-        StrokeBrushes = [.. Brushes(true)];
-        FillBrushes = [.. Brushes(false)];
         var selected = Shapes.ToHashSet();
         UsedStrokeBrushes = Used(true, selected);
         UsedFillBrushes = Used(false, selected);
@@ -305,23 +301,12 @@ internal sealed partial class PolylineSelectTool : INotifyPropertyChanged
         : e.Has<FilledPolygonSetting>() ? e.Get<FilledPolygonSetting>().BrushE
         : e.Get<VectorFillMarkerSetting>().BrushE;
 
-    private IEnumerable<SelectionBrush> Brushes(bool stroke)
-    {
-        var b = Document.Get<BrushManager>();
-        return (stroke ? b.StrokeBrushes : b.FillBrushes)
-            .Select(e => new SelectionBrush(
-                e,
-                new BrushChoice(Document,e,stroke ? e.Get<StrokeBrushSetting>().Name : e.Get<FillBrushSetting>().Name)
-            ))
-            .Append(new(Entity.Null));
-    }
-
-    public SelectionBrush[] StrokeBrushes { get; private set; } = [];
-    public SelectionBrush[] FillBrushes { get; private set; } = [];
     public UsedSelectionBrush[] UsedStrokeBrushes { get; private set; } = [];
     public UsedSelectionBrush[] UsedFillBrushes { get; private set; } = [];
     public bool HasUsedStrokeBrushes => UsedStrokeBrushes.Length != 0;
     public bool HasUsedFillBrushes => UsedFillBrushes.Length != 0;
+    public bool HasSelectedStrokes => UsedStrokeBrushes.Any(b => b.Selected);
+    public bool HasSelectedFills => UsedFillBrushes.Any(b => b.Selected);
 
     private UsedSelectionBrush[] Used(bool stroke, HashSet<Entity> selected)
     {
@@ -329,37 +314,39 @@ internal sealed partial class PolylineSelectTool : INotifyPropertyChanged
             .InPaintOrder()
             .Where(e => e.Has<StrokeSetting>() == stroke)
             .ToLookup(e => BrushOf(e).Value);
+        var brushes = Document.Get<BrushManager>();
         return
         [
-            .. (stroke ? StrokeBrushes : FillBrushes)
-                .Where(b => used.Contains(b.Brush))
-                .Select(b => new UsedSelectionBrush(
-                    used[b.Brush].Any(selected.Contains),
-                    () => ToggleBrush(b, stroke), b.Preview
+            .. (stroke ? brushes.StrokeBrushes : brushes.FillBrushes)
+                .Append(Entity.Null)
+                .Where(used.Contains)
+                .Select(brush => new UsedSelectionBrush(
+                    used[brush].Any(selected.Contains),
+                    () => ToggleBrush(brush, stroke),
+                    brush.IsNull ? null : BrushChoices.ForDocumentBrush(Document, brush, stroke)
                 )),
         ];
     }
 
-    private void ToggleBrush(SelectionBrush b, bool stroke)
+    private void ToggleBrush(Entity brush, bool stroke)
     {
         var match = Picker
             .InPaintOrder()
-            .Where(e => e.Has<StrokeSetting>() == stroke && BrushOf(e).Value == b.Brush)
+            .Where(e => e.Has<StrokeSetting>() == stroke && BrushOf(e).Value == brush)
             .ToHashSet();
         Shapes = Shapes.Any(match.Contains)
             ? [.. Shapes.Where(e => !match.Contains(e))]
             : [.. Shapes, .. match];
     }
 
-    public void AssignStrokeBrush(SelectionBrush b) => AssignBrush(b, true);
-
-    public void AssignFillBrush(SelectionBrush b) => AssignBrush(b, false);
-
-    private void AssignBrush(SelectionBrush b, bool stroke)
+    internal void AssignBrush(Entity brush, bool stroke)
     {
         using var cmd = Edit("Change selected brush");
         foreach (var e in Shapes.Where(e => e.Has<StrokeSetting>() == stroke))
-            cmd.Set(BrushOf(e), b.Brush);
+        {
+            var current = BrushOf(e);
+            if (current.Value != brush) cmd.Set(current, brush);
+        }
         cmd.Commit();
     }
 }

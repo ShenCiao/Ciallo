@@ -89,7 +89,6 @@
   <data name="FillBrushList" xml:space="preserve"><value>填色筆刷</value></data>
   <data name="ToggleMatchingStrokes" xml:space="preserve"><value>選取或取消選取所有使用這支筆刷的線條。</value></data>
   <data name="ToggleMatchingFills" xml:space="preserve"><value>選取或取消選取所有使用這支筆刷的填色和填色標記。</value></data>
-  <data name="ReplacementBrush" xml:space="preserve"><value>換成這支筆刷</value></data>
   <data name="ChangeStrokeBrush" xml:space="preserve"><value>更換線條筆刷</value></data>
   <data name="ChangeFillBrush" xml:space="preserve"><value>更換填色筆刷</value></data>
   <data name="MissingShapeBrush" xml:space="preserve"><value>無筆刷</value></data>

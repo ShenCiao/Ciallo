@@ -58,7 +58,6 @@ internal sealed class WorkspacePanels : IDisposable
             var canvas = new DocumentCanvas(document);
             Page.Content = canvas;
             Navigator.Content = new NavigatorPanel(canvas).AddTo(_document);
-            new ToolPopupPresenter(editors).AddTo(_document);
             canvas.AddTo(_document);
         }
         document.Get<SelectionManager>().IsPlayingOrScrubbing.Subscribe(preview => Tools.IsEnabled = !preview).AddTo(_document);

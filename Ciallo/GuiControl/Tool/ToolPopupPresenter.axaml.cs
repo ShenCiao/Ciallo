@@ -15,7 +15,6 @@ internal sealed partial class ToolPopupPresenter : FlyoutPresenter, IDisposable
     private readonly ResizableFlyout _flyout;
     private readonly CompositeDisposable _lifetime = new();
     private readonly CompositeDisposable _whileOpen = new();
-    public ToolEditorContext Editors { get; private set; } = null!;
 
     public ToolPopupPresenter()
     {
@@ -24,7 +23,7 @@ internal sealed partial class ToolPopupPresenter : FlyoutPresenter, IDisposable
         _flyout = new ResizableFlyout(this)
         {
             Placement = PlacementMode.AnchorAndGravity, OverlayDismissEventPassThrough = false,
-            PlacementAnchor = PopupAnchor.TopLeft, PlacementGravity = PopupGravity.BottomRight,
+            PlacementGravity = PopupGravity.BottomRight,
             PlacementConstraintAdjustment = PopupPositionerConstraintAdjustment.FlipX | PopupPositionerConstraintAdjustment.FlipY |
                 PopupPositionerConstraintAdjustment.SlideX | PopupPositionerConstraintAdjustment.SlideY |
                 PopupPositionerConstraintAdjustment.ResizeX | PopupPositionerConstraintAdjustment.ResizeY,
@@ -36,30 +35,41 @@ internal sealed partial class ToolPopupPresenter : FlyoutPresenter, IDisposable
         };
         PreviewDocument.Attach(this, doc =>
         {
-            Editors = new(doc);
-            Content = new StrokeBrushPopup();
-            return Editors;
+            var options = new DocumentBrushOptions(doc, stroke: true);
+            Content = BrushPickerModel.Working(options);
+            return options;
         });
     }
 
     internal ToolPopupPresenter(ToolEditorContext editors) : this()
     {
-        Editors = editors;
-        InteractionManager.PopupRequested.Subscribe(Show).AddTo(_lifetime);
+        InteractionManager.PopupRequested.Subscribe(request => Show(editors, request)).AddTo(_lifetime);
     }
 
-    private void Show(ToolPopupRequest request)
+    private void Show(ToolEditorContext editors, ToolPopupRequest request)
     {
         var canvas = ToolRouter.CurrentCanvas!;
-        if (canvas.Document != Editors.Document) return;
-        _flyout.Hide();
-        InteractionManager.CurrentTool!.Deactivated.Subscribe(_ => _flyout.Hide()).AddTo(_whileOpen);
-        Content = request.Content;
-        _flyout.ResizeKey = request.Content is StrokeBrushPopup or FillBrushPopup ? DocumentBrushPicker.PopupSize : null;
+        if (canvas.Document != editors.Document) return;
         var pixel = request.Pixel;
         var point = new Point(pixel.X / canvas.ViewSize.X * canvas.Bounds.Width, pixel.Y / canvas.ViewSize.Y * canvas.Bounds.Height);
-        _flyout.Popup.PlacementRect = new Rect(point, new Size(1, 1));
-        _flyout.ShowAt(canvas);
+        object content = request.Content switch
+        {
+            StrokeBrushPopup => BrushPickerModel.Working(editors.StrokeBrush),
+            FillBrushPopup fill => BrushPickerModel.Working(editors.FillBrush, fill.ShowMarker),
+            _ => request.Content,
+        };
+        ShowAt(canvas, content, new Rect(point, new Size(1, 1)));
+    }
+
+    internal void ShowAt(Control owner, object content, Rect? placement = null)
+    {
+        _flyout.Hide();
+        InteractionManager.CurrentTool!.Deactivated.Subscribe(_ => _flyout.Hide()).AddTo(_whileOpen);
+        Content = content;
+        _flyout.ResizeKey = content is BrushPickerModel ? DocumentBrushPicker.PopupSize : null;
+        _flyout.PlacementAnchor = placement.HasValue ? PopupAnchor.TopLeft : PopupAnchor.BottomLeft;
+        _flyout.Popup.PlacementRect = placement;
+        _flyout.ShowAt(owner);
     }
 
     protected override void OnGotFocus(FocusChangedEventArgs e)

@@ -1,15 +1,21 @@
 <Grid xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       xmlns:local="using:Ciallo.GuiControl" xmlns:w="using:Ciallo.Widget" xmlns:loc="using:Ciallo.Localization"
-      x:Class="Ciallo.GuiControl.DocumentBrushPicker" x:DataType="local:DocumentBrushOptions"
+      x:Class="Ciallo.GuiControl.DocumentBrushPicker" x:DataType="local:BrushPickerModel"
       RowDefinitions="Auto,*" RowSpacing="{DynamicResource PropertyGroupSpacing}" Design.Width="430"
       Margin="{DynamicResource BrushPickerPadding}" Focusable="True">
   <Grid.Styles>
+    <Style Selector="ListBox#Palette">
+      <Setter Property="w:ScalingTileGrid.ColumnWidthAtWrapEms" Value="8"/>
+    </Style>
+    <Style Selector="ListBox#Palette.stroke">
+      <Setter Property="w:ScalingTileGrid.ColumnWidthAtWrapEms" Value="9"/>
+    </Style>
     <Style Selector="FlyoutPresenter:not(.userSized) ListBox#Palette">
       <Setter Property="MaxHeight" Value="{w:Em 32}"/>
     </Style>
   </Grid.Styles>
-  <TextBlock Classes="sectionTitle" Text="{Binding Title}" TextWrapping="Wrap"/>
-  <local:BrushGridList Grid.Row="1" x:Name="Palette" ItemsSource="{Binding Choices}"
+  <TextBlock Classes="sectionTitle" Text="{Binding Options.Title}" TextWrapping="Wrap"/>
+  <local:BrushGridList Grid.Row="1" x:Name="Palette" ItemsSource="{Binding Options.Choices}" Classes.stroke="{Binding Options.Stroke}"
                        SelectedItem="{Binding Selected, Mode=OneWay}" IsVisible="{Binding !!#Palette.ItemCount}"
                        Tapped="Choose" IsTextSearchEnabled="False"
                        ContainerPrepared="PrepareTile" ContainerIndexChanged="RenumberTile">

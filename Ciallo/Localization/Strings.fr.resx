@@ -89,7 +89,6 @@
   <data name="FillBrushList" xml:space="preserve"><value>Pinceaux de remplissage</value></data>
   <data name="ToggleMatchingStrokes" xml:space="preserve"><value>Sélectionner ou désélectionner les traits qui utilisent ce pinceau.</value></data>
   <data name="ToggleMatchingFills" xml:space="preserve"><value>Sélectionner ou désélectionner les remplissages et les marqueurs de remplissage qui utilisent ce pinceau.</value></data>
-  <data name="ReplacementBrush" xml:space="preserve"><value>Nouveau pinceau</value></data>
   <data name="ChangeStrokeBrush" xml:space="preserve"><value>Changer le pinceau de trait</value></data>
   <data name="ChangeFillBrush" xml:space="preserve"><value>Changer le pinceau de remplissage</value></data>
   <data name="MissingShapeBrush" xml:space="preserve"><value>Aucun pinceau</value></data>

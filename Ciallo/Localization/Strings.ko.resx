@@ -89,7 +89,6 @@
   <data name="FillBrushList" xml:space="preserve"><value>채우기 브러시</value></data>
   <data name="ToggleMatchingStrokes" xml:space="preserve"><value>이 브러시를 사용한 선을 선택하거나 선택을 해제합니다.</value></data>
   <data name="ToggleMatchingFills" xml:space="preserve"><value>이 브러시를 사용한 채우기와 채우기 마커를 선택하거나 선택을 해제합니다.</value></data>
-  <data name="ReplacementBrush" xml:space="preserve"><value>바꿀 브러시</value></data>
   <data name="ChangeStrokeBrush" xml:space="preserve"><value>선 브러시 변경</value></data>
   <data name="ChangeFillBrush" xml:space="preserve"><value>채우기 브러시 변경</value></data>
   <data name="MissingShapeBrush" xml:space="preserve"><value>브러시 없음</value></data>

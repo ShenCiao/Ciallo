@@ -6,7 +6,7 @@
   </Design.PreviewWith>
   <StackPanel Classes="properties">
     <StackPanel.Styles>
-      <Style Selector="ToggleButton.brushChoice, ComboBox.brushChoice, ComboBox.brushChoice ComboBoxItem">
+      <Style Selector="ToggleButton.brushChoice">
         <Setter Property="Padding" Value="{DynamicResource UI.Inset}"/>
       </Style>
     </StackPanel.Styles>
@@ -30,10 +30,7 @@
             <ToggleButton Classes="brushChoice" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" IsChecked="{Binding Selected,Mode=OneWay}" Command="{Binding Toggle}" ToolTip.Tip="{loc:Tr ToggleMatchingStrokes}"><local:BrushTile DataContext="{Binding Preview}"/></ToggleButton>
           </DataTemplate></ItemsControl.ItemTemplate>
       </ItemsControl>
-      <StackPanel Classes="properties" IsVisible="{Binding HasSelection}">
-        <ComboBox Classes="brushChoice" x:Name="NewStroke" ItemsSource="{Binding StrokeBrushes}" PlaceholderText="{loc:Tr ReplacementBrush}"><ComboBox.ItemTemplate><DataTemplate x:DataType="t:SelectionBrush"><local:BrushTile DataContext="{Binding Preview}"/></DataTemplate></ComboBox.ItemTemplate></ComboBox>
-        <Button Content="{loc:Tr ChangeStrokeBrush}" IsEnabled="{Binding #NewStroke.SelectedItem, Converter={x:Static ObjectConverters.IsNotNull}}" Command="{Binding AssignStrokeBrush}" CommandParameter="{Binding #NewStroke.SelectedItem}"/>
-      </StackPanel>
+      <Button Content="{loc:Tr ChangeStrokeBrush}" IsVisible="{Binding HasSelectedStrokes}" Click="ChangeStrokeBrush"/>
     </StackPanel>
     <StackPanel Classes="properties" IsVisible="{Binding HasUsedFillBrushes}">
       <TextBlock Text="{loc:Tr FillBrushList}" FontWeight="SemiBold"/>
@@ -43,10 +40,7 @@
             <ToggleButton Classes="brushChoice" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" IsChecked="{Binding Selected,Mode=OneWay}" Command="{Binding Toggle}" ToolTip.Tip="{loc:Tr ToggleMatchingFills}"><local:BrushTile DataContext="{Binding Preview}"/></ToggleButton>
           </DataTemplate></ItemsControl.ItemTemplate>
       </ItemsControl>
-      <StackPanel Classes="properties" IsVisible="{Binding HasSelection}">
-        <ComboBox Classes="brushChoice" x:Name="NewFill" ItemsSource="{Binding FillBrushes}" PlaceholderText="{loc:Tr ReplacementBrush}"><ComboBox.ItemTemplate><DataTemplate x:DataType="t:SelectionBrush"><local:BrushTile DataContext="{Binding Preview}"/></DataTemplate></ComboBox.ItemTemplate></ComboBox>
-        <Button Content="{loc:Tr ChangeFillBrush}" IsEnabled="{Binding #NewFill.SelectedItem, Converter={x:Static ObjectConverters.IsNotNull}}" Command="{Binding AssignFillBrush}" CommandParameter="{Binding #NewFill.SelectedItem}"/>
-      </StackPanel>
+      <Button Content="{loc:Tr ChangeFillBrush}" IsVisible="{Binding HasSelectedFills}" Click="ChangeFillBrush"/>
     </StackPanel>
 
     <TextBlock Text="{loc:Tr SelectionHint}" TextWrapping="Wrap" IsVisible="{Binding !HasSelection}"/>

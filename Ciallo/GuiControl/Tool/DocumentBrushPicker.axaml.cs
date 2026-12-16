@@ -8,6 +8,14 @@ using Ciallo.Widget;
 
 namespace Ciallo.GuiControl;
 
+// The document supplies the palette. Each caller decides what a confirmed choice changes.
+internal sealed record BrushPickerModel(DocumentBrushOptions Options, BrushChoice? Selected,
+    Action<BrushChoice> Accept, bool ShowMarker = false)
+{
+    public static BrushPickerModel Working(DocumentBrushOptions options, bool showMarker = false) =>
+        new(options, options.Selected, choice => options.Selected = choice, showMarker);
+}
+
 internal sealed partial class DocumentBrushPicker : Grid
 {
     internal static readonly FlyoutSizeKey PopupSize = new(minimumEms: new Size(21, 12));
@@ -27,7 +35,7 @@ internal sealed partial class DocumentBrushPicker : Grid
         PreviewDocument.Attach(this, doc =>
         {
             var options = new DocumentBrushOptions(doc, stroke: true);
-            DataContext = options;
+            DataContext = BrushPickerModel.Working(options);
             return options;
         }, () => DataContext == null);
     }
@@ -65,7 +73,7 @@ internal sealed partial class DocumentBrushPicker : Grid
 
     private void Accept(BrushChoice choice)
     {
-        ((DocumentBrushOptions)DataContext!).Selected = choice;
+        ((BrushPickerModel)DataContext!).Accept(choice);
         DismissCommand.Execute(null);
     }
 }

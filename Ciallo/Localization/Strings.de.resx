@@ -89,7 +89,6 @@
   <data name="FillBrushList" xml:space="preserve"><value>Füllpinsel</value></data>
   <data name="ToggleMatchingStrokes" xml:space="preserve"><value>Striche mit diesem Pinsel auswählen oder abwählen.</value></data>
   <data name="ToggleMatchingFills" xml:space="preserve"><value>Füllungen und Füllmarkierungen mit diesem Pinsel auswählen oder abwählen.</value></data>
-  <data name="ReplacementBrush" xml:space="preserve"><value>Neuer Pinsel</value></data>
   <data name="ChangeStrokeBrush" xml:space="preserve"><value>Strichpinsel ändern</value></data>
   <data name="ChangeFillBrush" xml:space="preserve"><value>Füllpinsel ändern</value></data>
   <data name="MissingShapeBrush" xml:space="preserve"><value>Kein Pinsel</value></data>

@@ -24,6 +24,52 @@ namespace Ciallo.Tests;
 public class PaintMigrationTests
 {
     [AvaloniaFact]
+    public void BrushPreviewsGrowWithTheirRowAndShrinkWhenAnotherColumnFits()
+    {
+        var doc = AppDocumentManager.Create("Resize brush grid");
+        using var options = new DocumentBrushOptions(doc, stroke: true);
+        var list = new BrushGridList { ItemsSource = options.Choices };
+        var window = new Window { Content = list, Width = 420, Height = 400 };
+        try
+        {
+            window.Show();
+            window.SetRenderScaling(1.5);
+            var preview = options.Choices[0].Preview;
+            preview.Size = new PixelSize(256, 128); // Deliberately not the default brush aspect ratio.
+            var texture = preview.Render().Size;
+            Dispatcher.UIThread.RunJobs();
+            Size PreviewSize() => list.Grid.Children[0].GetVisualDescendants().OfType<BrushSwatch>().Single().Bounds.Size;
+            Assert.Equal(texture, PreviewSize());
+
+            CommandBuffer.Begin(doc, "Add brushes").AddStrokeBrush("B").AddStrokeBrush("C").Commit();
+
+            double Resize(double width, int columns)
+            {
+                window.Width = width;
+                Dispatcher.UIThread.RunJobs();
+                var grid = list.Grid;
+                var first = grid.Children[0];
+                var row = grid.Children.TakeWhile(c => c.Bounds.Top == first.Bounds.Top).ToArray();
+                Assert.Equal(columns, row.Length);
+                Assert.InRange(Math.Abs(grid.Bounds.Width - row[^1].Bounds.Right), 0, 1);
+                var size = PreviewSize();
+                Assert.Equal(texture.Width / texture.Height, size.Width / size.Height, 5);
+                var padding = first.Bounds.Size - size;
+                Assert.InRange(Math.Abs(padding.Width - padding.Height), 0, 2);
+                return size.Width;
+            }
+
+            Assert.True(Resize(240, 1) > Resize(310, 2));
+            var narrow = Resize(420, 2);
+            var wide = Resize(480, 2);
+            Assert.True(wide > narrow);
+            Assert.True(Resize(580, 3) < wide);
+            Assert.Equal(narrow, Resize(420, 2));
+        }
+        finally { window.Close(); AppDocumentManager.Close(); }
+    }
+
+    [AvaloniaFact]
     public void DraggingABrushKeepsTilesAndSelectionInSyncThroughUndoAndRedo()
     {
         var doc = AppDocumentManager.Create("Reorder brushes");

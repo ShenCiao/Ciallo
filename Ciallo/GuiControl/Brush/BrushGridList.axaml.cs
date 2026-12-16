@@ -3,7 +3,6 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Selection;
 using Ciallo.Localization;
-using Ciallo.Prefab;
 using Ciallo.Widget;
 
 namespace Ciallo.GuiControl;
@@ -31,7 +30,7 @@ internal partial class BrushGridList : ListBox
         }
     }
 
-    internal BrushGridPanel Grid => (BrushGridPanel)ItemsPanelRoot!;
+    internal BrushDropGrid Grid => (BrushDropGrid)ItemsPanelRoot!;
 
     internal void ShowDropHint(BrushDrop drop, BrushTransfer.Drag drag, Point gridPoint)
     {
@@ -62,16 +61,8 @@ internal partial class BrushGridList : ListBox
 
 internal readonly record struct BrushDrop(int Slot, bool Replace);
 
-internal sealed class BrushGridPanel : AdaptiveGridPanel
+internal sealed class BrushDropGrid : ScalingTileGrid
 {
-    public BrushGridPanel()
-    {
-        var sample = BrushPrefab.SampleSize;
-        MinRowHeight = 64;
-        MaxRowHeight = sample.Height;
-        AspectRatio = (double)sample.Width / sample.Height;
-    }
-
     internal BrushDrop DropAt(Point point, bool crossList)
     {
         int slot = InsertionSlot(point);
@@ -94,9 +85,11 @@ internal sealed class BrushGridPanel : AdaptiveGridPanel
         if (LayoutChildCount == 0) return (new Rect(0, 0, emptyWidth, line), new Thickness(0, line, 0, 0));
         if (drop.Replace) return (ItemRect(drop.Slot), new Thickness(line));
         // A row break can be shown on either row. Mark the side where the pointer actually is.
-        bool after = drop.Slot == LayoutChildCount || (Cols > 1 && drop.Slot > 0 && drop.Slot % Cols == 0 && point.Y < ItemRect(drop.Slot).Y);
+        bool after = drop.Slot == LayoutChildCount || (ColumnCount > 1 && drop.Slot > 0
+            && drop.Slot % ColumnCount == 0 && point.Y < ItemRect(drop.Slot).Y);
         var cell = ItemRect(after ? drop.Slot - 1 : drop.Slot);
-        return (cell, Cols == 1 ? new Thickness(0, after ? 0 : line, 0, after ? line : 0)
-                               : new Thickness(after ? 0 : line, 0, after ? line : 0, 0));
+        return (cell, ColumnCount == 1
+            ? new Thickness(0, after ? 0 : line, 0, after ? line : 0)
+            : new Thickness(after ? 0 : line, 0, after ? line : 0, 0));
     }
 }

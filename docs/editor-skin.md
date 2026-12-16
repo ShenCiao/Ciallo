@@ -42,6 +42,7 @@ resources.Remove("Dock.ActiveHeaderColor"); // 恢复调色表中的值
 | 你看到什么 | 去改哪个值 |
 | --- | --- |
 | 调整图标大小 | `IconSize`：操作图标和色板色样的边长。图形在点击区域内居中，剩余空间就是留白；文字按钮仍用 `ButtonPadding`。 |
+| 笔刷预览与点击区域 | `ScalingTileGrid` 的 `PreferredColumnEms` 决定何时换列，不固定列宽。预览随列宽等比缩放，达到图像的自然尺寸（DIP）后优先增加列数。`UI.Inset` 调按钮到选中框的留白，`UI.CompactPadding` 调框到图像的留白；两者都不参与图像宽高比。 |
 | 图层条、时间线轨道行之间的上下空隙 | `LayerRowSpacing`：只调相邻行之间的距离。眼睛、选中、类型和蒙版图标使用 `IconSize`。 |
 | 图层树、轨道树的横向缩进 | `LayerIndentWidth` 调一级缩进的宽度，`LayerIndentLineWidth` 调竖虚线的线宽（`0` 隐藏线但保留缩进）。折叠按钮占满这一列的宽和所在行的高；`LayerFoldIconSize` 单独调箭头大小，不超过列宽。收起和展开只改变方向。叶子行在祖先缩进后只加半级，不留折叠按钮。 |
 | 调整图标按钮的标准边长 | `IconOnlyButtonMinSize`：图标按钮可点击区域的最小边长。容器仍可拉伸按钮；色板中的加号和色样保持同一格的最小尺寸。 |

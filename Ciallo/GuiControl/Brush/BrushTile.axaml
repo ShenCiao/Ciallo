@@ -1,14 +1,24 @@
 <Border xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-      xmlns:local="using:Ciallo.GuiControl" xmlns:loc="using:Ciallo.Localization"
-      x:Class="Ciallo.GuiControl.BrushTile" x:DataType="local:BrushChoice" Design.DataContext="{x:Static local:PreviewSamples.SampleBrush}" BorderThickness="{DynamicResource ImageChoiceBorderThickness}" Design.Width="150" Design.Height="68">
+        xmlns:local="using:Ciallo.GuiControl" xmlns:loc="using:Ciallo.Localization"
+        x:Class="Ciallo.GuiControl.BrushTile" x:DataType="local:BrushChoice"
+        Design.DataContext="{x:Static local:PreviewSamples.SampleBrush}" Design.Width="150" Design.Height="68"
+        HorizontalAlignment="Center" VerticalAlignment="Center"
+        BorderThickness="{DynamicResource ImageChoiceBorderThickness}" Padding="{DynamicResource UI.CompactPadding}">
   <Grid>
-    <local:BrushSwatch IsVisible="{Binding Converter={x:Static ObjectConverters.IsNotNull}}"/>
-    <Border HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="{DynamicResource UI.Inset}"
-            Padding="{DynamicResource UI.CompactPadding}" CornerRadius="{DynamicResource ControlCornerRadius}"
-            Background="{DynamicResource BrushTile.CaptionBackgroundColor}" IsHitTestVisible="False" IsVisible="{Binding Converter={x:Static ObjectConverters.IsNotNull}}">
-      <TextBlock Text="{Binding Name.Value}" Foreground="{DynamicResource BrushTile.CaptionTextColor}" FontSize="{DynamicResource UI.CaptionSize}"
-                 MaxLines="1" TextTrimming="CharacterEllipsis"/>
-    </Border>
+    <local:BrushSwatch IsVisible="{Binding Converter={x:Static ObjectConverters.IsNotNull}}"
+                       UseLayoutRounding="False" ClipToBounds="True">
+      <Grid IsHitTestVisible="False" Margin="{DynamicResource UI.Inset}"
+            ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource UI.ItemSpacing}">
+        <ContentPresenter Classes="keycap" Content="{Binding $parent[local:BrushTile].Keycap}"
+                          HorizontalAlignment="Left" VerticalAlignment="Top"/>
+        <Border Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                Padding="{DynamicResource UI.CompactPadding}" CornerRadius="{DynamicResource ControlCornerRadius}"
+                Background="{DynamicResource BrushTile.CaptionBackgroundColor}">
+          <TextBlock Text="{Binding Name.Value}" Foreground="{DynamicResource BrushTile.CaptionTextColor}" FontSize="{DynamicResource UI.CaptionSize}"
+                     TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+        </Border>
+      </Grid>
+    </local:BrushSwatch>
     <TextBlock Text="{loc:Tr MissingShapeBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center"
                TextWrapping="Wrap" IsVisible="{Binding Converter={x:Static ObjectConverters.IsNull}}"/>
   </Grid>

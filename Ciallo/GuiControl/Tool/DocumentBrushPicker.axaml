@@ -15,11 +15,7 @@
                        ContainerPrepared="PrepareTile" ContainerIndexChanged="RenumberTile">
     <local:BrushGridList.ItemTemplate>
       <DataTemplate x:DataType="local:BrushChoice">
-        <Grid MaxWidth="{Binding #Tile.MaxWidth}" MaxHeight="{Binding #Tile.MaxHeight}">
-          <local:BrushTile x:Name="Tile"/>
-          <ContentPresenter Classes="keycap" Content="{Binding $parent[ListBoxItem].Tag}"
-                            HorizontalAlignment="Left" VerticalAlignment="Top" Margin="{DynamicResource UI.Inset}"/>
-        </Grid>
+        <local:BrushTile Keycap="{Binding $parent[ListBoxItem].Tag}"/>
       </DataTemplate>
     </local:BrushGridList.ItemTemplate>
   </local:BrushGridList>

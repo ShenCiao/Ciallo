@@ -7,20 +7,29 @@ using R3;
 
 namespace Ciallo.GuiControl;
 
-internal sealed class BrushSwatch : Control
+// The overlay shares the image bounds but never determines the thumbnail size.
+internal sealed class BrushSwatch : Decorator
 {
+    private Size _textureSize;
     private ImageTexture? _image;
     private IDisposable? _binding;
     private bool _inViewport;
 
-    static BrushSwatch() => AffectsMeasure<BrushSwatch>(Avalonia.Controls.Documents.TextElement.FontSizeProperty);
+    // IImage.Size is the natural size in DIPs. Display scaling must not change the grid layout.
+    private Size Fit(Size available) =>
+        Stretch.Uniform.CalculateSize(available, _textureSize, StretchDirection.DownOnly);
 
     protected override Size MeasureOverride(Size availableSize)
     {
-        var sample = Ciallo.Prefab.BrushPrefab.SampleSize;
-        var width = Math.Min(availableSize.Width, 8 * Avalonia.Controls.Documents.TextElement.GetFontSize(this));
-        return new Size(width, width * sample.Height / sample.Width);
+        // Offscreen items still participate in grid layout, without subscribing to repaints.
+        _textureSize = Design.IsDesignMode ? PreviewSamples.StrokeImage.Size
+            : ((BrushChoice)DataContext!).Preview.Texture.CurrentValue!.Size;
+        var size = Fit(availableSize);
+        base.MeasureOverride(size);
+        return size;
     }
+
+    protected override Size ArrangeOverride(Size finalSize) => base.ArrangeOverride(Fit(finalSize));
 
     public BrushSwatch()
     {
@@ -44,13 +53,19 @@ internal sealed class BrushSwatch : Control
     {
         base.OnDataContextChanged(e);
         Unbind();
+        InvalidateMeasure();
         if (_inViewport) Bind();
     }
 
     private void Bind()
     {
         if (DataContext is not BrushChoice key || _binding != null) return;
-        _binding = key.Preview.Texture.Subscribe(image => { _image = image; InvalidateVisual(); });
+        _binding = key.Preview.Texture.Subscribe(image =>
+        {
+            _image = image;
+            if (image!.Size != _textureSize) InvalidateMeasure();
+            InvalidateVisual();
+        });
     }
 
     private void Unbind()
@@ -64,8 +79,7 @@ internal sealed class BrushSwatch : Control
     {
         IImage? image = Design.IsDesignMode ? PreviewSamples.StrokeImage : _image;
         if (image is null) return;
-        var scale = Math.Min(Bounds.Width / image.Size.Width, Bounds.Height / image.Size.Height);
-        var rect = new Rect(Bounds.Size).CenterRect(new Rect(image.Size * scale));
+        var rect = new Rect(Bounds.Size);
         context.FillRectangle(TransparencyGrid.Thumbnail, rect);
         context.DrawImage(image, rect);
     }

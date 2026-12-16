@@ -378,7 +378,7 @@
     <Setter Property="Border.Background" Value="{DynamicResource UI.ChoicePressedBrush}"/>
   </Style>
   <Style Selector="w|IndentGuide"><Setter Property="BarBrush" Value="{DynamicResource UI.EdgeBrush}"/></Style>
-  <Style Selector=":is(w|AdaptiveGridPanel)">
+  <Style Selector=":is(w|ScalingTileGrid)">
     <Setter Property="HorizontalSpacing" Value="{DynamicResource UI.ItemSpacing}"/>
     <Setter Property="VerticalSpacing" Value="{DynamicResource UI.ItemSpacing}"/>
   </Style>

@@ -1,14 +1,13 @@
+using Avalonia;
 using Avalonia.Controls;
-using Ciallo.Prefab;
 
 namespace Ciallo.GuiControl;
 
 internal partial class BrushTile : Border
 {
-    public BrushTile()
-    {
-        InitializeComponent();
-        MaxWidth = BrushPrefab.SampleSize.Width;
-        MaxHeight = BrushPrefab.SampleSize.Height;
-    }
+    public static readonly StyledProperty<string?> KeycapProperty =
+        AvaloniaProperty.Register<BrushTile, string?>(nameof(Keycap));
+    public string? Keycap { get => GetValue(KeycapProperty); set => SetValue(KeycapProperty, value); }
+
+    public BrushTile() => InitializeComponent();
 }

@@ -65,9 +65,7 @@ internal sealed class BrushDetail(CanvasViewport thumbnail) : Control
             viewport.Size = size; viewport.Camera = Camera;
             viewport.Render(); _dirty = false;
         }
-        var rect = new Rect(Bounds.Size);
-        context.FillRectangle(TransparencyGrid.Thumbnail, rect);
-        context.DrawImage(viewport.Texture.CurrentValue!, rect);
+        TransparencyGrid.DrawThumbnail(context, viewport.Texture.CurrentValue!, new Rect(Bounds.Size));
     }
 
     protected override void OnPointerWheelChanged(PointerWheelEventArgs e)

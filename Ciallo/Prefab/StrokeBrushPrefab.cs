@@ -1,3 +1,4 @@
+using Avalonia;
 using Ciallo.Rendering;
 using Ciallo.Geometry;
 using Ciallo.Data;
@@ -10,6 +11,8 @@ namespace Ciallo.Prefab;
 
 public sealed class StrokeBrushPrefab(string name = "", StrokeBrushSetting? source = null) : BrushPrefab
 {
+    internal static readonly PixelSize SampleSize = new(256, 96);
+
     protected internal override void CreateRuntime(Entity target, Entity document) =>
         AttachRuntime(target, target.Get<StrokeBrushSetting>(), document.Get<ColorManager>().CurrentColor, document.Get<BrushManager>().CurrentStrokeRadius);
 
@@ -17,6 +20,8 @@ public sealed class StrokeBrushPrefab(string name = "", StrokeBrushSetting? sour
     {
         var material = new StrokeMaterial(settings);
         target.Add(material);
+        var x = SampleSize.Width / 2f;
+        var y = SampleSize.Height / 2f;
         const int sampleCount = 128;
         var radiusSource = radius;
         var stroke = new StrokeView(material);
@@ -31,13 +36,15 @@ public sealed class StrokeBrushPrefab(string name = "", StrokeBrushSetting? sour
                 float sampleRadius = 1 + 35*ratio*ratio/(ratio*ratio+23f/12);
                 var curve = v.pressure ? new NaturalCubicSpline(v.curve) : null;
                 for (int i=0; i<sampleCount; i++) radii[i] = sampleRadius*(curve?.Sample(pressures[i]) ?? 1);
-                float margin = radii.Max()+2, halfWidth=128-MathF.Max(16,margin), amplitude=MathF.Min(24,48-margin);
+                float margin = radii.Max() + 2;
+                float halfWidth = x - MathF.Max(16, margin);
+                float amplitude = MathF.Min(y / 2, y - margin);
                 for (int i=0; i<sampleCount; i++) { float t=2f*i/(sampleCount-1)-1; points[i]=new(t*halfWidth,amplitude*MathF.Sin(t*MathF.PI)); }
                 stroke.SetGeometry((IReadOnlyList<Vector2>)points,radii,pressures);
             }).AddTo(target);
-        AttachSample(target,
-            new ColorRectView { Min = new(-128,-48), Max = new(0,48), Color = Vector4.One },
-            new ColorRectView { Min = new(0,-48), Max = new(128,48), Color = new(.5f,.5f,.5f,1) }, stroke);
+        AttachSample(target, SampleSize,
+            new ColorRectView { Min = new(-x, -y), Max = new(0, y), Color = Vector4.One },
+            new ColorRectView { Min = new(0, -y), Max = new(x, y), Color = new(.5f,.5f,.5f,1) }, stroke);
     }
 
     public override void CreateData(Entity target, Entity copyEntity = default, Func<Entity, Entity>? remapReference = null)

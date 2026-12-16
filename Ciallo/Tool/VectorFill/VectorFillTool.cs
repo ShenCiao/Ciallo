@@ -18,7 +18,7 @@ internal sealed partial class VectorFillTool : InteractionScope, ILayerDependent
     internal override bool IsValid => float.IsFinite(MarkerRadius.Value) && MarkerRadius.Value is > 0;
 
     public override void ConfigureStateMachine(InteractionMachine sm) =>
-        sm.Configure(this).InternalTransition(Trigger.Press(MouseButton.Right), _ => RequestPopup(new FillBrushPopup()));
+        sm.Configure(this).InternalTransition(Trigger.Press(MouseButton.Right), _ => RequestPopup(new FillBrushPopup(ShowMarker: true)));
 
     public static bool CanHandleLayers(ImmutableArray<Entity> layers) =>
         layers[0].Has<VectorFillLayerSetting>();

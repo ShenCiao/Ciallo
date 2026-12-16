@@ -4,15 +4,13 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
-using Ciallo.Prefab;
 using Ciallo.Widget;
 
 namespace Ciallo.GuiControl;
 
 internal sealed partial class DocumentBrushPicker : Grid
 {
-    internal static readonly FlyoutSizeKey PopupSize = new(new Size(BrushPrefab.SampleSize.Width, 1.5 * BrushPrefab.SampleSize.Height));
-    public static double PaletteHeightLimit => 4 * BrushPrefab.SampleSize.Height;
+    internal static readonly FlyoutSizeKey PopupSize = new(minimumEms: new Size(21, 12));
     public static readonly StyledProperty<ICommand> DismissCommandProperty =
         AvaloniaProperty.Register<DocumentBrushPicker, ICommand>(nameof(DismissCommand));
     public ICommand DismissCommand

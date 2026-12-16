@@ -14,6 +14,9 @@ public class ScalingTileGrid : Panel, INavigableContainer
     public static readonly StyledProperty<double> PreferredColumnEmsProperty =
         AvaloniaProperty.Register<ScalingTileGrid, double>(nameof(PreferredColumnEms), 14,
             validate: value => double.IsFinite(value) && value > 0);
+    public static readonly StyledProperty<double> MaxColumnEmsProperty =
+        AvaloniaProperty.Register<ScalingTileGrid, double>(nameof(MaxColumnEms), 22.5,
+            validate: value => double.IsFinite(value) && value > 0);
     public static readonly StyledProperty<double> HorizontalSpacingProperty =
         AvaloniaProperty.Register<ScalingTileGrid, double>(nameof(HorizontalSpacing),
             validate: value => double.IsFinite(value) && value >= 0);
@@ -21,10 +24,11 @@ public class ScalingTileGrid : Panel, INavigableContainer
         AvaloniaProperty.Register<ScalingTileGrid, double>(nameof(VerticalSpacing),
             validate: value => double.IsFinite(value) && value >= 0);
 
-    static ScalingTileGrid() => AffectsMeasure<ScalingTileGrid>(PreferredColumnEmsProperty,
+    static ScalingTileGrid() => AffectsMeasure<ScalingTileGrid>(PreferredColumnEmsProperty, MaxColumnEmsProperty,
         TextElement.FontSizeProperty, HorizontalSpacingProperty, VerticalSpacingProperty);
 
     public double PreferredColumnEms { get => GetValue(PreferredColumnEmsProperty); set => SetValue(PreferredColumnEmsProperty, value); }
+    public double MaxColumnEms { get => GetValue(MaxColumnEmsProperty); set => SetValue(MaxColumnEmsProperty, value); }
     public double HorizontalSpacing { get => GetValue(HorizontalSpacingProperty); set => SetValue(HorizontalSpacingProperty, value); }
     public double VerticalSpacing { get => GetValue(VerticalSpacingProperty); set => SetValue(VerticalSpacingProperty, value); }
 
@@ -34,20 +38,10 @@ public class ScalingTileGrid : Panel, INavigableContainer
 
     private Control[] GetLayoutChildren() => Children.Where(child => child.IsVisible).ToArray();
 
-    private double _naturalWidth;
-
     protected override Size MeasureOverride(Size availableSize)
     {
         var children = GetLayoutChildren();
         if (children.Length == 0) return default;
-
-        // Measure the whole tile at its natural size, including the theme's padding and border.
-        _naturalWidth = 0;
-        foreach (var child in children)
-        {
-            child.Measure(Size.Infinity);
-            _naturalWidth = Math.Max(_naturalWidth, child.DesiredSize.Width);
-        }
 
         var (columns, tile) = MeasureTiles(children, availableSize.Width);
         var rows = (children.Length + columns - 1) / columns;
@@ -58,12 +52,14 @@ public class ScalingTileGrid : Panel, INavigableContainer
     private (int Columns, Size Tile) MeasureTiles(Control[] children, double width)
     {
         var gap = HorizontalSpacing;
-        var preferred = PreferredColumnEms * TextElement.GetFontSize(this);
+        var em = TextElement.GetFontSize(this);
+        var preferred = PreferredColumnEms * em;
+        var maximum = MaxColumnEms * em;
         var preferredColumns = Math.Floor((width + gap) / (preferred + gap));
         // Open another column early rather than leave a strip beside full-size tiles.
-        var columnsToFill = Math.Ceiling((width + gap) / (_naturalWidth + gap));
+        var columnsToFill = Math.Ceiling((width + gap) / (maximum + gap));
         var columns = (int)Math.Clamp(Math.Max(preferredColumns, columnsToFill), 1, children.Length);
-        var tileWidth = Math.Min(_naturalWidth, (width - (columns - 1) * gap) / columns);
+        var tileWidth = Math.Min(maximum, (width - (columns - 1) * gap) / columns);
         var constraint = new Size(tileWidth, double.PositiveInfinity);
         double height = 0;
         foreach (var child in children)

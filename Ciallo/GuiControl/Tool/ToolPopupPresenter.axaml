@@ -1,5 +1,5 @@
 <FlyoutPresenter xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                 xmlns:local="using:Ciallo.GuiControl" xmlns:t="using:Ciallo.Tool" xmlns:input="using:Ciallo.Input"
+                 xmlns:local="using:Ciallo.GuiControl" xmlns:t="using:Ciallo.Tool" xmlns:input="using:Ciallo.Input" xmlns:loc="using:Ciallo.Localization"
                  x:Class="Ciallo.GuiControl.ToolPopupPresenter" HorizontalContentAlignment="Stretch"
                  VerticalContentAlignment="Stretch" Focusable="True" input:ShortcutScope.LocalOnly="True"
                  Design.Width="430">
@@ -10,7 +10,34 @@
     </DataTemplate>
     <DataTemplate DataType="t:FillBrushPopup">
       <local:DocumentBrushPicker DataContext="{Binding $parent[local:ToolPopupPresenter].Editors.FillBrush}"
+                                 local:BrushMarker.Show="{Binding $parent[local:ToolPopupPresenter].((t:FillBrushPopup)Content).ShowMarker}"
                                  DismissCommand="{Binding $parent[local:ToolPopupPresenter].Dismiss}"/>
+    </DataTemplate>
+    <DataTemplate DataType="t:SelectionPopup">
+      <MenuFlyoutPresenter DataContext="{Binding Tool}" Background="Transparent" BorderThickness="0" Padding="0">
+        <MenuItem Header="{loc:Tr PolygonUnion}" IsVisible="{Binding CanCombine}" Command="{Binding Union}"/>
+        <MenuItem Header="{loc:Tr PolygonSubtract}" IsVisible="{Binding CanCombine}" Command="{Binding Subtract}"/>
+        <MenuItem Header="{loc:Tr PolygonIntersect}" IsVisible="{Binding CanCombine}" Command="{Binding Intersect}"/>
+        <MenuItem Header="{loc:Tr PolygonExclude}" IsVisible="{Binding CanCombine}" Command="{Binding Exclude}"/>
+        <Separator IsVisible="{Binding CanCombine}"/>
+
+        <MenuItem Header="{loc:Tr BringToFront}" IsVisible="{Binding HasSelection}" Command="{Binding BringToFront}"/>
+        <MenuItem Header="{loc:Tr SendToBack}" IsVisible="{Binding HasSelection}" Command="{Binding SendToBack}"/>
+        <Separator IsVisible="{Binding HasSelection}"/>
+
+        <MenuItem Header="{loc:Tr ConvertToStrokes}" IsVisible="{Binding CanConvertToStroke}" Command="{Binding ConvertToStrokes}"/>
+        <MenuItem Header="{loc:Tr ConvertToFills}" IsVisible="{Binding CanConvertToFill}" Command="{Binding ConvertToFill}"/>
+        <Separator IsVisible="{Binding CanConvert}"/>
+
+        <MenuItem Header="{loc:Tr SmoothPath}" IsVisible="{Binding HasPaths}" Command="{Binding Smooth}"/>
+        <MenuItem Header="{loc:Tr SimplifyPath}" IsVisible="{Binding HasPaths}" Command="{Binding Simplify}"/>
+        <Separator IsVisible="{Binding HasPaths}"/>
+
+        <MenuItem Header="{loc:Tr Cut}" IsVisible="{Binding HasSelection}" Command="{Binding Cut}"/>
+        <MenuItem Header="{loc:Tr Copy}" IsVisible="{Binding HasSelection}" Command="{Binding Copy}"/>
+        <MenuItem Header="{loc:Tr Paste}" Command="{Binding Paste}"/>
+        <MenuItem Header="{loc:Tr Delete}" IsVisible="{Binding HasSelection}" Command="{Binding DeleteSelected}"/>
+      </MenuFlyoutPresenter>
     </DataTemplate>
   </FlyoutPresenter.DataTemplates>
 </FlyoutPresenter>

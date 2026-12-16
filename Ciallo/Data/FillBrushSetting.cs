@@ -21,6 +21,9 @@ public sealed partial class FillBrushSetting
         return color;
     }
 
+    internal Observable<Vector4> ObserveResolvedColor(Observable<Vector4> shapeColor) =>
+        FillColor.CombineLatest(ActiveBrushFlags, shapeColor, (_, _, color) => ResolveColor(color));
+
     public FillBrushSetting CopySettings() => CopySettingsTo(new());
 }
 

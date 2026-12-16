@@ -22,7 +22,7 @@ public enum FillOperation
     Xor,
 }
 
-internal sealed record FillBrushPopup : ToolPopup;
+internal sealed record FillBrushPopup(bool ShowMarker = false) : ToolPopup;
 
 [DataContract, RegisterState]
 internal sealed partial class PaintFillTool : PathPaintTool, ILayerDependent

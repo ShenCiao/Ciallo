@@ -12,6 +12,8 @@ using R3;
 
 namespace Ciallo.Tool;
 
+internal sealed record SelectionPopup(PolylineSelectTool Tool) : ToolPopup;
+
 public enum SelectMode
 {
     RectTransform,
@@ -81,9 +83,10 @@ internal sealed partial class PolylineSelectTool(Func<SelectionManager> getSelec
             .PermitReentry(() => Selection.WorkingStrokeBrush)
             .PermitReentry(() => Selection.WorkingFillBrush)
             .PermitIf(Trigger.Press(MouseButton.Left), Drag, () => Hover.CanBegin(LatestCursor))
-            .InternalTransitionIf(Trigger.Press(AppHotkeys.Edit.Copy), _ => HasSelection, _ => WithClipboard(c => Hover.CopyAsync(c, cut: false)))
-            .InternalTransitionIf(Trigger.Press(AppHotkeys.Edit.Cut), _ => HasSelection, _ => WithClipboard(c => Hover.CopyAsync(c, cut: true)))
-            .InternalTransition(Trigger.Press(AppHotkeys.Edit.Paste), _ => WithClipboard(Hover.PasteAsync))
+            .InternalTransitionIf(Trigger.Press(MouseButton.Right), _ => Hover.CanBegin(LatestCursor), _ => OpenMenu())
+            .InternalTransitionIf(Trigger.Press(AppHotkeys.Edit.Copy), _ => HasSelection, _ => Copy())
+            .InternalTransitionIf(Trigger.Press(AppHotkeys.Edit.Cut), _ => HasSelection, _ => Cut())
+            .InternalTransition(Trigger.Press(AppHotkeys.Edit.Paste), _ => Paste())
             .InternalTransition(Trigger.Press(AppHotkeys.Edit.Delete), _ => DeleteSelected())
             .InternalTransition(Trigger.Press(AppHotkeys.Edit.SelectAll), _ => SelectAll())
             .InternalTransition(Trigger.Press(AppHotkeys.Interaction.Cancel), _ => Deselect());
@@ -91,6 +94,17 @@ internal sealed partial class PolylineSelectTool(Func<SelectionManager> getSelec
             .PermitEnd(Trigger.Release(MouseButton.Left), Hover)
             .PermitStandardExits(Hover);
     }
+
+    private void OpenMenu()
+    {
+        // Right press can pick the first shape, but never replaces an existing selection.
+        if (!HasSelection && !Hover.PressHit.Shape.IsNull) Shapes = [Hover.PressHit.Shape];
+        RequestPopup(new SelectionPopup(this));
+    }
+
+    public void Cut() => WithClipboard(c => Hover.CopyAsync(c, cut: true));
+    public void Copy() => WithClipboard(c => Hover.CopyAsync(c, cut: false));
+    public void Paste() => WithClipboard(Hover.PasteAsync);
 
     private static async void WithClipboard(Func<IClipboard, Task> operation)
     {

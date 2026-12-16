@@ -30,7 +30,7 @@ internal sealed partial class PolylineSelectTool : INotifyPropertyChanged
         return [.. Picker.InPaintOrder().Where(selected.Contains)];
     }
 
-    internal void DeleteSelected()
+    public void DeleteSelected()
     {
         if (!Shapes.IsEmpty)
             Edit("Delete selection").SelectShapes([]).Delete(Shapes).Commit();
@@ -53,6 +53,7 @@ internal sealed partial class PolylineSelectTool : INotifyPropertyChanged
     public bool HasSelection => !Shapes.IsEmpty;
     public bool OnlyStrokes => HasSelection && Shapes.All(e => e.Has<StrokeSetting>());
     public bool HasPaths => Shapes.Any(e => e.Get<SampledPolyline>().Count > 1);
+    public bool CanConvert => CanConvertToStroke || CanConvertToFill;
     public bool CanConvertToFill =>
         !Selection.WorkingFillBrush.Value.IsNull && Shapes.Any(e => e.Has<StrokeSetting>());
     public bool CanConvertToStroke =>

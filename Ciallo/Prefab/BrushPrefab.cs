@@ -8,13 +8,11 @@ namespace Ciallo.Prefab;
 
 public abstract class BrushPrefab : EntityPrefab
 {
-    internal static readonly PixelSize SampleSize = new(256,96);
-
-    private protected static void AttachSample(Entity target, params CanvasItemView[] views)
+    private protected static void AttachSample(Entity target, PixelSize size, params CanvasItemView[] views)
     {
         var scene = new CanvasScene().AddTo(target);
         foreach (var view in views) scene.Add(view.AddTo(target));
-        var thumbnail = new CanvasViewport(scene) { Purpose = "BrushThumbnail", Size = SampleSize };
+        var thumbnail = new CanvasViewport(scene) { Purpose = "BrushThumbnail", Size = size };
         thumbnail.Render();
         scene.Changed += () => thumbnail.Render();
         target.Add(thumbnail);

@@ -8,9 +8,9 @@ using Avalonia.Input;
 namespace Ciallo.Widget;
 
 // Share the key between presenters that should remember the same user preference, not their positions.
-internal sealed class FlyoutSizeKey(Size minimum)
+internal sealed class FlyoutSizeKey(Size minimumEms)
 {
-    internal Size Minimum { get; } = minimum;
+    internal Size MinimumEms { get; } = minimumEms;
     internal Size? Preferred { get; set; }
 }
 
@@ -71,7 +71,7 @@ internal sealed class ResizableFlyout(FlyoutPresenter presenter) : PopupFlyoutBa
         if (e.Source is not Thumb { Name: "PART_ResizeGrip" }) return;
         // Thumb reports movement relative to its current position, not the original popup size.
         var current = presenter.Bounds.Size;
-        var min = ResizeKey!.Minimum;
+        var min = ResizeKey!.MinimumEms * presenter.FontSize;
         var size = new Size(Math.Max(min.Width, current.Width + e.Vector.X),
             Math.Max(min.Height, current.Height + e.Vector.Y)).Constrain(_dragLimit);
         if (size == current) return;

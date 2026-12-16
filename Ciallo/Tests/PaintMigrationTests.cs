@@ -39,7 +39,11 @@ public class PaintMigrationTests
             var texture = preview.Render().Size;
             Dispatcher.UIThread.RunJobs();
             Size PreviewSize() => list.Grid.Children[0].GetVisualDescendants().OfType<BrushSwatch>().Single().Bounds.Size;
-            Assert.Equal(texture, PreviewSize());
+            var single = PreviewSize();
+            preview.Size = new PixelSize(128, 64);
+            preview.Render();
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(single, PreviewSize());
 
             CommandBuffer.Begin(doc, "Add brushes").AddStrokeBrush("B").AddStrokeBrush("C").Commit();
 
@@ -59,7 +63,12 @@ public class PaintMigrationTests
                 return size.Width;
             }
 
-            Assert.True(Resize(240, 1) > Resize(310, 2));
+            var oneColumn = Resize(240, 1);
+            var twoColumns = Resize(310, 2);
+            Assert.True(oneColumn > twoColumns);
+            preview.Size = new PixelSize(512, 256);
+            preview.Render();
+            Assert.Equal(twoColumns, Resize(310, 2));
             var narrow = Resize(420, 2);
             var wide = Resize(480, 2);
             Assert.True(wide > narrow);

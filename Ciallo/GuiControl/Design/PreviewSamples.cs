@@ -20,7 +20,7 @@ internal static class PreviewSamples
 
     private static DrawingImage DrawStroke()
     {
-        var size = BrushPrefab.SampleSize;
+        var size = StrokeBrushPrefab.SampleSize;
         var drawing = new DrawingGroup();
         using (var dc = drawing.Open())
         {

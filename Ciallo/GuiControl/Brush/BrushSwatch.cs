@@ -15,9 +15,9 @@ internal sealed class BrushSwatch : Decorator
     private IDisposable? _binding;
     private bool _inViewport;
 
-    // IImage.Size is the natural size in DIPs. Display scaling must not change the grid layout.
+    // The grid supplies the width. Only the aspect ratio comes from the preview texture.
     private Size Fit(Size available) =>
-        Stretch.Uniform.CalculateSize(available, _textureSize, StretchDirection.DownOnly);
+        Stretch.Uniform.CalculateSize(available, _textureSize);
 
     protected override Size MeasureOverride(Size availableSize)
     {
@@ -79,8 +79,6 @@ internal sealed class BrushSwatch : Decorator
     {
         IImage? image = Design.IsDesignMode ? PreviewSamples.StrokeImage : _image;
         if (image is null) return;
-        var rect = new Rect(Bounds.Size);
-        context.FillRectangle(TransparencyGrid.Thumbnail, rect);
-        context.DrawImage(image, rect);
+        TransparencyGrid.DrawThumbnail(context, image, new Rect(Bounds.Size));
     }
 }

@@ -19,8 +19,8 @@ public sealed class ImageTextureTests
         using var scene = new CanvasScene(); scene.Add(paper);
         using var viewport = new CanvasViewport(scene, gpu) { Size = new(32, 32) };
         var image = viewport.Render();
-        using var marker = new MarkerSwatch(new() { MarkerTexture = { Value = image }, MarkerColor = { Value = Vector4.One } });
-        var plan = PaintScene.FromViews([marker], _ => { });
+        using var layer = new ImageLayerView { Texture = image };
+        var plan = PaintScene.FromViews([layer], _ => { });
         // Hold only the consumer queue. The independent producer must not try to submit an empty wait to it.
         using var held = new ManualResetEventSlim(); using var release = new ManualResetEventSlim();
         bool releasedInTime = false;
@@ -53,9 +53,8 @@ public sealed class ImageTextureTests
     {
         using var gpu = VulkanGraphicsDevice.Create();
         Assert.SkipWhen(!gpu.HasIndependentCanvasQueue, "Requires separate editor and canvas queues");
-        var brush = new FillBrushSetting { MarkerTexture = { Value = ImagePrimitive.White }, MarkerColor = { Value = Vector4.One } };
-        using var marker = new MarkerSwatch(brush);
-        using var scene = new CanvasScene(); scene.Add(marker);
+        using var layer = new ImageLayerView { Texture = ImagePrimitive.White };
+        using var scene = new CanvasScene(); scene.Add(layer);
         var version = scene.Read().Content;
         using var geometry = new VulkanPaintScene(gpu, version.Scene);
         using var target = new CanvasViewportTests.Target(gpu, geometry, 32);
@@ -70,7 +69,7 @@ public sealed class ImageTextureTests
         Assert.True(required > gpu.CanvasUploadSeen);
         Assert.True(gpu.GetImage(new ImageTexture(1, 1, [255, 0, 0, 255])).ReadyAt > required);
 
-        brush.MarkerTexture.Value = green;
+        layer.Texture = green;
         Assert.Same(version, scene.Read().Content); // Reuse the existing pass, not an initial scene upload.
         target.Submit(queue: gpu.CanvasQueue); target.Frame.Wait();
         Assert.Equal(required, gpu.CanvasUploadSeen);
@@ -128,8 +127,8 @@ public sealed class ImageTextureTests
         var green = viewport.Render();
 
         // Consume the old snapshot after publication. First as a paint input, then through Skia.
-        using var marker = new MarkerSwatch(new() { MarkerTexture = { Value = red }, MarkerColor = { Value = Vector4.One } });
-        var nested = RenderItem(marker);
+        using var layer = new ImageLayerView { Texture = red };
+        var nested = RenderItem(layer);
         using var image = DrawTexture.Open(nested, gpu, skia);
         using var painted = SKBitmap.FromImage(image);
         var tint = painted.GetPixel(16,16);

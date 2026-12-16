@@ -1,11 +1,11 @@
 <Grid xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-      xmlns:local="using:Ciallo.GuiControl" xmlns:loc="using:Ciallo.Localization"
+      xmlns:local="using:Ciallo.GuiControl" xmlns:w="using:Ciallo.Widget" xmlns:loc="using:Ciallo.Localization"
       x:Class="Ciallo.GuiControl.DocumentBrushPicker" x:DataType="local:DocumentBrushOptions"
       RowDefinitions="Auto,*" RowSpacing="{DynamicResource PropertyGroupSpacing}" Design.Width="430"
       Focusable="True">
   <Grid.Styles>
     <Style Selector="FlyoutPresenter:not(.userSized) ListBox#Palette">
-      <Setter Property="MaxHeight" Value="{x:Static local:DocumentBrushPicker.PaletteHeightLimit}"/>
+      <Setter Property="MaxHeight" Value="{w:Em 32}"/>
     </Style>
   </Grid.Styles>
   <TextBlock Classes="sectionTitle" Text="{Binding Title}" TextWrapping="Wrap"/>

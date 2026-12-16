@@ -33,7 +33,7 @@ internal sealed class VectorFillMarkerView : CanvasItemView, IImagePrimitives
             style.Disposable = bindings;
             if (b.IsNull) { Texture = null; ShapeColor = MarkerColor = new(0, 0, 0, 1); return; }
             var brush = b.Get<FillBrushSetting>();
-            brush.FillColor.CombineLatest(brush.ActiveBrushFlags, shapeColor, (_, _, c) => brush.ResolveColor(c))
+            brush.ObserveResolvedColor(shapeColor)
                 .Subscribe(v => ShapeColor = v).AddTo(bindings);
             brush.MarkerTexture.Subscribe(v => Texture = v).AddTo(bindings);
             brush.MarkerColor.Subscribe(v => MarkerColor = v).AddTo(bindings);

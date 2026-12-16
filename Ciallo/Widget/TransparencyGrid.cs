@@ -10,6 +10,15 @@ internal static class TransparencyGrid
     public static readonly IBrush Swatch = Tile(6,
         new ImmutableSolidColorBrush(Color.FromRgb(190, 190, 190)), new ImmutableSolidColorBrush(Color.FromRgb(135, 135, 135)));
 
+    public static void DrawThumbnail(DrawingContext context, IImage image, Rect bounds)
+    {
+        // Fractional bounds must cover the same pixels in both layers. Otherwise the checker
+        // shows through the antialiased outer edge even when the bitmap is fully opaque.
+        using var edges = context.PushRenderOptions(new RenderOptions { EdgeMode = EdgeMode.Aliased });
+        context.FillRectangle(Thumbnail, bounds);
+        context.DrawImage(image, bounds);
+    }
+
     private static DrawingBrush Tile(int cell, IBrush light, IBrush dark)
     {
         var bounds = new Rect(0, 0, 2 * cell, 2 * cell);

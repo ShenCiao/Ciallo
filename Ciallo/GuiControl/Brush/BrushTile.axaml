@@ -1,5 +1,5 @@
 <Border xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:local="using:Ciallo.GuiControl" xmlns:loc="using:Ciallo.Localization"
+        xmlns:local="using:Ciallo.GuiControl" xmlns:w="using:Ciallo.Widget" xmlns:loc="using:Ciallo.Localization"
         x:Class="Ciallo.GuiControl.BrushTile" x:DataType="local:BrushChoice"
         Design.DataContext="{x:Static local:PreviewSamples.SampleBrush}" Design.Width="150" Design.Height="68"
         HorizontalAlignment="Center" VerticalAlignment="Center"
@@ -8,10 +8,11 @@
     <local:BrushSwatch IsVisible="{Binding Converter={x:Static ObjectConverters.IsNotNull}}"
                        UseLayoutRounding="False" ClipToBounds="True">
       <Grid IsHitTestVisible="False" Margin="{DynamicResource UI.Inset}"
-            ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource UI.ItemSpacing}">
-        <ContentPresenter Classes="keycap" Content="{Binding $parent[local:BrushTile].Keycap}"
+            RowDefinitions="*,Auto" ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource UI.ItemSpacing}">
+        <ContentPresenter Grid.RowSpan="2" Classes="keycap" Content="{Binding $parent[local:BrushTile].Keycap}"
                           HorizontalAlignment="Left" VerticalAlignment="Top"/>
-        <Border Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+        <local:BrushMarker Grid.Column="1" MaxHeight="{w:Em 2.5}"/>
+        <Border Grid.Row="1" Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Bottom"
                 Padding="{DynamicResource UI.CompactPadding}" CornerRadius="{DynamicResource ControlCornerRadius}"
                 Background="{DynamicResource BrushTile.CaptionBackgroundColor}">
           <TextBlock Text="{Binding Name.Value}" Foreground="{DynamicResource BrushTile.CaptionTextColor}" FontSize="{DynamicResource UI.CaptionSize}"

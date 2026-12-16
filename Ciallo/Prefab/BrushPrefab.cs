@@ -15,6 +15,13 @@ public abstract class BrushPrefab : EntityPrefab
         target.Add(new BrushPreview(scene, frame));
     }
 
+    public sealed override void CreateData(Entity target, Entity copyEntity = default, Func<Entity, Entity>? remapReference = null)
+    {
+        target.Add(new CommonBrushSetting());
+        AddBrushSetting(target, copyEntity);
+    }
+
+    protected abstract void AddBrushSetting(Entity target, Entity copyEntity);
     protected abstract ObservableList<Entity> Brushes(BrushManager manager);
 
     public sealed override void EnterDocument(Entity target, Entity document)

@@ -18,7 +18,7 @@ public sealed class FrameExportTests
         using var data = DataWorld.CreateEmpty();
         var doc = data.Document;
         doc.Get<DocumentSetting>().ArtboardBounds.Value = new(new(100, 50), new(140, 70));
-        var brush = data.World.Create(new FillBrushSetting());
+        var brush = data.World.Create(new FillBrushSetting(), new CommonBrushSetting());
         new FillBrushPrefab().CreateRuntime(brush, doc);
         var shape = data.World.Create();
         new FilledPolygonPrefab(brush, new(1, 0, 0, 1)).Instantiate(shape, doc);
@@ -37,6 +37,10 @@ public sealed class FrameExportTests
             .Select(i => new System.Numerics.Vector2(BitConverter.ToSingle(bytes, first + 8*i), BitConverter.ToSingle(bytes, first + 8*i + 4)));
         Assert.True(original.Select(p => p - new System.Numerics.Vector2(120, 60)).ToHashSet().SetEquals(local));
         Assert.Equal(original, samples.Value);
+        brush.Get<CommonBrushSetting>().IsVisible.Value = false;
+        var hidden = RenderExchangeExporter.Capture(doc);
+        using var filtered = JsonDocument.Parse(hidden.AsMemory(20, BinaryPrimitives.ReadInt32LittleEndian(hidden.AsSpan(16))));
+        Assert.Empty(filtered.RootElement.GetProperty("nodes").EnumerateArray());
     }
 
     [Fact]
@@ -98,7 +102,7 @@ public sealed class FrameExportTests
         using var data = DataWorld.CreateEmpty();
         var doc = data.Document;
         doc.Get<DocumentSetting>().ArtboardBounds.Value = new(new(84, -56), new(116, -24));
-        var brush = data.World.Create(new FillBrushSetting());
+        var brush = data.World.Create(new FillBrushSetting(), new CommonBrushSetting());
         new FillBrushPrefab().CreateRuntime(brush, doc);
         var shape = data.World.Create();
         new FilledPolygonPrefab(brush, new(1,0,0,1)).Instantiate(shape, doc);

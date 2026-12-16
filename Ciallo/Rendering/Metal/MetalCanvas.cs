@@ -39,7 +39,7 @@ internal static unsafe class MetalPaint
     [DllImport(Library)] internal static extern nint paintCreatePass();
     [DllImport(Library)] internal static extern int paintEncode(nint surface, nint queue, nint* materials, in View view, in Pass content, in Pass overlay, in Pass underlay, out nint error);
     [DllImport(Library)] internal static extern void paintResetEditedBuffers(nint pass);
-    internal enum BufferKind { Segments, FillPatches, Brushes, Ranges }
+    internal enum BufferKind { Segments, FillPatches, Brushes, Ranges, Materials, Count }
     [DllImport(Library)] internal static extern nint paintMapBuffer(nint device, nint pass, BufferKind buffer, nuint bytes, out int slot, out int fresh, out nint error);
     [DllImport(Library)] internal static extern void paintEditImage(nint pass, int slot, in ImageDraw draw, nint replacement);
     [DllImport(Library)] internal static extern double paintWaitTime(nint surface, out nint error);
@@ -192,19 +192,21 @@ internal sealed unsafe class MetalPaintPass(MetalGraphicsDevice gpu) : IDisposab
     private PaintFrame _frame = null!;
     private ExposureSteps[] _commands = [];
     // Each physical buffer remembers what it contains, even if this viewport skipped publications.
-    private readonly PaintFrame?[,] _uploaded = new PaintFrame?[4, 3];
+    private readonly PaintFrame?[,] _uploaded = new PaintFrame?[(int)MetalPaint.BufferKind.Count, 3];
     public MetalPaint.Pass Describe(CanvasSceneVersion version, int index, PaintStep* steps, int length) =>
         new(_pass, version.Metal, (nint)steps, length, version.Playback.TargetCount, version.Playback.Plans[index].Output);
     public PaintStep[] Prepare(CanvasSceneVersion version, PaintFrame next, int index)
     {
         var scene = version.Scene;
-        if (_version != version)
+        bool newScene = _version != version;
+        if (newScene)
         {
             _version = version;
             _commands = version.Playback.Plans.Select(p => new ExposureSteps(p, scene.Edits.Initial)).ToArray();
             _frame = scene.Edits.Initial; Array.Clear(_uploaded);
             MetalPaint.paintResetEditedBuffers(_pass);
         }
+        if (newScene || next.Materials != _frame.Materials) UploadMaterials(next);
         if (!ReferenceEquals(next, _frame))
         {
             var edits = next.ChangesSince(_frame);
@@ -241,6 +243,9 @@ internal sealed unsafe class MetalPaintPass(MetalGraphicsDevice gpu) : IDisposab
         _commands[index].Update(next);
         return _commands[index].Steps;
     }
+    private void UploadMaterials(PaintFrame frame) =>
+        frame.Materials.CopyTo(Map<MaterialUniform>(MetalPaint.BufferKind.Materials, frame.Materials.Length, frame, out _));
+
     private Span<T> Map<T>(MetalPaint.BufferKind kind, int count, PaintFrame frame, out PaintFrame? previous) where T : unmanaged
     {
         nint data = MetalPaint.paintMapBuffer(gpu.DeviceHandle, _pass, kind, (nuint)count * (nuint)sizeof(T), out int slot, out int fresh, out var error);

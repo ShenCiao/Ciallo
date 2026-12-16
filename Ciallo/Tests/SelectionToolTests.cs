@@ -83,6 +83,24 @@ public sealed class SelectionToolTests
     }
 
     [AvaloniaFact]
+    public void HiddenBrushLetsPointAndMarqueeHitsThroughWithoutDroppingTheSelection()
+    {
+        using var e = new Editor();
+        var bottom = e.Line(50, 3);
+        var top = e.Line(50, 3);
+        CommandBuffer.Begin(e.Doc, "Assign").AddStrokeBrush(out var brush).Set(top.Get<StrokeSetting>().Brush, brush).Commit();
+        Assert.Equal(top, e.ShapeAt(new(0, 50)));
+        e.Tool.Shapes = [top];
+        BrushEdits.ToggleVisibility(e.Doc, brush);
+        Assert.Equal(bottom, e.ShapeAt(new(0, 50)));
+        var hits = e.Canvas.Picking.Hits(HitQuery.Crossing(new(new(-20, 40), new(20, 60))).From(ShapePicker.Content));
+        Assert.Equal(bottom, Assert.Single(hits).Target);
+        Assert.Contains(top, e.Tool.Shapes);
+        e.History.Undo();
+        Assert.Equal(top, e.ShapeAt(new(0, 50)));
+    }
+
+    [AvaloniaFact]
     public void IndependentlyRegisteredGuideWinsWithoutStartingASelectionDrag()
     {
         using var e = new Editor();

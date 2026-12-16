@@ -1,8 +1,10 @@
 // Adapted from the Ciallo WebGPU renderer. See NOTICE.md.
+struct Material { visible:u32 }
+@group(0) @binding(4) var<storage, read> materials: array<Material>;
 struct View { size:vec2f, center:vec2f, scale:f32, time:f32, right:vec2f, down:vec2f, aa:u32 }
 struct Segment { start: vec2f, end: vec2f, radii: vec2f, pressure: vec2f, brush: u32, n0: f32, n1: f32, p2: u32 }
 struct Brush { color: vec4f, density: f32, flags: u32, erase: u32, curveIndex: u32,
- kind:u32, stampFlags:u32, interval:f32, rotation:f32, noise:f32, dash:f32, gap:f32, speed:f32, screen:u32, minScreenZoom:f32, pad1:u32, pad2:u32 }
+ kind:u32, stampFlags:u32, interval:f32, rotation:f32, noise:f32, dash:f32, gap:f32, speed:f32, screen:u32, minScreenZoom:f32, materialIndex:u32, pad2:u32 }
 @group(0) @binding(0) var<uniform> view: View;
 @group(0) @binding(1) var<storage, read> segments: array<Segment>;
 @group(0) @binding(2) var<storage, read> brushes: array<Brush>;
@@ -21,6 +23,9 @@ const filterRadiusPx=1.5;
 fn radiusScale(b:Brush)->f32 { return select(1.0,max(view.scale,b.minScreenZoom),b.screen!=0u); }
 @vertex fn vertexMain(@builtin(vertex_index) vertex: u32, @builtin(instance_index) instance: u32) -> Vertex {
   let s = segments[instance];
+    if (materials[brushes[s.brush].materialIndex].visible == 0u) {
+        return Vertex(vec4f(2.0,2.0,0.0,1.0), instance);
+    }
   let r = max(s.radii, vec2f(1e-7)) / radiusScale(brushes[s.brush]);
   let length = distance(s.start, s.end);
   let corner = vec2f(select(-1.0, 1.0, (vertex & 2u) != 0u), select(-1.0, 1.0, (vertex & 1u) != 0u));

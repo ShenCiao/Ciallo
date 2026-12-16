@@ -5,7 +5,12 @@
 
 using namespace metal;
 
-struct _6
+struct _4
+{
+    uint _m0;
+};
+
+struct _8
 {
     float2 _m0;
     float2 _m1;
@@ -16,7 +21,7 @@ struct _6
     uint _m6;
 };
 
-struct _7
+struct _9
 {
     float2 _m0;
     float2 _m1;
@@ -28,7 +33,7 @@ struct _7
     uint _m7;
 };
 
-struct _9
+struct _11
 {
     float4 _m0;
     float _m1;
@@ -49,86 +54,100 @@ struct _9
     uint _m16;
 };
 
-struct _15
+struct _17
 {
     float4 _m0;
     uint _m1;
 };
 
-struct _19
+struct _21
 {
-    _6 _m0;
+    _4 _m0[1];
 };
 
-struct _22
+struct _24
 {
-    _7 _m0[1];
+    _8 _m0;
 };
 
-struct _25
+struct _27
 {
     _9 _m0[1];
 };
 
-struct _28
+struct _30
+{
+    _11 _m0[1];
+};
+
+struct _33
 {
     float _m0[1];
 };
 
 struct vertexMain_out
 {
-    uint m_529 [[user(locn0)]];
+    uint m_534 [[user(locn0)]];
     float4 gl_Position [[position]];
 };
 
 static inline __attribute__((always_inline))
-float _37(_9 _36, constant _19& _18)
+float _42(_11 _41, constant _24& _23)
 {
-    return (_36._m13 != 0u) ? fast::max(_18._m0._m2, _36._m14) : 1.0;
+    return (_41._m13 != 0u) ? fast::max(_23._m0._m2, _41._m14) : 1.0;
 }
 
 static inline __attribute__((always_inline))
-float2 _55(float2 _54, constant _19& _18)
+float2 _60(float2 _59, constant _24& _23)
 {
-    return float2(dot(_54, _18._m0._m4), dot(_54, _18._m0._m5)) * _18._m0._m2;
+    return float2(dot(_59, _23._m0._m4), dot(_59, _23._m0._m5)) * _23._m0._m2;
 }
 
-vertex vertexMain_out vertexMain(constant _19& _18 [[buffer(0)]], const device _22& _21 [[buffer(1)]], const device _25& _24 [[buffer(2)]], uint gl_VertexIndex [[vertex_id]], uint gl_InstanceIndex [[instance_id]])
+vertex vertexMain_out vertexMain(constant _24& _23 [[buffer(0)]], const device _27& _26 [[buffer(1)]], const device _30& _29 [[buffer(2)]], const device _21& _20 [[buffer(4)]], uint gl_VertexIndex [[vertex_id]], uint gl_InstanceIndex [[instance_id]])
 {
-    _15 _547 = _15{ float4(0.0), 0u };
-    float2 _550 = float2(0.0);
-    _15 _553 = _15{ float4(0.0), 0u };
+    _17 _555 = _17{ float4(0.0), 0u };
+    float2 _558 = float2(0.0);
+    _17 _561 = _17{ float4(0.0), 0u };
     vertexMain_out out = {};
-    float2 _567 = fast::max(_21._m0[gl_InstanceIndex]._m2, float2(1.0000000116860974230803549289703e-07)) / float2(_37(_24._m0[_21._m0[gl_InstanceIndex]._m4], _18));
-    float _570 = distance(_21._m0[gl_InstanceIndex]._m0, _21._m0[gl_InstanceIndex]._m1);
-    float2 _577 = float2(((gl_VertexIndex & 2u) != 0u) ? 1.0 : (-1.0), ((gl_VertexIndex & 1u) != 0u) ? 1.0 : (-1.0));
-    if (_570 == 0.0)
+    if (_20._m0[_29._m0[_26._m0[gl_InstanceIndex]._m4]._m15]._m0 == 0u)
     {
-        _547._m0 = float4(((_55(_21._m0[gl_InstanceIndex]._m0 - _18._m0._m1, _18) + (_577 * ((_567.x * _18._m0._m2) + 1.5))) / _18._m0._m0) * float2(2.0, -2.0), 0.0, 1.0);
-        _547._m1 = gl_InstanceIndex;
-        out.gl_Position = _547._m0;
+        _17 _579 = _17{ float4(2.0, 2.0, 0.0, 1.0), gl_InstanceIndex };
+        out.gl_Position = _579._m0;
         out.gl_Position.y = -out.gl_Position.y;
-        out.m_529 = _547._m1;
+        out.m_534 = _579._m1;
         out.gl_Position.y = -(out.gl_Position.y);    // Invert Y-axis for Metal
         return out;
     }
-    float2 _612 = (_21._m0[gl_InstanceIndex]._m1 - _21._m0[gl_InstanceIndex]._m0) / float2(_570);
-    float _620 = (_567.x - _567.y) / _570;
-    float _624 = sqrt((1.0 + _620) / (1.0 - _620));
-    bool _626 = _577.x < 0.0;
-    float _628 = _626 ? _624 : (1.0 / _624);
-    float _635 = (_626 ? _567.x : _567.y) + (1.5 / _18._m0._m2);
-    _550 = ((select(_21._m0[gl_InstanceIndex]._m1, _21._m0[gl_InstanceIndex]._m0, bool2(_626)) - _18._m0._m1) + (_612 * (_577.x * _635))) + ((float2(-_612.y, _612.x) * (_577.y * _635)) * _628);
-    if (((_628 > 10.0) || (_628 < 0.100000001490116119384765625)) || (((fast::max(_567.x, _567.y) * 2.0) * _18._m0._m2) < 0.00999999977648258209228515625))
+    float2 _593 = fast::max(_26._m0[gl_InstanceIndex]._m2, float2(1.0000000116860974230803549289703e-07)) / float2(_42(_29._m0[_26._m0[gl_InstanceIndex]._m4], _23));
+    float _596 = distance(_26._m0[gl_InstanceIndex]._m0, _26._m0[gl_InstanceIndex]._m1);
+    float2 _603 = float2(((gl_VertexIndex & 2u) != 0u) ? 1.0 : (-1.0), ((gl_VertexIndex & 1u) != 0u) ? 1.0 : (-1.0));
+    if (_596 == 0.0)
     {
-        _550 = float2(999999995904.0);
+        _555._m0 = float4(((_60(_26._m0[gl_InstanceIndex]._m0 - _23._m0._m1, _23) + (_603 * ((_593.x * _23._m0._m2) + 1.5))) / _23._m0._m0) * float2(2.0, -2.0), 0.0, 1.0);
+        _555._m1 = gl_InstanceIndex;
+        out.gl_Position = _555._m0;
+        out.gl_Position.y = -out.gl_Position.y;
+        out.m_534 = _555._m1;
+        out.gl_Position.y = -(out.gl_Position.y);    // Invert Y-axis for Metal
+        return out;
     }
-    float2 _668 = _55(_550, _18);
-    _553._m0 = float4((_668.x * 2.0) / _18._m0._m0.x, ((-_668.y) * 2.0) / _18._m0._m0.y, 0.0, 1.0);
-    _553._m1 = gl_InstanceIndex;
-    out.gl_Position = _553._m0;
+    float2 _637 = (_26._m0[gl_InstanceIndex]._m1 - _26._m0[gl_InstanceIndex]._m0) / float2(_596);
+    float _645 = (_593.x - _593.y) / _596;
+    float _649 = sqrt((1.0 + _645) / (1.0 - _645));
+    bool _651 = _603.x < 0.0;
+    float _653 = _651 ? _649 : (1.0 / _649);
+    float _660 = (_651 ? _593.x : _593.y) + (1.5 / _23._m0._m2);
+    _558 = ((select(_26._m0[gl_InstanceIndex]._m1, _26._m0[gl_InstanceIndex]._m0, bool2(_651)) - _23._m0._m1) + (_637 * (_603.x * _660))) + ((float2(-_637.y, _637.x) * (_603.y * _660)) * _653);
+    if (((_653 > 10.0) || (_653 < 0.100000001490116119384765625)) || (((fast::max(_593.x, _593.y) * 2.0) * _23._m0._m2) < 0.00999999977648258209228515625))
+    {
+        _558 = float2(999999995904.0);
+    }
+    float2 _693 = _60(_558, _23);
+    _561._m0 = float4((_693.x * 2.0) / _23._m0._m0.x, ((-_693.y) * 2.0) / _23._m0._m0.y, 0.0, 1.0);
+    _561._m1 = gl_InstanceIndex;
+    out.gl_Position = _561._m0;
     out.gl_Position.y = -out.gl_Position.y;
-    out.m_529 = _553._m1;
+    out.m_534 = _561._m1;
     out.gl_Position.y = -(out.gl_Position.y);    // Invert Y-axis for Metal
     return out;
 }

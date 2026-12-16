@@ -67,6 +67,7 @@ internal sealed class StrokePaint : PaintOutput
         _document = document;
         _layer = tool.Target;
         _brush = document.Get<SelectionManager>().WorkingStrokeBrush.Value;
+        StrokeMaterial.From(_brush).Shared?.PreviewPainting(lifetime);
         _color = document.Get<ColorManager>().CurrentColor.Value;
         _view = new(StrokeMaterial.From(_brush)) { ShapeColor = _color };
         scene.Add(_view, _layer, ScenePosition.Top).AddTo(lifetime);
@@ -126,6 +127,7 @@ internal sealed class StrokePaint : PaintOutput
         return () =>
         {
             using var cmd = CommandBuffer.Begin(_document, "Paint stroke");
+            BrushEdits.Reveal(cmd, _brush);
             cmd.AddStroke(out var shape, _layer, _brush, _color)
                 .SetSamples(shape, p, r, pressure, t)
                 .Commit();

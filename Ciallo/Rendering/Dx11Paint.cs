@@ -208,7 +208,7 @@ internal sealed class Dx11Paint(ID3D11Device device) : IDisposable
         return _blend[op] = device.CreateBlendState(d);
     }
 
-    private sealed class PassCache
+    private sealed class PassCache : IDisposable
     {
         public PaintFrame? Frame;
         public PaintPlan? Plan;
@@ -216,6 +216,35 @@ internal sealed class Dx11Paint(ID3D11Device device) : IDisposable
         public BrushUniform[] Brushes = [];
         public Segment[] Lines = [];
         public FillPatch[] Fills = [];
+
+        private Buffer _materials = null!;
+        private ID3D11ShaderResourceView _materialView = null!;
+
+        // Keep the SRV and its backing buffer across publications, including undo and playback.
+        public unsafe void BindMaterials(ID3D11Device device, ID3D11DeviceContext context, MaterialUniform[] data)
+        {
+            if (Frame?.Materials.Length != data.Length)
+            {
+                _materialView?.Dispose();
+                _materials?.Dispose();
+                _materials = device.CreateBuffer(data, BindFlags.ShaderResource, ResourceUsage.Default,
+                    CpuAccessFlags.None, ResourceOptionFlags.BufferAllowRawViews);
+                _materialView = device.CreateShaderResourceView(_materials, new ShaderResourceViewDescription(
+                    _materials, PixelFormat.R32_Typeless, 0, (uint)(data.Length * sizeof(MaterialUniform) / 4),
+                    BufferExtendedShaderResourceViewFlags.Raw));
+            }
+            else if (Frame.Materials != data)
+            {
+                fixed (MaterialUniform* p = data) context.UpdateSubresource(_materials, 0, null, (nint)p, 0, 0);
+            }
+            context.VSSetShaderResource(4, _materialView);
+        }
+
+        public void Dispose()
+        {
+            _materialView?.Dispose();
+            _materials?.Dispose();
+        }
 
         public void Set(PaintScene scene, PaintPlan plan, PaintFrame frame)
         {
@@ -239,7 +268,8 @@ internal sealed class Dx11Paint(ID3D11Device device) : IDisposable
                 Fills = new FillPatch[frame.Fills.Capacity];
                 frame.Fills.Upload(GeometryFrame<FillPatch>.Empty, Fills, true);
             }
-            Steps = plan.Resolve(frame);
+            if (Plan != plan || plan.DependsOnChanges(Frame!.Steps, Frame.DrawBounds, frame))
+                Steps = plan.Resolve(frame);
             Plan = plan;
             Frame = frame;
         }
@@ -258,6 +288,7 @@ internal sealed class Dx11Paint(ID3D11Device device) : IDisposable
         var plan = version.Playback.Plans[exposure];
         var scene = version.Scene;
         var cache = _passes[group];
+        cache.BindMaterials(device, Context, frame.Materials);
         cache.Set(scene, plan, frame);
         foreach (var s in cache.Steps)
         {
@@ -361,7 +392,7 @@ internal sealed class Dx11Paint(ID3D11Device device) : IDisposable
                 Resource(2, (ID3D11ShaderResourceView)Geometry(cache.Brushes));
                 Resource(3, (ID3D11ShaderResourceView)Geometry(scene.Curves));
                 var pair = scene.BrushTextures[s.Source];
-                Resource(4, Texture(scene.Textures[pair.Stamp], true));
+                Context.PSSetShaderResource(4, Texture(scene.Textures[pair.Stamp], true));
                 Resource(5, Texture(scene.Textures[pair.Mask], true));
             }
             Context.DrawInstanced(4, (uint)count, 0, 0);
@@ -498,6 +529,7 @@ internal sealed class Dx11Paint(ID3D11Device device) : IDisposable
 
     public void Dispose()
     {
+        foreach (var pass in _passes) pass.Dispose();
         foreach (var d in _geometry.Values)
             d.Dispose();
         foreach (var d in _textures.Values)

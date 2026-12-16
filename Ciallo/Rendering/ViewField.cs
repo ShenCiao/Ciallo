@@ -62,10 +62,14 @@ internal sealed class SceneFields(Action schedule)
         {
             var baseline = version?.Scene.Edits.Current;
             if (baseline == null || fields._values.Count == 0) Value = baseline;
-            else if (!ReferenceEquals(_base, baseline) || fields._removed)
+            else if (fields._removed || _base == null || !baseline.SharesDrawingWith(_base))
                 Value = version!.Scene.Edits.ApplyFields(baseline, fields, fields._values.Keys.Select(f => f.Owner).Distinct());
-            else if (fields._dirty.Count != 0)
-                Value = version!.Scene.Edits.ApplyFields(Value!, fields, fields._dirty);
+            else
+            {
+                // Material state is independent of the temporary geometry in this canvas.
+                if (baseline.Materials != _base.Materials) Value = Value! with { Materials = baseline.Materials };
+                if (fields._dirty.Count != 0) Value = version!.Scene.Edits.ApplyFields(Value!, fields, fields._dirty);
+            }
             _base = baseline;
         }
     }

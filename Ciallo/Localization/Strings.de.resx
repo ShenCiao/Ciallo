@@ -451,4 +451,6 @@ Ob sie dünner oder blasser wird, hängt von den Druckeinstellungen des Pinsels 
   <data name="Hold to compare" xml:space="preserve"><value>Zum Vergleichen gedrückt halten</value></data>
   <data name="Apply" xml:space="preserve"><value>Anwenden</value></data>
   <data name="Shared cel warning" xml:space="preserve"><value>Änderungen an einem mehrfach verwendeten Cel wirken sich auf alle Bilder aus, die es verwenden.</value></data>
+  <data name="ToggleBrushVisibility" xml:space="preserve"><value>Alle Formen im Dokument mit diesem Pinsel ein- oder ausblenden</value></data>
+  <data name="ShowAllBrushes" xml:space="preserve"><value>Alle Pinsel im Dokument einblenden</value></data>
 </root>

@@ -159,7 +159,7 @@ public static class RenderExchangeExporter
                 var entity = ordered[i];
                 if (!entity.Has<CommonLayerSetting>())
                 {
-                    result.Add((JsonNode)Draw(entity));
+                    if (entity.HasVisibleBrush()) result.Add((JsonNode)Draw(entity));
                     continue;
                 }
                 var setting = entity.Get<CommonLayerSetting>();

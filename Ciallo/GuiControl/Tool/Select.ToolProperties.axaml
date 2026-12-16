@@ -27,7 +27,7 @@
       <ItemsControl ItemsSource="{Binding UsedStrokeBrushes}" ItemsPanel="{StaticResource BrushTileGridTemplate}"
                     w:ScalingTileGrid.ColumnWidthAtWrapEms="10">
         <ItemsControl.ItemTemplate><DataTemplate x:DataType="t:UsedSelectionBrush">
-            <ToggleButton Classes="brushChoice" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" IsChecked="{Binding Selected,Mode=OneWay}" Command="{Binding Toggle}" ToolTip.Tip="{loc:Tr ToggleMatchingStrokes}"><local:BrushTile DataContext="{Binding Preview}"/></ToggleButton>
+            <ToggleButton Classes="brushChoice" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" IsChecked="{Binding Selected,Mode=OneWay}" Command="{Binding Toggle}" ToolTip.Tip="{loc:Tr ToggleMatchingStrokes}"><local:BrushTile Eye="Toggle" DataContext="{Binding Preview}"/></ToggleButton>
           </DataTemplate></ItemsControl.ItemTemplate>
       </ItemsControl>
       <Button Content="{loc:Tr ChangeStrokeBrush}" IsVisible="{Binding HasSelectedStrokes}" Click="ChangeStrokeBrush"/>
@@ -37,7 +37,7 @@
       <ItemsControl ItemsSource="{Binding UsedFillBrushes}" ItemsPanel="{StaticResource BrushTileGridTemplate}"
                     w:ScalingTileGrid.ColumnWidthAtWrapEms="8">
         <ItemsControl.ItemTemplate><DataTemplate x:DataType="t:UsedSelectionBrush">
-            <ToggleButton Classes="brushChoice" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" IsChecked="{Binding Selected,Mode=OneWay}" Command="{Binding Toggle}" ToolTip.Tip="{loc:Tr ToggleMatchingFills}"><local:BrushTile DataContext="{Binding Preview}"/></ToggleButton>
+            <ToggleButton Classes="brushChoice" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" IsChecked="{Binding Selected,Mode=OneWay}" Command="{Binding Toggle}" ToolTip.Tip="{loc:Tr ToggleMatchingFills}"><local:BrushTile Eye="Toggle" DataContext="{Binding Preview}"/></ToggleButton>
           </DataTemplate></ItemsControl.ItemTemplate>
       </ItemsControl>
       <Button Content="{loc:Tr ChangeFillBrush}" IsVisible="{Binding HasSelectedFills}" Click="ChangeFillBrush"/>

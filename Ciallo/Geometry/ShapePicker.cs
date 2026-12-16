@@ -84,6 +84,7 @@ internal sealed class ShapePicker(
             if (!layer.IsExposedAt(frame)) continue;
             foreach (var s in shapes)
             {
+                if (!s.Owner.HasVisibleBrush()) continue;
                 s.Submit(test, mode);
                 if (test.Done) return;
             }

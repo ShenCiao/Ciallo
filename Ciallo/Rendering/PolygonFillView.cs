@@ -21,10 +21,12 @@ internal sealed class PolygonFillView : CanvasItemView, IInstanceSource<FillPatc
         set
         {
             if (field == value) return;
+            // A new document material needs a scene slot. Unshared fills can always use slot zero.
+            bool rebind = value?.Shared != null && field?.Shared != value.Shared;
             if (field != null) field.Changed -= AppearanceChanged;
             field = value;
             if (field != null) field.Changed += AppearanceChanged;
-            Change(RenderChange.Parameters);
+            Change(rebind ? RenderChange.Structure : RenderChange.Parameters);
         }
     }
     private void AppearanceChanged(RenderResource _, RenderChange change) => Change(change);
@@ -50,11 +52,11 @@ internal sealed class PolygonFillView : CanvasItemView, IInstanceSource<FillPatc
         if (Material == null) mesh = PolygonMesh.Empty;
         if (_prepared.Contour == null || mesh != _prepared.Mesh || transform != _prepared.Transform)
             _prepared = (mesh, transform, new(mesh, transform));
-        var instances = new PolygonInstances(_prepared.Contour, origin, Material?.ResolveColor(ShapeColor) ?? default, Material == FillMaterial.Hint ? 1u : 0u);
+        var instances = new PolygonInstances(_prepared.Contour, origin, Material?.ResolveColor(ShapeColor) ?? default, Material == FillMaterial.Hint ? 1u : 0u, Material?.Shared == null ? 0 : (uint)style);
         var bounds = _prepared.Contour.Bounds;
         return new(default, measure ? new PaintBounds(bounds.Min + origin, bounds.Max + origin) : PaintBounds.Empty, instances);
     }
-    private readonly record struct PolygonInstances(FillContourMesh Mesh, Vector2 Origin, Vector4 Color, uint Hint) : IInstanceWriter<FillPatch>
+    private readonly record struct PolygonInstances(FillContourMesh Mesh, Vector2 Origin, Vector4 Color, uint Hint, uint MaterialIndex) : IInstanceWriter<FillPatch>
     {
         public int Count => Mesh.Patches.Length;
         public void Write(Span<FillPatch> target)
@@ -62,7 +64,7 @@ internal sealed class PolygonFillView : CanvasItemView, IInstanceSource<FillPatc
             for (int i = 0; i < Count; i++)
             {
                 var p = Mesh.Patches[i];
-                target[i] = new(p.A+Origin,p.B+Origin,p.C+Origin,Color,Hint | p.Flags,p.JoinA,p.JoinB,p.JoinC);
+                target[i] = new(p.A+Origin,p.B+Origin,p.C+Origin,Color,Hint | p.Flags,p.JoinA,p.JoinB,p.JoinC,MaterialIndex);
             }
         }
     }

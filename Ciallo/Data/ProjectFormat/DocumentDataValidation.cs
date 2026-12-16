@@ -79,10 +79,10 @@ internal static class DocumentDataValidation
             if (entity.Has<SampledPolyline>()) ValidateSamples(entity);
             Require(visited.Contains(entity) != brushEntities.Contains(entity), "Persisted entity is orphaned or is both a brush and a tree node.");
             Require(brushEntities.Contains(entity)
-                ? Count(entity.Has<StrokeBrushSetting>(), entity.Has<FillBrushSetting>()) == 1 &&
+                ? entity.Has<CommonBrushSetting>() && Count(entity.Has<StrokeBrushSetting>(), entity.Has<FillBrushSetting>()) == 1 &&
                     !entity.Has<LayerTreeNode>() && !entity.Has<CommonLayerSetting>() && !entity.Has<ShapeSetting>() &&
                     !entity.Has<StrokeSetting>() && !entity.Has<FilledPolygonSetting>() && !entity.Has<VectorFillMarkerSetting>()
-                : !entity.Has<StrokeBrushSetting>() && !entity.Has<FillBrushSetting>(), "Invalid brush component combination.");
+                : !entity.Has<CommonBrushSetting>() && !entity.Has<StrokeBrushSetting>() && !entity.Has<FillBrushSetting>(), "Invalid brush component combination.");
             Require(entity == root || !(entity.Has<DocumentSetting>() || entity.Has<SelectionManager>() ||
                 entity.Has<BrushManager>() || entity.Has<ColorManager>() || entity.Has<TimelineSetting>()), "Duplicate document singleton.");
             if (entity.Has<StrokeBrushSetting>())

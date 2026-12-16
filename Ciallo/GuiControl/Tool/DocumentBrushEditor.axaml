@@ -6,7 +6,12 @@
   <ContentControl.DataTemplates>
     <DataTemplate DataType="local:DocumentBrushOptions">
       <StackPanel Classes="properties" EditScope.History="{Binding History}">
-        <TextBlock Text="{Binding Title}" FontWeight="SemiBold"/>
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource UI.ItemSpacing}">
+          <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center"/>
+          <Button Grid.Column="1" Classes="iconOnly" ToolTip.Tip="{loc:Tr ShowAllBrushes}" Click="ShowAllBrushes">
+            <w:AppIcon Glyph="eye" Width="{DynamicResource IconSize}" Height="{DynamicResource IconSize}"/>
+          </Button>
+        </Grid>
         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource UI.ItemSpacing}">
           <StackPanel Classes="brushActions" VerticalAlignment="Top" Spacing="{DynamicResource UI.ItemSpacing}">
             <Panel>
@@ -19,7 +24,7 @@
               <Button Classes="iconOnly" ContentTemplate="{StaticResource BrushSettingsIcon}" Content="{loc:Tr Document brush settings}" IsVisible="{Binding Stroke}" Click="EditBrush"/>
             </StackPanel>
           </StackPanel>
-          <local:BrushGridList Grid.Column="1" MaxHeight="200" VerticalAlignment="Top" Initialized="PaletteInitialized"
+          <local:BrushGridList local:BrushTile.Eye="Toggle" Grid.Column="1" MaxHeight="200" VerticalAlignment="Top" Initialized="PaletteInitialized"
                                ItemsSource="{Binding Choices}" SelectedItem="{Binding Selected, Mode=TwoWay}"/>
         </Grid>
         <w:PropertyRow Header="{loc:Tr Brush radius}" IsVisible="{Binding Stroke}">

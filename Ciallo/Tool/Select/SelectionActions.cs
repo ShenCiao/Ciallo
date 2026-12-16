@@ -296,11 +296,6 @@ internal sealed partial class PolylineSelectTool : INotifyPropertyChanged
         return e;
     }
 
-    private static ReactiveProperty<Entity> BrushOf(Entity e) =>
-        e.Has<StrokeSetting>() ? e.Get<StrokeSetting>().Brush
-        : e.Has<FilledPolygonSetting>() ? e.Get<FilledPolygonSetting>().BrushE
-        : e.Get<VectorFillMarkerSetting>().BrushE;
-
     public UsedSelectionBrush[] UsedStrokeBrushes { get; private set; } = [];
     public UsedSelectionBrush[] UsedFillBrushes { get; private set; } = [];
     public bool HasUsedStrokeBrushes => UsedStrokeBrushes.Length != 0;
@@ -314,7 +309,7 @@ internal sealed partial class PolylineSelectTool : INotifyPropertyChanged
         var used = Picker
             .InPaintOrder()
             .Where(e => e.Has<StrokeSetting>() == stroke)
-            .ToLookup(e => BrushOf(e).Value);
+            .ToLookup(e => e.BrushOf().Value);
         var brushes = Document.Get<BrushManager>();
         return
         [
@@ -333,7 +328,7 @@ internal sealed partial class PolylineSelectTool : INotifyPropertyChanged
     {
         var match = Picker
             .InPaintOrder()
-            .Where(e => e.Has<StrokeSetting>() == stroke && BrushOf(e).Value == brush)
+            .Where(e => e.Has<StrokeSetting>() == stroke && e.BrushOf().Value == brush)
             .ToHashSet();
         Shapes = Shapes.Any(match.Contains)
             ? [.. Shapes.Where(e => !match.Contains(e))]
@@ -345,7 +340,7 @@ internal sealed partial class PolylineSelectTool : INotifyPropertyChanged
         using var cmd = Edit("Change selected brush");
         foreach (var e in Shapes.Where(e => e.Has<StrokeSetting>() == stroke))
         {
-            var current = BrushOf(e);
+            var current = e.BrushOf();
             if (current.Value != brush) cmd.Set(current, brush);
         }
         cmd.Commit();

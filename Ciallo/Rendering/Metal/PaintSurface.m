@@ -37,7 +37,7 @@ enum { Clear, Stroke, Erase, Fill, Composite, Image, Over, Add, ClipOver, ClipAd
 @implementation PaintImageEdit
 @end
 
-enum { Segments, FillPatches, Brushes, Ranges, EditBufferCount };
+enum { Segments, FillPatches, Brushes, Ranges, Materials, EditBufferCount };
 enum { BufferCopies = 3 };
 @interface PaintPass : NSObject { @public
     id<MTLBuffer> edited[EditBufferCount], storage[EditBufferCount][BufferCopies];
@@ -96,9 +96,9 @@ void *paintMaterial(id<MTLDevice> device, id<MTLFunction> vs, id<MTLFunction> fs
             const MTLVertexFormat formats[] = { MTLVertexFormatFloat2, MTLVertexFormatFloat3, MTLVertexFormatFloat4, MTLVertexFormatUInt };
             for (int i = 0; i < count; i++) {
                 v.attributes[i].format = formats[attributes[i].format];
-                v.attributes[i].offset = attributes[i].offset; v.attributes[i].bufferIndex = 4;
+                v.attributes[i].offset = attributes[i].offset; v.attributes[i].bufferIndex = 5;
             }
-            v.layouts[4].stride = stride; v.layouts[4].stepFunction = MTLVertexStepFunctionPerInstance;
+            v.layouts[5].stride = stride; v.layouts[5].stepFunction = MTLVertexStepFunctionPerInstance;
             p.vertexDescriptor = v;
         }
         id<MTLRenderPipelineState> pipeline = [device newRenderPipelineStateWithDescriptor:p error:&failure];
@@ -264,7 +264,8 @@ static id<MTLTexture> encodePass(NSString *role, id<MTLCommandBuffer> cmd, id<MT
                 boundLines = lines; boundFills = fills;
                 [enc setVertexBytes:view length:sizeof(View) atIndex:0];
                 [enc setVertexBuffer:lines offset:0 atIndex:1];
-                [enc setVertexBuffer:fills offset:0 atIndex:4];
+                [enc setVertexBuffer:s->edited[Materials] offset:0 atIndex:4];
+                [enc setVertexBuffer:fills offset:0 atIndex:5];
                 [enc setFragmentBuffer:lines offset:0 atIndex:1];
                 [enc setVertexBuffer:styles offset:0 atIndex:2]; [enc setFragmentBuffer:styles offset:0 atIndex:2];
                 [enc setFragmentBuffer:g.buffers[1] offset:0 atIndex:3];

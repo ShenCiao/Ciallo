@@ -25,6 +25,7 @@ internal sealed unsafe class VulkanPaintPass : VulkanPaintEncoder, IDisposable
     private int _resolved, _changed, _recordedCount;
     private long _recordTicks;
     private PaintFrame _frame = null!;
+    private CanvasBuffer _materials = null!;
     private CanvasBuffer? _editedSegments, _editedTriangles, _editedBrushes, _imageData, _ranges;
     private DescriptorSet _editedGeometrySet;
     private ulong _imageStride;
@@ -55,6 +56,9 @@ internal sealed unsafe class VulkanPaintPass : VulkanPaintEncoder, IDisposable
         _imageData?.Dispose(); _imageData = null; _ranges?.Dispose(); _ranges = null;
         _editedBrushes?.Dispose(); _editedBrushes = null;
         _frame = scene.Scene.Edits.Initial;
+        _materials?.Dispose();
+        _materials = new(_gpu, (ulong)_frame.Materials.Length * (uint)sizeof(MaterialUniform), BufferUsageFlags.StorageBufferBit);
+        UploadMaterials(_frame);
         _playback = playback ?? scene.Scene.Playback;
         _index = _playback.Index;
         _commands = _playback.Plans.Select(p => new ExposureSteps(p, _frame)).ToArray();
@@ -68,7 +72,7 @@ internal sealed unsafe class VulkanPaintPass : VulkanPaintEncoder, IDisposable
         int images = scene.Scene.Images.Length;
         int composites = pairs.Count + images + scene.Scene.BrushTextures.Length;
         uint geometrySets = (uint)scene.Lines.Length + 1; // one additional set for edited geometry
-        sizes[0] = new(DescriptorType.StorageBuffer, 3 * geometrySets);
+        sizes[0] = new(DescriptorType.StorageBuffer, 4 * geometrySets);
         sizes[1] = new(DescriptorType.SampledImage, (uint)(composites + 1) * 2);
         sizes[2] = new(DescriptorType.UniformBuffer, (uint)(composites + images) + geometrySets);
         sizes[3] = new(DescriptorType.Sampler, (uint)composites + 1);
@@ -110,11 +114,15 @@ internal sealed unsafe class VulkanPaintPass : VulkanPaintEncoder, IDisposable
         }
     }
 
+    private void UploadMaterials(PaintFrame frame) =>
+        frame.Materials.CopyTo(new Span<MaterialUniform>(_materials.Mapped, frame.Materials.Length));
+
     private DescriptorSet GeometrySet(CanvasBuffer segments)
     {
         var set = Set(_pipelines.GeometrySet);
         BindBuffer(set, 0, _view); BindBuffer(set, 1, segments);
         BindBuffer(set, 2, _editedBrushes ?? _scene.Brushes); BindBuffer(set, 3, _scene.Curves);
+        BindBuffer(set, 4, _materials);
         return set;
     }
     public PaintFrame Latest => _scene.Scene.Edits.Current;
@@ -140,6 +148,7 @@ internal sealed unsafe class VulkanPaintPass : VulkanPaintEncoder, IDisposable
                 changed = true;
             }
             changed |= UploadGeometry(next.Fills, _frame.Fills, ref _editedTriangles, BufferUsageFlags.VertexBufferBit);
+            if (edits.Materials) UploadMaterials(next);
             if (edits.Styles)
             {
                 bool reset = _editedBrushes == null;
@@ -349,6 +358,7 @@ internal sealed unsafe class VulkanPaintPass : VulkanPaintEncoder, IDisposable
     }
     public void Dispose()
     {
+        _materials?.Dispose();
         _editedSegments?.Dispose(); _editedTriangles?.Dispose(); _editedBrushes?.Dispose(); _imageData?.Dispose(); _ranges?.Dispose();
         ReleaseCommands();
         foreach (var target in _targets) target?.Dispose();

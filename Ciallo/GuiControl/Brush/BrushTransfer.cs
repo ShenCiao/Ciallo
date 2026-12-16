@@ -47,7 +47,8 @@ internal static class BrushTransfer
                 pressed = null;
                 if (
                     e.GetCurrentPoint(list).Properties.IsLeftButtonPressed
-                    && Row(e.Source)?.DataContext is BrushChoice b
+                    && e.Source is Visual source && !source.GetSelfAndVisualAncestors().OfType<Button>().Any()
+                    && Row(source)?.DataContext is BrushChoice b
                 )
                 {
                     pressed = e;

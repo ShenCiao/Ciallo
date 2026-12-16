@@ -1,3 +1,5 @@
+struct Material { visible:u32 }
+@group(0) @binding(4) var<storage, read> materials: array<Material>;
 struct View { size:vec2f, center:vec2f, scale:f32, time:f32, right:vec2f, down:vec2f, aa:u32 }
 @group(0) @binding(0) var<uniform> view:View;
 struct Vertex {
@@ -10,7 +12,11 @@ fn rotate(p:vec2f)->vec2f { return vec2f(dot(p,view.right),dot(p,view.down)); }
 @vertex fn vertexMain(@builtin(vertex_index) corner:u32,
  @location(0) a:vec2f,@location(1) b:vec2f,@location(2) c:vec2f,
  @location(3) color:vec4f,@location(4) flags:u32,
- @location(5) ja:vec3f,@location(6) jb:vec3f,@location(7) jc:vec3f)->Vertex {
+ @location(5) ja:vec3f,@location(6) jb:vec3f,@location(7) jc:vec3f,
+    @location(8) materialIndex:u32)->Vertex {
+    if (materials[materialIndex].visible == 0u) {
+        return Vertex(vec4f(2.0,2.0,0.0,1.0), color, 0.0, 0u);
+    }
  var p=a; var join=ja;
  let fringe=(flags & 2u)!=0u;
  let outer=fringe && corner>=2u;

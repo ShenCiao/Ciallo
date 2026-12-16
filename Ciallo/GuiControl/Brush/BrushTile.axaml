@@ -8,16 +8,45 @@
     <Style Selector="ListBoxItem:selected local|BrushTile, ComboBoxItem:selected local|BrushTile, ToggleButton:checked local|BrushTile">
       <Setter Property="BorderBrush" Value="{DynamicResource UI.HighlightBrush}"/>
     </Style>
+    <Style Selector="Button.brushEye">
+      <Setter Property="IsVisible" Value="False"/>
+      <Setter Property="Background" Value="{DynamicResource BrushTile.CaptionBackgroundColor}"/>
+      <Setter Property="Foreground" Value="{DynamicResource BrushTile.CaptionTextColor}"/>
+      <Setter Property="MinWidth" Value="{DynamicResource IconSize}"/>
+      <Setter Property="MinHeight" Value="{DynamicResource IconSize}"/>
+    </Style>
+    <Style Selector="local|BrushTile[Eye=Toggle] Button.brushEye">
+      <Setter Property="IsVisible" Value="True"/>
+    </Style>
+    <Style Selector="local|BrushTile[Eye=Indicator] Button.brushEye:not(.shown)">
+      <Setter Property="IsVisible" Value="True"/>
+      <Setter Property="IsHitTestVisible" Value="False"/>
+      <Setter Property="Focusable" Value="False"/>
+    </Style>
+    <Style Selector="Button.brushEye.shown:not(:pointerover)">
+      <Setter Property="Opacity" Value="0.55"/>
+    </Style>
+    <Style Selector="Button.brushEye.shown w|AppIcon">
+      <Setter Property="Glyph" Value="eye"/>
+    </Style>
+    <Style Selector="Button.brushEye:not(.shown) w|AppIcon">
+      <Setter Property="Glyph" Value="eye-off"/>
+    </Style>
   </Border.Styles>
   <Grid>
     <local:BrushSwatch IsVisible="{Binding Converter={x:Static ObjectConverters.IsNotNull}}"
                        UseLayoutRounding="False" ClipToBounds="True">
-      <Grid IsHitTestVisible="False" Margin="{DynamicResource UI.Inset}"
+      <Grid Margin="{DynamicResource UI.Inset}"
             RowDefinitions="*,Auto" ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource UI.ItemSpacing}">
-        <ContentPresenter Grid.RowSpan="2" Classes="keycap" Content="{Binding $parent[local:BrushTile].Keycap}"
+        <ContentPresenter IsHitTestVisible="False" Classes="keycap" Content="{Binding $parent[local:BrushTile].Keycap}"
                           HorizontalAlignment="Left" VerticalAlignment="Top"/>
-        <local:BrushMarker Grid.Column="1" MaxHeight="{w:Em 2.5}"/>
-        <Border Grid.Row="1" Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+        <local:BrushMarker IsHitTestVisible="False" Grid.Column="1" MaxHeight="{w:Em 2.5}"/>
+        <Button Grid.Row="1" Classes="iconOnly brushEye" Classes.shown="{Binding Visibility.Value}"
+                HorizontalAlignment="Left" VerticalAlignment="Bottom" Click="ToggleVisibility"
+                ToolTip.Tip="{loc:Tr ToggleBrushVisibility}">
+          <w:AppIcon Width="{DynamicResource UI.CaptionSize}" Height="{DynamicResource UI.CaptionSize}"/>
+        </Button>
+        <Border IsHitTestVisible="False" Grid.Row="1" Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Bottom"
                 Padding="{DynamicResource UI.CompactPadding}" CornerRadius="{DynamicResource ControlCornerRadius}"
                 IsVisible="{Binding Name.Value, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                 Background="{DynamicResource BrushTile.CaptionBackgroundColor}">

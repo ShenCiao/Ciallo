@@ -13,13 +13,16 @@ public sealed class StrokeBrushPrefab(string name = "", StrokeBrushSetting? sour
 {
     internal static readonly PixelSize SampleFrame = new(256, 96);
 
-    protected internal override void CreateRuntime(Entity target, Entity document) =>
-        AttachRuntime(target, target.Get<StrokeBrushSetting>(), document.Get<ColorManager>().CurrentColor, document.Get<BrushManager>().CurrentStrokeRadius);
-
-    internal static void AttachRuntime(Entity target, StrokeBrushSetting settings, Observable<Vector4> color, Observable<float> radius)
+    protected internal override void CreateRuntime(Entity target, Entity document)
     {
-        var material = new StrokeMaterial(settings);
-        target.Add(material);
+        var settings = target.Get<StrokeBrushSetting>();
+        target.Add(new StrokeMaterial(settings) { Shared = new MaterialState(target.Get<CommonBrushSetting>()).AddTo(target) });
+        AttachSample(target, settings, document.Get<ColorManager>().CurrentColor, document.Get<BrushManager>().CurrentStrokeRadius);
+    }
+
+    internal static void AttachSample(Entity target, StrokeBrushSetting settings, Observable<Vector4> color, Observable<float> radius)
+    {
+        var material = new StrokeMaterial(settings).AddTo(target);
         var x = SampleFrame.Width / 2f;
         var y = SampleFrame.Height / 2f;
         const int sampleCount = 128;
@@ -42,12 +45,12 @@ public sealed class StrokeBrushPrefab(string name = "", StrokeBrushSetting? sour
                 for (int i=0; i<sampleCount; i++) { float t=2f*i/(sampleCount-1)-1; points[i]=new(t*halfWidth,amplitude*MathF.Sin(t*MathF.PI)); }
                 stroke.SetGeometry((IReadOnlyList<Vector2>)points,radii,pressures);
             }).AddTo(target);
-        AttachSample(target, SampleFrame,
+        BrushPrefab.AttachSample(target, SampleFrame,
             new ColorRectView { Min = new(-x, -y), Max = new(0, y), Color = Vector4.One },
             new ColorRectView { Min = new(0, -y), Max = new(x, y), Color = new(.5f,.5f,.5f,1) }, stroke);
     }
 
-    public override void CreateData(Entity target, Entity copyEntity = default, Func<Entity, Entity>? remapReference = null)
+    protected override void AddBrushSetting(Entity target, Entity copyEntity)
     {
         var brush = copyEntity.IsNull
             ? source?.CopySettings() ?? new StrokeBrushSetting { Name = { Value = name } }

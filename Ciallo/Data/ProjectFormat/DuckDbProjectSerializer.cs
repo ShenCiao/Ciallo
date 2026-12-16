@@ -6,7 +6,7 @@ namespace Ciallo.Data;
 
 public static class DuckDbProjectSerializer
 {
-    public const int FormatVersion = 3;
+    public const int FormatVersion = 4;
     private const string FormatName = "ciallo-project-duckdb";
 
     internal static ImmutableArray<Vector4> ReadSwatches(string filePath)
@@ -51,6 +51,9 @@ public static class DuckDbProjectSerializer
                 if (tables.ContainsKey(component.TableName))
                     hasOverrideColor |= ReadComponent(connection, component, context, tables);
             if (version == 1) CompleteVersionOneDocument(connection, context, tables, hasOverrideColor);
+            if (version < 4 && !tables.ContainsKey("component_CommonBrushSetting"))
+                foreach (var entity in entities.Values)
+                    if (entity.Has<StrokeBrushSetting>() || entity.Has<FillBrushSetting>()) entity.Add(new CommonBrushSetting());
             var counts = DocumentDataValidation.Validate(data);
             Serilog.Log.Information("ProjectLoaded {FormatVersion} {Layers} {Strokes} {Fills} {Markers}",
                 version, counts.Layers, counts.Strokes, counts.Fills, counts.Markers);
@@ -178,6 +181,7 @@ public static class DuckDbProjectSerializer
         var unsupported = found.Keys.Except(expected).ToArray();
         if (version == 1)
             expected.ExceptWith(["component_ColorManager", "component_ShapeSetting"]);
+        if (version < 4) expected.Remove("component_CommonBrushSetting");
         if (unsupported.Length != 0 || !expected.IsSubsetOf(found.Keys))
             throw new InvalidDataException($"Project tables differ. Missing: {string.Join(", ", expected.Except(found.Keys))}; unsupported: {string.Join(", ", unsupported)}.");
         return found;

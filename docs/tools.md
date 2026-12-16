@@ -74,6 +74,12 @@ Choose **Actual coverage** to pick painted strokes and filled polygon interiors 
 
 ## Brushes and the application library
 
+A document brush's eye applies to all layers, frames, canvases and exported artwork. It does not change stroke topology, including the boundaries of vector fills. New brushes and library imports start visible. Painting with a hidden brush reveals it during the gesture; committing records the reveal and the artwork together, and cancelling leaves the document unchanged.
+
+Point and marquee queries skip shapes using hidden brushes. Hiding a brush preserves the selection and does not lock shapes against editing. Selection by brush still includes them. The immediate refresh of existing hover highlights, handles and marker guides when visibility changes is intentionally unspecified.
+
+When the Selection tool replaces a brush in a mixed selection, it applies the chosen brush to compatible shapes. How it handles shapes of an incompatible type is intentionally unspecified.
+
 Open **Settings → Brush library…** with or without a document. Drag within a list to reorder. Across lists, drop in the center of an item to replace its settings without changing existing strokes’ brush references; drop at an edge to insert a copy. New documents copy the first application brush if the library is nonempty. The library saves independently of project files on normal exit; factory startup does not load or save it.
 
 The brush editor has its own preview camera. Scroll to zoom, middle-drag to pan, and double-middle-click to reset. In poly-cubic drawing, drag each anchor to set its tangent; click the start to close or confirm with Enter. Between anchors, Undo/Redo edits the path, and Alt+wheel adjusts the last outgoing handle.

@@ -21,7 +21,7 @@
                        ContainerPrepared="PrepareTile" ContainerIndexChanged="RenumberTile">
     <local:BrushGridList.ItemTemplate>
       <DataTemplate x:DataType="local:BrushChoice">
-        <local:BrushTile Keycap="{Binding $parent[ListBoxItem].Tag}"/>
+        <local:BrushTile Eye="Indicator" Keycap="{Binding $parent[ListBoxItem].Tag}"/>
       </DataTemplate>
     </local:BrushGridList.ItemTemplate>
   </local:BrushGridList>

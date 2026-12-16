@@ -28,7 +28,7 @@ internal sealed unsafe class VulkanPaintPipelines : IDisposable
                 MipmapMode = SamplerMipmapMode.Linear, AddressModeU = SamplerAddressMode.ClampToEdge, AddressModeV = SamplerAddressMode.ClampToEdge,
                 AddressModeW = SamplerAddressMode.ClampToEdge, MaxLod = Vk.LodClampNone };
             Check(Api.CreateSampler(Device, in sampler, null, out BrushSampler), "create brush sampler");
-            GeometrySet = SetLayout(0, 4, DescriptorType.StorageBuffer);
+            GeometrySet = SetLayout(0, 5, DescriptorType.StorageBuffer);
             ImagesSet = SetLayout(0, 4, DescriptorType.SampledImage);
             OutputSet = SetLayout(0, 4, DescriptorType.SampledImage, output: true);
             OutputLayout = Layout(OutputSet);

@@ -29,6 +29,7 @@ internal sealed class PolygonPaint : PaintOutput
         _document = document;
         _layer = layer;
         _brush = document.Get<SelectionManager>().WorkingFillBrush.Value;
+        FillMaterial.From(_brush).Shared?.PreviewPainting(lifetime);
         _color = document.Get<ColorManager>().CurrentColor.Value;
         _operation = operation;
         _outline = new(StrokeMaterial.DashedWireframe);
@@ -72,6 +73,7 @@ internal sealed class PolygonPaint : PaintOutput
     )
     {
         using var cmd = CommandBuffer.Begin(_document, "Paint fill");
+        BrushEdits.Reveal(cmd, _brush);
         if (_operation == FillOperation.New)
         {
             cmd.AddFilledPolygon(out var shape, layer, _brush, _color)

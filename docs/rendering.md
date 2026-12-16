@@ -36,6 +36,8 @@ Windows 主窗口中的导航视口框由 Avalonia 绘制。平移时只改变�
 
 ## 笔刷与编辑提示
 
+文档笔刷通过共享材质参数控制可见性。切换只发布新的材质表快照，沿用几何页、实例范围和绘制计划。Stroke 与 Fill 在顶点阶段读取材质槽；同一批次中允许交错使用不同的笔刷。可见性不属于每个 Shape 的颜色参数，也不触发逐 Shape 的外观通知。样张和编辑辅助图形使用始终可见的默认槽。
+
 文档、工具预览和笔刷样张支持 Vanilla、Stamp、Airbrush 及其橡皮模式。印章间距和虚线长度以局部笔刷半径为单位，沿整条笔画连续计数。印章和遮罩读取图像的线性红通道；同一张图作为彩色图层显示时按 sRGB 解释。删除仍在使用的笔刷后，笔画显示红色虚线，填色区域显示移动的斜纹。
 
 工具用 `StrokeView.SetPaths(paths, radius)` 画互不相连的折线，用 `PointView.SetPoints(centers, radius)` 批量画独立圆点，再用 `scene.Add(view)` 挂到场景根上。单个采样的笔画仍用 `StrokeView.SetGeometry`，保留笔刷和压力。`StrokeMaterial.Wireframe` 和 `DashedWireframe` 保持屏幕线宽；`WireframeDots` 在画布缩放低于 150% 时随画布缩小。

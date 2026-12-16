@@ -451,4 +451,6 @@ Whether it gets thinner or lighter depends on the brush's pressure settings.</va
   <data name="Hold to compare" xml:space="preserve"><value>Hold to compare</value></data>
   <data name="Apply" xml:space="preserve"><value>Apply</value></data>
   <data name="Shared cel warning" xml:space="preserve"><value>Editing a shared cel also changes other frames that use it.</value></data>
+  <data name="ToggleBrushVisibility" xml:space="preserve"><value>Show or hide all shapes that use this brush in the document</value></data>
+  <data name="ShowAllBrushes" xml:space="preserve"><value>Show all brushes in this document</value></data>
 </root>

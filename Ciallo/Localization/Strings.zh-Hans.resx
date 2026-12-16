@@ -451,4 +451,6 @@ Ciallo特有的技术由开发者Shen Ciao研发 - 因爱而生，靠您的捐�
   <data name="Hold to compare" xml:space="preserve"><value>按住对比原图</value></data>
   <data name="Apply" xml:space="preserve"><value>应用</value></data>
   <data name="Shared cel warning" xml:space="preserve"><value>修改共用的赛璐珞也会影响使用它的其他帧。</value></data>
+  <data name="ToggleBrushVisibility" xml:space="preserve"><value>显示或隐藏整份文档中使用这支笔刷的所有形状</value></data>
+  <data name="ShowAllBrushes" xml:space="preserve"><value>显示文档中的全部笔刷</value></data>
 </root>

@@ -15,7 +15,7 @@ public sealed class FillBrushPrefab(string name = "") : BrushPrefab
     protected internal override void CreateRuntime(Entity target, Entity document)
     {
         var settings = target.Get<FillBrushSetting>();
-        target.Add(new FillMaterial(settings));
+        target.Add(new FillMaterial(settings) { Shared = new MaterialState(target.Get<CommonBrushSetting>()).AddTo(target) });
 
         // A swatch background has no contour. Polygon AA would fade its outermost texels.
         var halfSize = new Vector2(SampleFrame.Width, SampleFrame.Height) / 2;
@@ -31,7 +31,7 @@ public sealed class FillBrushPrefab(string name = "") : BrushPrefab
         return ImageTexture.Load(stream);
     });
 
-    public override void CreateData(Entity target, Entity copyEntity = default, Func<Entity, Entity>? remapReference = null)
+    protected override void AddBrushSetting(Entity target, Entity copyEntity)
     {
         var brush = copyEntity.IsNull
             ? new FillBrushSetting { Name = { Value = name }, MarkerTexture = { Value = DefaultMarker.Value } }

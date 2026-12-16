@@ -28,9 +28,10 @@ DuckDbProjectSerializer.Save(data, outputPath);
 
 `.ciallo` 的 `metadata` 表用 `ciallo_version` 记录最后一次保存它的 Ciallo 产品版本，
 用 `format_version` 决定如何读取文件。读取不依赖 `ciallo_version`。
-支持 `ciallo-project-duckdb` 格式 1（Ciallo v0.0.4）、2 和 3，保存时只写格式 3。旧格式的画板中心位于文档原点。
+支持 `ciallo-project-duckdb` 格式 1（Ciallo v0.0.4）到 4，保存时只写格式 4。格式 1、2 的画板中心位于文档原点。
 需要继续用 Ciallo v0.0.4 编辑时，请另存新文件，保留原件。
 
+- 版本 4 起，`CommonBrushSetting` 保存每支文档笔刷的可见性。版本 1–3 的笔刷默认可见。
 - 版本 1 的贝塞尔参数曲线在导入时转换为折线，再拟合为最多 4 个内部节点加两个
   端点的自然三次样条；另存后加载直接读取拟合节点，不再次拟合。
 - 版本 1 的图片载荷用 MessagePack 封装 PNG，版本 2 起直接存储 PNG。

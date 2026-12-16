@@ -42,6 +42,23 @@ public sealed class DocumentPersistenceTests
     }
 
     [Fact]
+    public void DocumentBrushVisibilitySurvivesSaveAndReopeningTheWorkingDocument()
+    {
+        using var files = new ProjectFiles();
+        using var data = CreateDocument();
+        data.Document.Get<BrushManager>().StrokeBrushes.Single().Get<CommonBrushSetting>().IsVisible.Value = false;
+        DuckDbProjectSerializer.Save(data, files.Path);
+        try
+        {
+            AppDocumentManager.Open(files.Path);
+            var brushes = AppDocumentManager.WorkingDocument.CurrentValue.Get<BrushManager>();
+            Assert.False(brushes.StrokeBrushes.Single().Get<CommonBrushSetting>().IsVisible.Value);
+            Assert.True(brushes.FillBrushes.Single().Get<CommonBrushSetting>().IsVisible.Value);
+        }
+        finally { AppDocumentManager.Close(); }
+    }
+
+    [Fact]
     public void Ciallo004DocumentLoadsWithDefaultColorsAndPreservesStrokeColorOnSave()
     {
         using var files = new ProjectFiles();
@@ -83,7 +100,7 @@ public sealed class DocumentPersistenceTests
         using (var command = db.CreateCommand())
         {
             command.CommandText = "SELECT value FROM metadata WHERE key = 'format_version'";
-            Assert.Equal("3", command.ExecuteScalar());
+            Assert.Equal(DuckDbProjectSerializer.FormatVersion.ToString(), command.ExecuteScalar());
             command.CommandText = "SELECT value FROM metadata WHERE key = 'ciallo_version'";
             Assert.Equal(AppVersion.Release, command.ExecuteScalar());
         }
@@ -104,6 +121,7 @@ public sealed class DocumentPersistenceTests
         using var data = DataWorld.CreateEmpty();
         var brush = data.World.Create();
         brush.Tag<ToSerializeTag>();
+        brush.Add(new CommonBrushSetting());
         brush.Add(new StrokeBrushSetting());
         var settings = brush.Get<StrokeBrushSetting>();
         settings.StampTexture.Value = new ImageTexture(2, 1, Pixels);
@@ -115,6 +133,7 @@ public sealed class DocumentPersistenceTests
         {
             Sql(db, $$"""
                 UPDATE metadata SET value = '{{version}}' WHERE key = 'format_version';
+                DROP TABLE component_CommonBrushSetting;
                 ALTER TABLE component_DocumentSetting DROP ArtboardBounds;
                 ALTER TABLE component_DocumentSetting ADD ReferenceSize STRUCT(x FLOAT, y FLOAT);
                 UPDATE component_DocumentSetting SET ReferenceSize = {x: 51, y: 73};
@@ -138,6 +157,7 @@ public sealed class DocumentPersistenceTests
         }
 
         using var loaded = DuckDbProjectSerializer.Load(files.Path);
+        Assert.True(loaded.Document.Get<BrushManager>().StrokeBrushes.Single().Get<CommonBrushSetting>().IsVisible.Value);
         var migrated = loaded.Document.Get<BrushManager>().StrokeBrushes.Single().Get<StrokeBrushSetting>();
         var curve = migrated.Pressure2RadiusCurve.Value;
         Assert.Equal(new Vector2(0, .25f), curve[0]);
@@ -242,12 +262,14 @@ public sealed class DocumentPersistenceTests
         var data = DataWorld.CreateEmpty();
         var brush = data.World.Create();
         brush.Tag<ToSerializeTag>();
+        brush.Add(new CommonBrushSetting());
         brush.Add(new StrokeBrushSetting());
         brush.Get<StrokeBrushSetting>().Color.Value = new(.31f, .27f, .49f, .01f);
         brush.Get<StrokeBrushSetting>().IndependentRadius.Value = 3.25f;
         brush.Get<StrokeBrushSetting>().StampTexture.Value = new(2, 1, Pixels);
         var fillBrush = data.World.Create();
         fillBrush.Tag<ToSerializeTag>();
+        fillBrush.Add(new CommonBrushSetting());
         fillBrush.Add(new FillBrushSetting());
         data.Document.Get<BrushManager>().StrokeBrushes.Add(brush);
         data.Document.Get<BrushManager>().FillBrushes.Add(fillBrush);

@@ -141,6 +141,7 @@ internal sealed class BucketPaint : CapturingInteraction
     public override void Start(ToolCursor c)
     {
         _brush = Document.Get<SelectionManager>().WorkingFillBrush.Value;
+        FillMaterial.From(_brush).Shared?.PreviewPainting(_lifetime);
         _color = Document.Get<ColorManager>().CurrentColor.Value;
         _bottom = Tool.PlaceAtBottom.Value;
         _preview = new(FillMaterial.From(_brush)) { ShapeColor = _color };
@@ -189,6 +190,7 @@ internal sealed class BucketPaint : CapturingInteraction
             : () =>
             {
                 using var cmd = CommandBuffer.Begin(Document, "Bucket fill");
+                BrushEdits.Reveal(cmd, _brush);
                 for (int i = 0; i < rings.Length; i++)
                 {
                     var ring = rings[i];

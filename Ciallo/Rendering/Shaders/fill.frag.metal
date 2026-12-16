@@ -5,7 +5,12 @@
 
 using namespace metal;
 
-struct _6
+struct _4
+{
+    uint _m0;
+};
+
+struct _8
 {
     float2 _m0;
     float2 _m1;
@@ -16,7 +21,7 @@ struct _6
     uint _m6;
 };
 
-struct _8
+struct _10
 {
     float4 _m0;
     float4 _m1;
@@ -24,45 +29,50 @@ struct _8
     uint _m3;
 };
 
-struct _11
+struct _13
 {
-    _6 _m0;
+    _4 _m0[1];
+};
+
+struct _16
+{
+    _8 _m0;
 };
 
 struct fragmentMain_out
 {
-    float4 m_211 [[color(0)]];
+    float4 m_236 [[color(0)]];
 };
 
 struct fragmentMain_in
 {
-    float4 m_204 [[user(locn0), flat]];
-    float m_206 [[user(locn1)]];
-    uint m_209 [[user(locn2)]];
+    float4 m_229 [[user(locn0), flat]];
+    float m_231 [[user(locn1)]];
+    uint m_234 [[user(locn2)]];
 };
 
 static inline __attribute__((always_inline))
-float _33(float2 _32, constant _11& _10)
+float _38(float2 _37, constant _16& _15)
 {
-    float2 _62 = fract(((_32 * _10._m0._m2) / float2(64.0)) + (float2(0.4000000059604644775390625, -0.4000000059604644775390625) * _10._m0._m3)) - float2(0.5);
-    return float(abs(((float2(_62.x + _62.y, _62.y - _62.x) * 1.41421353816986083984375) / float2(0.032999999821186065673828125, 0.4000000059604644775390625)).y) < 0.100000001490116119384765625);
+    float2 _67 = fract(((_37 * _15._m0._m2) / float2(64.0)) + (float2(0.4000000059604644775390625, -0.4000000059604644775390625) * _15._m0._m3)) - float2(0.5);
+    return float(abs(((float2(_67.x + _67.y, _67.y - _67.x) * 1.41421353816986083984375) / float2(0.032999999821186065673828125, 0.4000000059604644775390625)).y) < 0.100000001490116119384765625);
 }
 
-fragment fragmentMain_out fragmentMain(fragmentMain_in in [[stage_in]], constant _11& _10 [[buffer(0)]], float4 gl_FragCoord [[position]])
+fragment fragmentMain_out fragmentMain(fragmentMain_in in [[stage_in]], constant _16& _15 [[buffer(0)]], float4 gl_FragCoord [[position]])
 {
-    float _214 = 0.0;
+    float _239 = 0.0;
     fragmentMain_out out = {};
-    _8 _201 = _8{ gl_FragCoord, in.m_204, in.m_206, in.m_209 };
-    float _217 = _201._m2;
-    float4 _218 = _201._m1;
-    float _219 = _218.w;
-    _214 = _219 * (_217 + (((_219 * _219) * _217) * (1.0 - _217)));
-    if (_201._m3 != 0u)
+    _10 _226 = _10{ gl_FragCoord, in.m_229, in.m_231, in.m_234 };
+    float _242 = _226._m2;
+    float4 _243 = _226._m1;
+    float _244 = _243.w;
+    _239 = _244 * (_242 + (((_244 * _244) * _242) * (1.0 - _242)));
+    if (_226._m3 != 0u)
     {
-        float2 _239 = (_201._m0.xy - (_10._m0._m0 * 0.5)) / float2(_10._m0._m2);
-        _214 *= _33(_10._m0._m1 + ((_10._m0._m4 * _239.x) + (_10._m0._m5 * _239.y)), _10);
+        float2 _264 = (_226._m0.xy - (_15._m0._m0 * 0.5)) / float2(_15._m0._m2);
+        _239 *= _38(_15._m0._m1 + ((_15._m0._m4 * _264.x) + (_15._m0._m5 * _264.y)), _15);
     }
-    out.m_211 = float4(_201._m1.xyz * _214, _214);
+    out.m_236 = float4(_226._m1.xyz * _239, _239);
     return out;
 }
 

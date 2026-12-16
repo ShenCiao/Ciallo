@@ -17,9 +17,10 @@ internal readonly record struct PaintStep(PaintOp Op, int Target, int First = 0,
     public bool IsComposite => Op == PaintOp.Composite || InPlace;
 }
 internal readonly record struct BrushTexturePair(int Stamp, int Mask);
+internal readonly record struct MaterialUniform(uint Visible);
 internal readonly record struct BrushUniform(Vector4 Color, float Density, BrushFlags Flags, uint Erase, uint CurveIndex,
     BrushRenderingType Type, StampFlags StampFlags, float Interval, float Rotation, float Noise, float Dash, float Gap, float Speed,
-    uint ScreenRadius, float MinScreenZoom = 0, uint Pad1 = 0, uint Pad2 = 0);
+    uint ScreenRadius, float MinScreenZoom = 0, uint MaterialIndex = 0, uint Pad2 = 0);
 internal readonly record struct Segment(Vector2 Start, Vector2 End, Vector2 Radii, Vector2 Pressure, int Brush, float N0 = 0, float N1 = 0, int Pad = 0)
 {
     public static Segment Dot(Vector2 center, float radius, float pressure, int brush) =>
@@ -38,13 +39,14 @@ internal readonly record struct FillPatch
     public readonly Vector4 Color;
     public readonly uint Flags;
     public readonly Vector3 JoinA, JoinB, JoinC;
+    public readonly uint MaterialIndex;
 
-    public FillPatch(Vector2 a, Vector2 b, Vector2 c, Vector4 color, uint flags, Vector3 joinA, Vector3 joinB, Vector3 joinC) =>
-        (A, B, C, Color, Flags, JoinA, JoinB, JoinC) = (a, b, c, color, flags, joinA, joinB, joinC);
+    public FillPatch(Vector2 a, Vector2 b, Vector2 c, Vector4 color, uint flags, Vector3 joinA, Vector3 joinB, Vector3 joinC, uint materialIndex = 0) =>
+        (A, B, C, Color, Flags, JoinA, JoinB, JoinC, MaterialIndex) = (a, b, c, color, flags, joinA, joinB, joinC, materialIndex);
     internal static readonly FillAttribute[] Layout = [
         At(nameof(A), FillFormat.Float2), At(nameof(B), FillFormat.Float2), At(nameof(C), FillFormat.Float2),
         At(nameof(Color), FillFormat.Float4), At(nameof(Flags), FillFormat.UInt), At(nameof(JoinA), FillFormat.Float3),
-        At(nameof(JoinB), FillFormat.Float3), At(nameof(JoinC), FillFormat.Float3)];
+        At(nameof(JoinB), FillFormat.Float3), At(nameof(JoinC), FillFormat.Float3), At(nameof(MaterialIndex), FillFormat.UInt)];
     private static FillAttribute At(string field, FillFormat format) => new(format, (int)Marshal.OffsetOf<FillPatch>(field));
 }
 
@@ -93,7 +95,7 @@ internal sealed class PaintScene
             if (builder.LiveBounds.Contains(i)) DrawBounds[i] = PaintBounds.Viewport;
             else if (Draws[i].Op == PaintOp.Image) DrawBounds[i] = Images[Draws[i].First].Bounds;
         }
-        Edits = new(this, builder.Lines, builder.Fills, builder.ImageSlots, builder.Styles, builder.LiveBounds);
+        Edits = new(this, builder.Lines, builder.Fills, builder.ImageSlots, builder.Styles, builder.Shared, builder.LiveBounds);
         Playback = new(this, null, frame);
     }
 
@@ -110,7 +112,7 @@ internal sealed class PaintScene
         Images = [.. resident.Images, .. b.Images]; Textures = [.. resident.Textures, .. b.Textures];
         BrushTextures = [.. resident.BrushTextures, .. b.BrushTextures];
         DrawBounds = [.. resident.DrawBounds, .. Enumerable.Repeat(PaintBounds.Viewport, b.Steps.Count)];
-        Edits = new(this, b.Lines, b.Fills, b.ImageSlots, b.Styles, b.LiveBounds, resident.Edits);
+        Edits = new(this, b.Lines, b.Fills, b.ImageSlots, b.Styles, b.Shared, b.LiveBounds, resident.Edits);
         Playback = new(this, null, frame);
     }
 
@@ -128,6 +130,18 @@ internal sealed class PaintScene
         public readonly List<ImageSlot> ImageSlots = [];
         public readonly HashSet<int> LiveBounds = [];
         public readonly Dictionary<BrushPrimitiveView, int> Styles = [];
+        // Slot zero is always visible: tool guides, missing brushes and library samples.
+        public readonly Dictionary<MaterialState, int> Shared = [];
+        private PaintEditIndex? _resident;
+        private int SharedSlot(BrushMaterial? material)
+        {
+            if (material?.Shared is not { } state) return 0;
+            if (Shared.TryGetValue(state, out int slot)) return slot;
+            if (_resident != null && _resident.TryGetMaterialSlot(state, out slot)) return slot;
+            observe?.Invoke(state);
+            Shared.Add(state, slot = (_resident?.Initial.Materials.Length ?? 1) + Shared.Count);
+            return slot;
+        }
         private readonly Dictionary<StrokeMaterial, (uint Curve, int Pair)> _materials = [];
         private readonly Dictionary<(StrokeMaterial, Vector4), int> _staticStyles = [];
         public readonly SortedSet<int> Keys = [int.MinValue];
@@ -140,6 +154,7 @@ internal sealed class PaintScene
         {
             _inserting = true; _drawBase = resident.Draws.Length; _brushBase = resident.Brushes.Length;
             _textureBase = resident.Textures.Length; _pairBase = resident.BrushTextures.Length;
+            _resident = resident.Edits;
             _curveBase = resident.CurveCount; _imageBase = resident.Images.Length;
             return Visit(resident.Root);
             PaintLayer Visit(PaintLayer old)
@@ -260,7 +275,7 @@ internal sealed class PaintScene
             int local = index - _brushBase;
             if (local >= Brushes.Count) { CollectionsMarshal.SetCount(Brushes,local+1); CollectionsMarshal.SetCount(_brushPairs,local+1); }
             _brushPairs[local] = resources.Pair;
-            Brushes[local] = parameters with { CurveIndex = resources.Curve };
+            Brushes[local] = parameters with { CurveIndex = resources.Curve, MaterialIndex = (uint)SharedSlot(material) };
             return index;
         }
 
@@ -291,12 +306,13 @@ internal sealed class PaintScene
                     Images.Add(image);
                 }
             }
-            else if (view is IInstanceSource<FillPatch>)
+            else if (view is PolygonFillView polygon)
             {
+                int slot = SharedSlot(polygon.Material);
                 AddDraw(PaintOp.Fill, 0, live);
                 int draw = _drawBase + Steps.Count - 1;
-                if (_inserting) Fills.Add(new(view,draw,0,0,0,PaintBounds.Empty));
-                else FillParts.Add(new(layer,view,draw,0));
+                if (_inserting) Fills.Add(new(view,draw,0,0,slot,PaintBounds.Empty));
+                else FillParts.Add(new(layer,view,draw,slot));
             }
             else throw new NotSupportedException($"No drawing primitive for {view.GetType().Name}.");
         }

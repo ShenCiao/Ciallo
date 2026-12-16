@@ -27,9 +27,16 @@ public static partial class AppDocumentManager
         var brushes = source.Get<BrushManager>();
         target.Get<BrushManager>().CurrentStrokeRadius.Value = brushes.CurrentStrokeRadius.Value;
         foreach (var brush in brushes.StrokeBrushes)
-            map.Add(brush, AddObject(target, new StrokeBrushPrefab(), copyEntity: brush));
+            RestoreBrush(brush, new StrokeBrushPrefab());
         foreach (var brush in brushes.FillBrushes)
-            map.Add(brush, AddObject(target, new FillBrushPrefab(), copyEntity: brush));
+            RestoreBrush(brush, new FillBrushPrefab());
+
+        void RestoreBrush(Entity brush, BrushPrefab prefab)
+        {
+            var restored = AddObject(target, prefab, copyEntity: brush);
+            restored.Get<CommonBrushSetting>().IsVisible.Value = brush.Get<CommonBrushSetting>().IsVisible.Value;
+            map.Add(brush, restored);
+        }
 
         // Preorder preserves sibling order and prepares each parent before its children.
         var pending = new Stack<Entity>();

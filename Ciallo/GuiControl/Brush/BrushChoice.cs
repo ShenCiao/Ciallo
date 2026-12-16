@@ -12,5 +12,6 @@ internal sealed record BrushChoice(
     StrokeBrushSetting? Library = null
 )
 {
+    public BindableReactiveProperty<bool>? Visibility => Document.IsNull ? null : Brush.Get<CommonBrushSetting>().IsVisible;
     public BrushPreview Preview => Brush.Get<BrushPreview>();
 }

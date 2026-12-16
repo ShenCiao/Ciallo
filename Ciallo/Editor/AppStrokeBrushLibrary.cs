@@ -37,7 +37,7 @@ internal static class AppStrokeBrushLibrary
             // Only runtime components belong to this entity. Removing a library entry must
             // not dispose settings that a history entry can insert again on undo.
             entity = _world.Create();
-            StrokeBrushPrefab.AttachRuntime(entity, settings, _color, Observable.Return(BrushManager.DefaultStrokeRadius));
+            StrokeBrushPrefab.AttachSample(entity, settings, _color, Observable.Return(BrushManager.DefaultStrokeRadius));
             _entities.Add(settings, entity);
             return entity;
         }

@@ -24,7 +24,7 @@
           <Button Classes="iconOnly needsDocument" Content="{loc:Tr Move brush later}" ContentTemplate="{StaticResource BrushMoveLaterIcon}" Click="MoveDocumentDown"/>
         </StackPanel>
       </ScrollViewer>
-      <local:BrushGridList x:Name="DocumentList" Grid.Row="1" Grid.Column="1"/>
+      <local:BrushGridList local:BrushTile.Eye="Toggle" x:Name="DocumentList" Grid.Row="1" Grid.Column="1"/>
       <WrapPanel Grid.Row="2" Grid.Column="1" Classes="actions">
         <Button Classes="iconOnly needsDocument" Content="{loc:Tr Copy to library →}" ContentTemplate="{StaticResource BrushCopyToLibraryIcon}" Click="CopyToLibrary"/>
         <Button Classes="iconOnly needsDocument needsLibrary" Content="{loc:Tr Replace library selection →}" ContentTemplate="{StaticResource BrushReplaceInLibraryIcon}" Click="ReplaceLibrarySelection"/>

@@ -81,6 +81,38 @@ public class PaintMigrationTests
     }
 
     [AvaloniaFact]
+    public void BrushEyeChangesTheDocumentWithoutSelectingOrDraggingTheTile()
+    {
+        var doc = AppDocumentManager.Create("Visibility");
+        using var options = new DocumentBrushOptions(doc, stroke: true);
+        var editor = new DocumentBrushEditor { Stroke = true, Content = options };
+        var window = new Window { Content = editor, Width = 330, Height = 480 };
+        try
+        {
+            var working = doc.Get<SelectionManager>().WorkingStrokeBrush;
+            var first = working.Value;
+            CommandBuffer.Begin(doc, "Add brush").AddStrokeBrush(out var second, "Second").Commit();
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            var list = Assert.Single(editor.GetVisualDescendants().OfType<BrushGridList>());
+            var eye = list.Grid.Children[1].GetVisualDescendants().OfType<Button>().Single(b => b.Classes.Contains("brushEye"));
+            Assert.True(eye.IsEffectivelyVisible);
+            var at = eye.TranslatePoint(new Point(eye.Bounds.Width / 2, eye.Bounds.Height / 2), window)!.Value;
+            window.MouseDown(at, MouseButton.Left);
+            window.MouseUp(at, MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+            Assert.False(second.Get<CommonBrushSetting>().IsVisible.Value);
+            Assert.Equal(first, working.Value);
+            Assert.Equal(second, options.Choices[1].Brush);
+            Assert.False(eye.Classes.Contains("shown"));
+            options.History.Undo();
+            Assert.True(second.Get<CommonBrushSetting>().IsVisible.Value);
+            Assert.True(eye.Classes.Contains("shown"));
+        }
+        finally { window.Close(); AppDocumentManager.Close(); }
+    }
+
+    [AvaloniaFact]
     public void DraggingABrushKeepsTilesAndSelectionInSyncThroughUndoAndRedo()
     {
         var doc = AppDocumentManager.Create("Reorder brushes");
@@ -430,7 +462,11 @@ public class PaintMigrationTests
         var doc = AppDocumentManager.Create("Paint");
         try
         {
-            var layer = doc.Get<SelectionManager>().PrimaryLayer;
+            var selection = doc.Get<SelectionManager>();
+            var brush = (toolId == ToolId.PaintStroke ? selection.WorkingStrokeBrush : selection.WorkingFillBrush).Value;
+            var visible = brush.Get<CommonBrushSetting>().IsVisible;
+            visible.Value = false;
+            var layer = selection.PrimaryLayer;
             using var input = new TestToolViewport(doc, toolId);
             var a = new ToolCursor
             {
@@ -449,6 +485,7 @@ public class PaintMigrationTests
             }
             Draw();
             InteractionManager.Cancel();
+            Assert.False(visible.Value);
             Assert.Empty(layer.Node().Children);
             Draw();
             InteractionManager.DispatchMouseButton(MouseButton.Left, false, c);
@@ -463,10 +500,13 @@ public class PaintMigrationTests
                     shape.Get<StrokeSetting>().Brush.Value
                 );
             var history = doc.Get<CommandManager>();
+            Assert.True(visible.Value);
             Assert.Equal(1, history.Count);
             history.Undo();
+            Assert.False(visible.Value);
             Assert.Empty(layer.Node().Children);
             history.Redo();
+            Assert.True(visible.Value);
             Assert.Equal(shape, Assert.Single(layer.Node().Children));
         }
         finally

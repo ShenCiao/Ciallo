@@ -5,6 +5,29 @@ namespace Ciallo.Command;
 
 internal static class BrushEdits
 {
+    internal static void ToggleVisibility(Entity document, Entity brush)
+    {
+        var visible = brush.Get<CommonBrushSetting>().IsVisible;
+        using var cmd = CommandBuffer.Begin(document, "Toggle brush visibility");
+        cmd.Set(visible, !visible.Value).Commit(CommitPolicy.Group("Brush visibility"));
+    }
+
+    internal static void ShowAll(Entity document)
+    {
+        var brushes = document.Get<BrushManager>();
+        using var cmd = CommandBuffer.Begin(document, "Show all brushes");
+        foreach (var brush in brushes.StrokeBrushes.Concat(brushes.FillBrushes))
+            Reveal(cmd, brush);
+        cmd.Commit();
+    }
+
+    internal static void Reveal(CommandBuffer cmd, Entity brush)
+    {
+        if (brush.IsNull) return; // An unassigned fill uses the built-in hint material.
+        var visible = brush.Get<CommonBrushSetting>().IsVisible;
+        if (!visible.Value) cmd.Set(visible, true);
+    }
+
     internal static Entity AddDocumentStrokeBrush(Entity document, StrokeBrushSetting source, int at = -1)
     {
         var palette = document.Get<BrushManager>().StrokeBrushes;

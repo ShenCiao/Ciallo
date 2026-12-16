@@ -22,11 +22,90 @@ public sealed class CanvasViewportTests
 
     private static Frent.Entity Brush(DataWorld data, StrokeBrushSetting settings)
     {
-        var e = data.World.Create(settings); new StrokeBrushPrefab().CreateRuntime(e, data.Document); return e;
+        var e = data.World.Create(settings, new CommonBrushSetting()); new StrokeBrushPrefab().CreateRuntime(e, data.Document); return e;
     }
     private static Frent.Entity Brush(DataWorld data, FillBrushSetting settings)
     {
-        var e = data.World.Create(settings); new FillBrushPrefab().CreateRuntime(e, data.Document); return e;
+        var e = data.World.Create(settings, new CommonBrushSetting()); new FillBrushPrefab().CreateRuntime(e, data.Document); return e;
+    }
+
+    [AvaloniaFact]
+    public void SharedBrushTogglesPreserveMixedDrawsGeometryAndPreviousFrames()
+    {
+        using var data = DataWorld.CreateEmpty();
+        var doc = data.Document;
+        using var history = new CommandManager(doc); doc.Add(history);
+        CommandBuffer.Begin(doc, "Mixed brushes").AddShapeLayer(out var layer, doc)
+            .AddStrokeBrush(out var a).AddStrokeBrush(out var b).AddFillBrush(out var c).AddFillBrush(out var d)
+            .AddStroke(out var x, layer, a).SetSamples(x, [new(-15,-8),new(-15,2)], [2,2])
+            .AddStroke(out var y, layer, b).SetSamples(y, [new(0,-8),new(0,2)], [2,2])
+            .AddStroke(out var z, layer, a).SetSamples(z, [new(15,-8),new(15,2)], [2,2])
+            .AddFilledPolygon(out var p, layer, c).SetSamples(p, [new(-20,9),new(-10,9),new(-15,21)])
+            .AddFilledPolygon(out var q, layer, d).SetSamples(q, [new(-5,9),new(5,9),new(0,21)])
+            .AddFilledPolygon(out var t, layer, c).SetSamples(t, [new(10,9),new(20,9),new(15,21)]).Commit();
+        using var document = new DocumentView(doc);
+        var version = document.Version;
+        var scene = version.Scene;
+        var before = scene.Edits.Current;
+        Assert.Equal(2, scene.Draws.Length);
+        using var canvas = new CanvasScene(); canvas.Add(document);
+        using var temporary = x.Get<StrokeView>().Geometry.In(canvas);
+        temporary.Value = default;
+        var preview = canvas.Read().ContentFrame;
+        Assert.NotSame(before.Lines, preview.Lines);
+        BrushEdits.ToggleVisibility(doc, b);
+        BrushEdits.ToggleVisibility(doc, d);
+        document.FlushPending();
+        var after = scene.Edits.Current;
+        Assert.Same(version, document.Version);
+        var updatedPreview = canvas.Read().ContentFrame;
+        Assert.Same(preview.Lines, updatedPreview.Lines);
+        Assert.Same(after.Materials, updatedPreview.Materials);
+        Assert.Same(before.Steps, after.Steps);
+        Assert.Same(before.DrawBounds, after.DrawBounds);
+        Assert.Same(before.Lines, after.Lines);
+        Assert.Same(before.Fills, after.Fills);
+        Assert.Same(before.Styles, after.Styles);
+        Assert.All(before.Materials, m => Assert.Equal(1u, m.Visible));
+        var lines = scene.LinePages.SelectMany(v => v).Select(s => after.Materials[scene.Brushes[s.Brush].MaterialIndex].Visible);
+        var fills = scene.FillPages.SelectMany(v => v).Select(f => after.Materials[f.MaterialIndex].Visible);
+        Assert.Equal(new uint[] { 1, 0, 1 }, lines);
+        var coverage = fills.ToArray();
+        Assert.Equal(1u, coverage.First());
+        Assert.Equal(0u, coverage[coverage.Length / 2]);
+        Assert.Equal(1u, coverage.Last());
+        history.Undo();
+        document.FlushPending();
+        Assert.Equal(before.Materials, scene.Edits.Current.Materials);
+        Assert.Same(version, document.Version);
+    }
+
+    [AvaloniaFact(Skip = "Requires a Vulkan desktop device", SkipUnless = nameof(RunGpu))]
+    public void HiddenMaterialsKeepRecordedCommandsAndOnlyRemoveTheirOwnPixels()
+    {
+        using var data = DataWorld.CreateEmpty(); var doc = data.Document;
+        using var history = new CommandManager(doc); doc.Add(history);
+        CommandBuffer.Begin(doc,"ink").AddShapeLayer(out var layer, doc).AddStrokeBrush(out var line).AddFillBrush(out var fill)
+            .AddStroke(out var s, layer, line, new(1,0,0,1)).SetSamples(s, [new(-12,-12),new(12,-12)], [5,5], [1,1])
+            .AddFilledPolygon(out var p, layer, fill, new(0,1,0,1)).SetSamples(p, [new(-12,4),new(12,4),new(0,24)]).Commit();
+        using var document = new DocumentView(doc);
+        using var gpu = VulkanGraphicsDevice.Create();
+        using var geometry = new VulkanPaintScene(gpu, document.Version.Scene);
+        using var viewport = new Target(gpu, geometry, 64);
+        viewport.SetCamera(new(Vector2.Zero, 1));
+        var initial = viewport.Draw();
+        var recorded = viewport.EditStats.Recorded;
+        Assert.True(viewport.Alpha(32,20) > 0 && viewport.Alpha(32,44) > 0);
+        for (int i = 0; i < 8; ++i)
+        {
+            BrushEdits.ToggleVisibility(doc, i % 2 == 0 ? line : fill);
+            document.FlushPending();
+            var pixels = viewport.Draw();
+            Assert.Equal(i % 4 >= 2, viewport.Alpha(32,20) > 0);
+            Assert.Equal(i % 4 is 0 or 3, viewport.Alpha(32,44) > 0);
+            if (i % 4 == 3) Assert.Equal(initial, pixels);
+            Assert.Equal(recorded, viewport.EditStats.Recorded);
+        }
     }
 
     [AvaloniaFact(Skip = "Requires a Vulkan desktop device", SkipUnless = nameof(RunGpu))]

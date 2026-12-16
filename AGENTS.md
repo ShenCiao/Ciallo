@@ -27,6 +27,14 @@
 - When the user names one case, consider what other existing cases share the underlying requirement. Discuss that scope up front. When implementing, address those cases together without waiting for the user to name each one. A difference in behavior or cost can justify different designs; superficial similarity alone does not justify a shared abstraction.
 
 
+## Intentionally Unspecified Behavior
+
+Apply this rule only when a product decision explicitly leaves an outcome open. Missing documentation alone does not make a behavior intentionally unspecified.
+
+- Choose the simplest implementation to maintain. All allowed outcomes must avoid crashes and preserve application invariants, document integrity, and undo/redo semantics.
+- Do not add special cases to preserve an incidental outcome or treat a change between allowed outcomes as a regression.
+- Document which decision is left open. Test the guarantees that still apply, without turning one allowed outcome into a requirement.
+
 ## Responsive UI layout
 
 - Do not write code if it has better architecture to write it into axaml .

@@ -39,6 +39,8 @@ internal partial class DocumentBrushEditor : ContentControl
 
     private DocumentBrushOptions Options => (DocumentBrushOptions)Content!;
 
+    private void ShowAllBrushes(object? sender, RoutedEventArgs e) => BrushEdits.ShowAll(Options.Document);
+
     private void NewFillBrush(object? sender, RoutedEventArgs e) => AddFillBrush(default);
 
     private void CopyBrush(object? sender, RoutedEventArgs e)

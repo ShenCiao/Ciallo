@@ -9,7 +9,35 @@ using R3;
 
 namespace Ciallo.Rendering;
 
-internal sealed class StrokeMaterial : RenderResource
+// Shared material edits publish once per scene. In particular they must not notify each
+// PolygonFillView or each stroke's resolved color slot.
+internal sealed class MaterialState : RenderResource
+{
+    private readonly CommonBrushSetting _settings;
+    private bool _painting;
+    internal MaterialUniform Parameters => new(_painting || _settings.IsVisible.Value ? 1u : 0u);
+
+    internal MaterialState(CommonBrushSetting settings)
+    {
+        _settings = settings;
+        Watch(settings.IsVisible, RenderChange.Parameters);
+    }
+
+    // A gesture can be cancelled. Reveal its material for the preview without dirtying the file.
+    internal void PreviewPainting(CompositeDisposable lifetime)
+    {
+        if (_settings.IsVisible.Value) return;
+        Set(ref _painting, true, RenderChange.Parameters);
+        Disposable.Create(() => Set(ref _painting, false, RenderChange.Parameters)).AddTo(lifetime);
+    }
+}
+
+internal abstract class BrushMaterial : RenderResource
+{
+    internal MaterialState? Shared { get; init; }
+}
+
+internal sealed class StrokeMaterial : BrushMaterial
 {
     private readonly StrokeBrushSetting _settings;
     private static readonly ConditionalWeakTable<Vector2[], float[]> Curves = new();
@@ -92,7 +120,7 @@ internal sealed class StrokeMaterial : RenderResource
     internal static StrokeMaterial From(Entity brush) => brush.IsNull ? Missing : brush.Get<StrokeMaterial>();
 }
 
-internal sealed class FillMaterial : RenderResource
+internal sealed class FillMaterial : BrushMaterial
 {
     private readonly FillBrushSetting _settings;
     public Vector4 ResolveColor(Vector4 shape) => _settings.ResolveColor(shape).SrgbToLinear();

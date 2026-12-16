@@ -451,4 +451,6 @@ Cialloのユニークな技術は、開発者Shen Ciaoによって研究・開�
   <data name="Hold to compare" xml:space="preserve"><value>長押しで比較</value></data>
   <data name="Apply" xml:space="preserve"><value>適用</value></data>
   <data name="Shared cel warning" xml:space="preserve"><value>共有セルを編集すると、そのセルを使う他のフレームにも反映されます。</value></data>
+  <data name="ToggleBrushVisibility" xml:space="preserve"><value>このブラシを使ったドキュメント内のすべての図形の表示を切り替える</value></data>
+  <data name="ShowAllBrushes" xml:space="preserve"><value>ドキュメント内のすべてのブラシを表示</value></data>
 </root>

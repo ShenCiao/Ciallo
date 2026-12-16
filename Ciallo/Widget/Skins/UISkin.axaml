@@ -337,7 +337,7 @@
   <Style Selector="Button.colorChip /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="BorderBrush" Value="Transparent"/>
   </Style>
-  <Style Selector="Button.colorChip.selected /template/ ContentPresenter#PART_ContentPresenter, ListBoxItem:selected local|BrushTile, ComboBoxItem:selected local|BrushTile, ToggleButton:checked local|BrushTile">
+  <Style Selector="Button.colorChip.selected /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Border.BorderBrush" Value="{DynamicResource UI.HighlightBrush}"/>
   </Style>
   <!-- Keep the document color beneath Fluent's presenter; only its interaction overlay changes. -->
@@ -378,10 +378,6 @@
     <Setter Property="Border.Background" Value="{DynamicResource UI.ChoicePressedBrush}"/>
   </Style>
   <Style Selector="w|IndentGuide"><Setter Property="BarBrush" Value="{DynamicResource UI.EdgeBrush}"/></Style>
-  <Style Selector=":is(w|ScalingTileGrid)">
-    <Setter Property="HorizontalSpacing" Value="{DynamicResource UI.ItemSpacing}"/>
-    <Setter Property="VerticalSpacing" Value="{DynamicResource UI.ItemSpacing}"/>
-  </Style>
   <Style Selector="WrapPanel.actions">
     <Setter Property="ItemSpacing" Value="{DynamicResource UI.ItemSpacing}"/>
     <Setter Property="LineSpacing" Value="{DynamicResource UI.ItemSpacing}"/>

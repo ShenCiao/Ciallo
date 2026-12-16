@@ -1,0 +1,14 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:local="using:Ciallo.GuiControl">
+  <ControlTheme x:Key="{x:Type local:BrushTileGrid}" TargetType="local:BrushTileGrid">
+    <Setter Property="HorizontalSpacing" Value="{DynamicResource UI.ItemSpacing}"/>
+    <Setter Property="VerticalSpacing" Value="{DynamicResource UI.ItemSpacing}"/>
+  </ControlTheme>
+
+  <ItemsPanelTemplate x:Key="BrushTileGridTemplate">
+    <local:BrushTileGrid/>
+  </ItemsPanelTemplate>
+  <Design.PreviewWith>
+    <local:BrushGridList Design.Width="310"/>
+  </Design.PreviewWith>
+</ResourceDictionary>

@@ -20,6 +20,7 @@
     </ControlTheme>
   </Styles.Resources>
   <Style Selector="FlyoutPresenter.colorPicker">
+    <Setter Property="Padding" Value="0"/>
     <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
   </Style>
 </Styles>

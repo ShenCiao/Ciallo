@@ -36,7 +36,7 @@ public partial class MainWindow
             bool exported = NativeMenu.GetIsNativeMenuExported(this);
             foreach (var (item, key) in shortcuts)
             {
-                var gesture = key.Gestures.FirstOrDefault();
+                var gesture = key.MenuGesture;
                 item.Gesture = exported ? null : gesture;
                 item.Header = exported && gesture != null ? $"{key.Label}    {gesture.ToString("p", null)}" : key.Label;
             }

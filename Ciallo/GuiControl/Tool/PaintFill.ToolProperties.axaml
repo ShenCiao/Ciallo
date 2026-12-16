@@ -28,6 +28,6 @@
         </ComboBox>
       </w:PropertyRow>
     </StackPanel>
-    <local:DocumentBrushEditor/>
+    <local:DocumentBrushEditor w:ScalingTileGrid.ColumnWidthAtWrapEms="8"/>
   </StackPanel>
 </DataTemplate>

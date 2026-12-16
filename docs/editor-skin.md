@@ -42,7 +42,7 @@ resources.Remove("Dock.ActiveHeaderColor"); // 恢复调色表中的值
 | 你看到什么 | 去改哪个值 |
 | --- | --- |
 | 调整图标大小 | `IconSize`：操作图标和色板色样的边长。图形在点击区域内居中，剩余空间就是留白；文字按钮仍用 `ButtonPadding`。 |
-| 笔刷预览与点击区域 | `ScalingTileGrid` 按 `PreferredColumnEms` 和 `MaxColumnEms` 换列，列数不变时等分行宽。`UI.Inset` 调按钮到选中框的留白，`UI.CompactPadding` 调框到图像的留白。预览等比适配框内空间；要单独调整填充或描边的宽高比，改对应的 `FillBrushPrefab` 或 `StrokeBrushPrefab` 中的 `SampleSize`。纹理分辨率不决定列宽。 |
+| 笔刷预览与点击区域 | `ScalingTileGrid.ColumnWidthAtWrapEms` 指新增一列时每个按钮的宽度（以字号为单位，含内边距，不含列间距）。在使用网格的 AXAML 上设置 `w:ScalingTileGrid.ColumnWidthAtWrapEms`，子网格继承该值。各工具在自己的 `*.ToolProperties.axaml` 调整，右键弹窗在 `ToolPopupPresenter.axaml` 调整，笔刷库两栏共用 `BrushLibraryView.axaml` 的设置。`BrushTileGrid.axaml` 定义共享模板和间距。各列均分行宽，末行保留空位，极窄时单列继续缩小。`UI.Inset` 调按钮到选中框的留白，`UI.CompactPadding` 调框到图像的留白。`SampleFrame` 定义预览的取景范围和比例；纹理按单列换成两列前的最大按钮宽度和显示缩放等比渲染，同一笔刷复用已请求的最高分辨率。 |
 | 图层条、时间线轨道行之间的上下空隙 | `LayerRowSpacing`：只调相邻行之间的距离。眼睛、选中、类型和蒙版图标使用 `IconSize`。 |
 | 图层树、轨道树的横向缩进 | `LayerIndentWidth` 调一级缩进的宽度，`LayerIndentLineWidth` 调竖虚线的线宽（`0` 隐藏线但保留缩进）。折叠按钮占满这一列的宽和所在行的高；`LayerFoldIconSize` 单独调箭头大小，不超过列宽。收起和展开只改变方向。叶子行在祖先缩进后只加半级，不留折叠按钮。 |
 | 调整图标按钮的标准边长 | `IconOnlyButtonMinSize`：图标按钮可点击区域的最小边长。容器仍可拉伸按钮；色板中的加号和色样保持同一格的最小尺寸。 |

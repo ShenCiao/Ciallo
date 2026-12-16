@@ -5,18 +5,20 @@ using Avalonia.Input;
 
 namespace Ciallo.Widget;
 
-/// <summary>Tiles grow and shrink to share the row between column changes. The preferred
-/// width sets the wrap point, not the tile size. Children own their aspect ratio and padding.</summary>
+/// <summary>Fit as many equal columns as the row allows, then share the remaining width.
+/// A partial row keeps its empty slots so adding a tile never resizes its neighbours.
+/// Children own their aspect ratio and padding.</summary>
 /// <remarks>In a ScrollViewer, reserve vertical scrollbar space with VerticalScrollBarVisibility=Visible
 /// to prevent width/height oscillation at the overflow threshold.</remarks>
 public class ScalingTileGrid : Panel, INavigableContainer
 {
-    public static readonly StyledProperty<double> PreferredColumnEmsProperty =
-        AvaloniaProperty.Register<ScalingTileGrid, double>(nameof(PreferredColumnEms), 14,
-            validate: value => double.IsFinite(value) && value > 0);
-    public static readonly StyledProperty<double> MaxColumnEmsProperty =
-        AvaloniaProperty.Register<ScalingTileGrid, double>(nameof(MaxColumnEms), 22.5,
-            validate: value => double.IsFinite(value) && value > 0);
+    // The host sets the density once; grids inside its item templates inherit it.
+    public static readonly AttachedProperty<double> ColumnWidthAtWrapEmsProperty =
+        AvaloniaProperty.RegisterAttached<ScalingTileGrid, Control, double>(nameof(ColumnWidthAtWrapEms), 12,
+            inherits: true, validate: value => double.IsFinite(value) && value > 0);
+    public static double GetColumnWidthAtWrapEms(Control control) => control.GetValue(ColumnWidthAtWrapEmsProperty);
+    public static void SetColumnWidthAtWrapEms(Control control, double value) => control.SetValue(ColumnWidthAtWrapEmsProperty, value);
+
     public static readonly StyledProperty<double> HorizontalSpacingProperty =
         AvaloniaProperty.Register<ScalingTileGrid, double>(nameof(HorizontalSpacing),
             validate: value => double.IsFinite(value) && value >= 0);
@@ -24,13 +26,19 @@ public class ScalingTileGrid : Panel, INavigableContainer
         AvaloniaProperty.Register<ScalingTileGrid, double>(nameof(VerticalSpacing),
             validate: value => double.IsFinite(value) && value >= 0);
 
-    static ScalingTileGrid() => AffectsMeasure<ScalingTileGrid>(PreferredColumnEmsProperty, MaxColumnEmsProperty,
+    static ScalingTileGrid() => AffectsMeasure<ScalingTileGrid>(ColumnWidthAtWrapEmsProperty,
         TextElement.FontSizeProperty, HorizontalSpacingProperty, VerticalSpacingProperty);
 
-    public double PreferredColumnEms { get => GetValue(PreferredColumnEmsProperty); set => SetValue(PreferredColumnEmsProperty, value); }
-    public double MaxColumnEms { get => GetValue(MaxColumnEmsProperty); set => SetValue(MaxColumnEmsProperty, value); }
+    /// <summary>Width needed per column in ems, including tile padding but excluding gaps.
+    /// One column can shrink below this width to fit a narrow host.</summary>
+    public double ColumnWidthAtWrapEms { get => GetValue(ColumnWidthAtWrapEmsProperty); set => SetValue(ColumnWidthAtWrapEmsProperty, value); }
     public double HorizontalSpacing { get => GetValue(HorizontalSpacingProperty); set => SetValue(HorizontalSpacingProperty, value); }
     public double VerticalSpacing { get => GetValue(VerticalSpacingProperty); set => SetValue(VerticalSpacingProperty, value); }
+
+    private double ColumnWidthAtWrap => ColumnWidthAtWrapEms * TextElement.GetFontSize(this);
+
+    // The widest slot occurs just before the first split. Later splits have narrower slots.
+    internal double MaximumTileWidth => 2 * ColumnWidthAtWrap + HorizontalSpacing;
 
     protected int ColumnCount { get; private set; }
     private Size ItemSize { get; set; }
@@ -52,14 +60,7 @@ public class ScalingTileGrid : Panel, INavigableContainer
     private (int Columns, Size Tile) MeasureTiles(Control[] children, double width)
     {
         var gap = HorizontalSpacing;
-        var em = TextElement.GetFontSize(this);
-        var preferred = PreferredColumnEms * em;
-        var maximum = MaxColumnEms * em;
-        var preferredColumns = Math.Floor((width + gap) / (preferred + gap));
-        // Open another column early rather than leave a strip beside full-size tiles.
-        var columnsToFill = Math.Ceiling((width + gap) / (maximum + gap));
-        var columns = (int)Math.Clamp(Math.Max(preferredColumns, columnsToFill), 1, children.Length);
-        var tileWidth = Math.Min(maximum, (width - (columns - 1) * gap) / columns);
+        var (columns, tileWidth) = FitColumns(width, ColumnWidthAtWrap, gap, children.Length);
         var constraint = new Size(tileWidth, double.PositiveInfinity);
         double height = 0;
         foreach (var child in children)
@@ -68,6 +69,14 @@ public class ScalingTileGrid : Panel, INavigableContainer
             height = Math.Max(height, child.DesiredSize.Height);
         }
         return (columns, new Size(tileWidth, height));
+    }
+
+    private static (int Columns, double Width) FitColumns(double width, double minimum, double gap, int count)
+    {
+        // Without a wrapping constraint, report one natural row at the minimum width.
+        if (double.IsPositiveInfinity(width)) return (count, minimum);
+        var columns = Math.Max(1, (int)Math.Floor((width + gap) / (minimum + gap)));
+        return (columns, (width - (columns - 1) * gap) / columns);
     }
 
     protected override Size ArrangeOverride(Size finalSize)

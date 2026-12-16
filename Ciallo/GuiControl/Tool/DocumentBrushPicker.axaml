@@ -2,7 +2,7 @@
       xmlns:local="using:Ciallo.GuiControl" xmlns:w="using:Ciallo.Widget" xmlns:loc="using:Ciallo.Localization"
       x:Class="Ciallo.GuiControl.DocumentBrushPicker" x:DataType="local:DocumentBrushOptions"
       RowDefinitions="Auto,*" RowSpacing="{DynamicResource PropertyGroupSpacing}" Design.Width="430"
-      Focusable="True">
+      Margin="{DynamicResource BrushPickerPadding}" Focusable="True">
   <Grid.Styles>
     <Style Selector="FlyoutPresenter:not(.userSized) ListBox#Palette">
       <Setter Property="MaxHeight" Value="{w:Em 32}"/>

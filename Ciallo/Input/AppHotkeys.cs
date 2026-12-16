@@ -10,6 +10,7 @@ internal sealed class Hotkey(string id, string label, params KeyGesture[] defaul
     public string Label => Localizer.Current[label];
     public ImmutableArray<KeyGesture> Defaults { get; } = [.. defaults];
     public ImmutableArray<KeyGesture> Gestures => ShortcutKeyboard.Current.Bindings[this];
+    public KeyGesture? MenuGesture => Gestures.FirstOrDefault();
     public string Display => string.Join(" / ", Gestures.Select(k => k.ToString("p", null)));
     public bool IsPressed => ShortcutKeyboard.Current.IsDown(this);
     public bool IsPressedBy(KeyEventArgs e, bool allowEcho = false) => ShortcutKeyboard.Current.Read(e).Pressed(this, allowEcho);
@@ -35,6 +36,7 @@ internal static class AppHotkeys
             Redo = new("Global.Edit.Redo", "Redo", Primary(Key.Z, KeyModifiers.Shift), Primary(Key.Y)),
             Copy = new("Global.Edit.Copy", "Copy", Primary(Key.C)), Cut = new("Global.Edit.Cut", "Cut", Primary(Key.X)),
             Paste = new("Global.Edit.Paste", "Paste", Primary(Key.V)), SelectAll = new("Global.Edit.SelectAll", "Select all", Primary(Key.A)),
+            Deselect = new("Global.Edit.Deselect", "DeselectShapes", Primary(Key.D)),
             Delete = new("Global.Edit.Delete", "Delete", new KeyGesture(Key.Delete), new KeyGesture(Key.Back));
     }
     internal static class Interaction
@@ -61,7 +63,7 @@ internal static class AppHotkeys
     private static class Catalog
     {
         internal static readonly ImmutableArray<Hotkey> Actions = [File.New, File.Open, File.Save, File.SaveAs, Edit.Undo, Edit.Redo, Edit.Copy,
-            Edit.Cut, Edit.Paste, Edit.Delete, Edit.SelectAll, Interaction.Cancel, Interaction.Confirm, Interaction.PanCanvas, Tools.Select, Tools.PaintStroke,
+            Edit.Cut, Edit.Paste, Edit.Delete, Edit.SelectAll, Edit.Deselect, Interaction.Cancel, Interaction.Confirm, Interaction.PanCanvas, Tools.Select, Tools.PaintStroke,
             Tools.PaintFill, Tools.Bucket, Tools.Liquify, Tools.Trim, Tools.GapRepair, Brush.Snapping, Brush.StartTaper, Brush.EndTaper];
     }
 }

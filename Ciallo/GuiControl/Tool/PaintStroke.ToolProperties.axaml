@@ -40,6 +40,6 @@
         <w:NumberSlider Minimum="1" Maximum="128" IsExponential="True" Increment="1" InputMaximum="Infinity" Value="{Binding SnapDistance.Value, Mode=TwoWay}"/>
       </w:PropertyRow>
     </StackPanel>
-    <local:DocumentBrushEditor Stroke="True"/>
+    <local:DocumentBrushEditor Stroke="True" w:ScalingTileGrid.ColumnWidthAtWrapEms="8.5"/>
   </StackPanel>
 </DataTemplate>

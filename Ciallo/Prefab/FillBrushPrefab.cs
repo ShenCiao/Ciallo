@@ -10,7 +10,7 @@ namespace Ciallo.Prefab;
 
 public sealed class FillBrushPrefab(string name = "") : BrushPrefab
 {
-    private static readonly PixelSize SampleSize = new(48, 24);
+    private static readonly PixelSize SampleFrame = new(2, 1);
 
     protected internal override void CreateRuntime(Entity target, Entity document)
     {
@@ -18,11 +18,11 @@ public sealed class FillBrushPrefab(string name = "") : BrushPrefab
         target.Add(new FillMaterial(settings));
 
         // A swatch background has no contour. Polygon AA would fade its outermost texels.
-        var halfSize = new Vector2(SampleSize.Width, SampleSize.Height) / 2;
+        var halfSize = new Vector2(SampleFrame.Width, SampleFrame.Height) / 2;
         var fill = new ColorRectView { Min = -halfSize, Max = halfSize };
         settings.ObserveResolvedColor(document.Get<ColorManager>().CurrentColor)
             .Subscribe(color => fill.Color = color).AddTo(target);
-        AttachSample(target, SampleSize, fill);
+        AttachSample(target, SampleFrame, fill);
     }
 
     private static readonly Lazy<ImageTexture> DefaultMarker = new(() =>

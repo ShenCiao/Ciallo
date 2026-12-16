@@ -1,7 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:w="using:Ciallo.Widget" xmlns:local="using:Ciallo.GuiControl" xmlns:loc="using:Ciallo.Localization"
-             x:Class="Ciallo.GuiControl.BrushLibraryView">
+             x:Class="Ciallo.GuiControl.BrushLibraryView" w:ScalingTileGrid.ColumnWidthAtWrapEms="12">
   <Design.Width>800</Design.Width><Design.Height>500</Design.Height>
   <UserControl.Styles>
     <Style Selector="w|AdaptivePair:not(.documentSelected) Button.needsDocument, w|AdaptivePair:not(.librarySelected) Button.needsLibrary">

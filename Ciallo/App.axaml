@@ -9,6 +9,7 @@
         <ResourceInclude Source="avares://Ciallo/GuiControl/Tool/ToolNames.axaml" />
         <ResourceInclude Source="avares://Ciallo/Widget/Skins/UIMetrics.axaml" />
         <ResourceInclude Source="avares://Ciallo/Widget/Skins/CialloDark.axaml" />
+        <ResourceInclude Source="avares://Ciallo/GuiControl/Brush/BrushTileGrid.axaml" />
         <ResourceInclude Source="avares://Ciallo/Widget/NumberSlider.axaml" />
         <ResourceInclude Source="avares://Ciallo/Widget/Vector2Editor.axaml" />
         <ResourceInclude Source="avares://Ciallo/Widget/PathPicker.axaml" />

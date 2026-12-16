@@ -1,15 +1,17 @@
 <FlyoutPresenter xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                 xmlns:local="using:Ciallo.GuiControl" xmlns:t="using:Ciallo.Tool" xmlns:input="using:Ciallo.Input" xmlns:loc="using:Ciallo.Localization"
-                 x:Class="Ciallo.GuiControl.ToolPopupPresenter" HorizontalContentAlignment="Stretch"
+                 xmlns:local="using:Ciallo.GuiControl" xmlns:w="using:Ciallo.Widget" xmlns:t="using:Ciallo.Tool" xmlns:input="using:Ciallo.Input" xmlns:loc="using:Ciallo.Localization"
+                 x:Class="Ciallo.GuiControl.ToolPopupPresenter" Padding="0" HorizontalContentAlignment="Stretch"
                  VerticalContentAlignment="Stretch" Focusable="True" input:ShortcutScope.LocalOnly="True"
                  Design.Width="430">
   <FlyoutPresenter.DataTemplates>
     <DataTemplate DataType="t:StrokeBrushPopup">
       <local:DocumentBrushPicker DataContext="{Binding $parent[local:ToolPopupPresenter].Editors.StrokeBrush}"
+                                 w:ScalingTileGrid.ColumnWidthAtWrapEms="9"
                                  DismissCommand="{Binding $parent[local:ToolPopupPresenter].Dismiss}"/>
     </DataTemplate>
     <DataTemplate DataType="t:FillBrushPopup">
       <local:DocumentBrushPicker DataContext="{Binding $parent[local:ToolPopupPresenter].Editors.FillBrush}"
+                                 w:ScalingTileGrid.ColumnWidthAtWrapEms="8"
                                  local:BrushMarker.Show="{Binding $parent[local:ToolPopupPresenter].((t:FillBrushPopup)Content).ShowMarker}"
                                  DismissCommand="{Binding $parent[local:ToolPopupPresenter].Dismiss}"/>
     </DataTemplate>
@@ -33,10 +35,20 @@
         <MenuItem Header="{loc:Tr SimplifyPath}" IsVisible="{Binding HasPaths}" Command="{Binding Simplify}"/>
         <Separator IsVisible="{Binding HasPaths}"/>
 
-        <MenuItem Header="{loc:Tr Cut}" IsVisible="{Binding HasSelection}" Command="{Binding Cut}"/>
-        <MenuItem Header="{loc:Tr Copy}" IsVisible="{Binding HasSelection}" Command="{Binding Copy}"/>
-        <MenuItem Header="{loc:Tr Paste}" Command="{Binding Paste}"/>
-        <MenuItem Header="{loc:Tr Delete}" IsVisible="{Binding HasSelection}" Command="{Binding DeleteSelected}"/>
+        <MenuItem Header="{loc:Tr Cut}" IsVisible="{Binding HasSelection}" Command="{Binding Cut}"
+                  InputGesture="{Binding MenuGesture, Source={x:Static input:AppHotkeys+Edit.Cut}}"/>
+        <MenuItem Header="{loc:Tr Copy}" IsVisible="{Binding HasSelection}" Command="{Binding Copy}"
+                  InputGesture="{Binding MenuGesture, Source={x:Static input:AppHotkeys+Edit.Copy}}"/>
+        <MenuItem Header="{loc:Tr Paste}" Command="{Binding Paste}"
+                  InputGesture="{Binding MenuGesture, Source={x:Static input:AppHotkeys+Edit.Paste}}"/>
+        <MenuItem Header="{loc:Tr Delete}" IsVisible="{Binding HasSelection}" Command="{Binding DeleteSelected}"
+                  InputGesture="{Binding MenuGesture, Source={x:Static input:AppHotkeys+Edit.Delete}}"/>
+        <Separator/>
+
+        <MenuItem Header="{loc:Tr SelectAll}" Command="{Binding SelectAll}"
+                  InputGesture="{Binding MenuGesture, Source={x:Static input:AppHotkeys+Edit.SelectAll}}"/>
+        <MenuItem Header="{loc:Tr DeselectShapes}" IsVisible="{Binding HasSelection}" Command="{Binding Deselect}"
+                  InputGesture="{Binding MenuGesture, Source={x:Static input:AppHotkeys+Edit.Deselect}}"/>
       </MenuFlyoutPresenter>
     </DataTemplate>
   </FlyoutPresenter.DataTemplates>

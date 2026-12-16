@@ -11,7 +11,7 @@ namespace Ciallo.Prefab;
 
 public sealed class StrokeBrushPrefab(string name = "", StrokeBrushSetting? source = null) : BrushPrefab
 {
-    internal static readonly PixelSize SampleSize = new(256, 96);
+    internal static readonly PixelSize SampleFrame = new(256, 96);
 
     protected internal override void CreateRuntime(Entity target, Entity document) =>
         AttachRuntime(target, target.Get<StrokeBrushSetting>(), document.Get<ColorManager>().CurrentColor, document.Get<BrushManager>().CurrentStrokeRadius);
@@ -20,8 +20,8 @@ public sealed class StrokeBrushPrefab(string name = "", StrokeBrushSetting? sour
     {
         var material = new StrokeMaterial(settings);
         target.Add(material);
-        var x = SampleSize.Width / 2f;
-        var y = SampleSize.Height / 2f;
+        var x = SampleFrame.Width / 2f;
+        var y = SampleFrame.Height / 2f;
         const int sampleCount = 128;
         var radiusSource = radius;
         var stroke = new StrokeView(material);
@@ -42,7 +42,7 @@ public sealed class StrokeBrushPrefab(string name = "", StrokeBrushSetting? sour
                 for (int i=0; i<sampleCount; i++) { float t=2f*i/(sampleCount-1)-1; points[i]=new(t*halfWidth,amplitude*MathF.Sin(t*MathF.PI)); }
                 stroke.SetGeometry((IReadOnlyList<Vector2>)points,radii,pressures);
             }).AddTo(target);
-        AttachSample(target, SampleSize,
+        AttachSample(target, SampleFrame,
             new ColorRectView { Min = new(-x, -y), Max = new(0, y), Color = Vector4.One },
             new ColorRectView { Min = new(0, -y), Max = new(x, y), Color = new(.5f,.5f,.5f,1) }, stroke);
     }

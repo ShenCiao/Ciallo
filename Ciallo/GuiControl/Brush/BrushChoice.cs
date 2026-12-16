@@ -12,5 +12,5 @@ internal sealed record BrushChoice(
     StrokeBrushSetting? Library = null
 )
 {
-    public CanvasViewport Preview => Brush.Get<CanvasViewport>();
+    public BrushPreview Preview => Brush.Get<BrushPreview>();
 }

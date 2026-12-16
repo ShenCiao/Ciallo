@@ -89,6 +89,7 @@ internal sealed partial class PolylineSelectTool(Func<SelectionManager> getSelec
             .InternalTransition(Trigger.Press(AppHotkeys.Edit.Paste), _ => Paste())
             .InternalTransition(Trigger.Press(AppHotkeys.Edit.Delete), _ => DeleteSelected())
             .InternalTransition(Trigger.Press(AppHotkeys.Edit.SelectAll), _ => SelectAll())
+            .InternalTransitionIf(Trigger.Press(AppHotkeys.Edit.Deselect), _ => HasSelection, _ => Deselect())
             .InternalTransition(Trigger.Press(AppHotkeys.Interaction.Cancel), _ => Deselect());
         sm.Configure(Drag)
             .PermitEnd(Trigger.Release(MouseButton.Left), Hover)

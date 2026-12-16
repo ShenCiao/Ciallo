@@ -18,7 +18,7 @@
         <w:NumberSlider Minimum="1" Maximum="32" Increment="1" InputMaximum="Infinity" Value="{Binding MarkerRadius.Value, Mode=TwoWay}"/>
       </w:PropertyRow>
     </StackPanel>
-    <local:DocumentBrushEditor x:Name="BrushEditor" local:BrushMarker.Show="True"/>
+    <local:DocumentBrushEditor x:Name="BrushEditor" w:ScalingTileGrid.ColumnWidthAtWrapEms="8" local:BrushMarker.Show="True"/>
     <StackPanel Classes="properties" DataContext="{Binding #BrushEditor.Content}" x:DataType="local:DocumentBrushOptions"
                 IsVisible="{Binding FillBrush, Converter={x:Static ObjectConverters.IsNotNull}}" EditScope.History="{Binding History}">
       <w:PropertyRow HorizontalContentAlignment="Left" Header="{loc:Tr Marker tint}">

@@ -35,13 +35,14 @@ public class PaintMigrationTests
             window.Show();
             window.SetRenderScaling(1.5);
             var preview = options.Choices[0].Preview;
-            preview.Size = new PixelSize(256, 128); // Deliberately not the default brush aspect ratio.
-            var texture = preview.Render().Size;
+            var frame = preview.SampleFrame;
             Dispatcher.UIThread.RunJobs();
             Size PreviewSize() => list.Grid.Children[0].GetVisualDescendants().OfType<BrushSwatch>().Single().Bounds.Size;
             var single = PreviewSize();
-            preview.Size = new PixelSize(128, 64);
-            preview.Render();
+            var texture = preview.ImageForWidth(list.Grid.MaximumTileWidth * window.RenderScaling);
+            Assert.True(texture.Width >= list.Grid.MaximumTileWidth * window.RenderScaling);
+            Assert.Equal(frame.Width / frame.Height, texture.Size.Width / texture.Size.Height, 5);
+            Assert.Same(texture, preview.ImageForWidth(single.Width));
             Dispatcher.UIThread.RunJobs();
             Assert.Equal(single, PreviewSize());
 
@@ -57,23 +58,24 @@ public class PaintMigrationTests
                 Assert.Equal(columns, row.Length);
                 Assert.InRange(Math.Abs(grid.Bounds.Width - row[^1].Bounds.Right), 0, 1);
                 var size = PreviewSize();
-                Assert.Equal(texture.Width / texture.Height, size.Width / size.Height, 5);
+                Assert.Equal(frame.Width / frame.Height, size.Width / size.Height, 5);
                 var padding = first.Bounds.Size - size;
                 Assert.InRange(Math.Abs(padding.Width - padding.Height), 0, 2);
                 return size.Width;
             }
 
+            // Adding neighbours fills empty slots without changing an existing preview's scale.
+            Assert.Equal(single.Width, Resize(420, 2));
             var oneColumn = Resize(240, 1);
             var twoColumns = Resize(310, 2);
             Assert.True(oneColumn > twoColumns);
-            preview.Size = new PixelSize(512, 256);
-            preview.Render();
+            var larger = preview.ImageForWidth(texture.Width * 2);
+            Assert.Same(larger, preview.ImageForWidth(texture.Width));
             Assert.Equal(twoColumns, Resize(310, 2));
-            var narrow = Resize(420, 2);
-            var wide = Resize(480, 2);
-            Assert.True(wide > narrow);
-            Assert.True(Resize(580, 3) < wide);
-            Assert.Equal(narrow, Resize(420, 2));
+            var wide = Resize(420, 2);
+            Assert.True(wide > twoColumns);
+            Assert.True(Resize(480, 3) < wide);
+            Assert.Equal(wide, Resize(420, 2));
         }
         finally { window.Close(); AppDocumentManager.Close(); }
     }

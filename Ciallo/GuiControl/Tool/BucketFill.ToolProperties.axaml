@@ -19,6 +19,6 @@
         <w:NumberSlider Minimum="0" Maximum="1" Increment="0.01" Value="{Binding GapFactor.Value, Mode=TwoWay}"/>
       </w:PropertyRow>
     </StackPanel>
-    <local:DocumentBrushEditor/>
+    <local:DocumentBrushEditor w:ScalingTileGrid.ColumnWidthAtWrapEms="8"/>
   </StackPanel>
 </DataTemplate>

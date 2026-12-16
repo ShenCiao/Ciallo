@@ -1,5 +1,5 @@
 <ListBox xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-         xmlns:local="using:Ciallo.GuiControl"
+         xmlns:local="using:Ciallo.GuiControl" ItemsPanel="{StaticResource BrushTileGridTemplate}"
          x:Class="Ciallo.GuiControl.BrushGridList" Design.Width="320" Design.Height="200"
          ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Visible">
   <AdornerLayer.Adorner>
@@ -11,9 +11,6 @@
       </Border>
     </Canvas>
   </AdornerLayer.Adorner>
-  <ListBox.ItemsPanel>
-    <ItemsPanelTemplate><local:BrushDropGrid/></ItemsPanelTemplate>
-  </ListBox.ItemsPanel>
   <ListBox.ItemTemplate>
     <DataTemplate x:DataType="local:BrushChoice"><local:BrushTile/></DataTemplate>
   </ListBox.ItemTemplate>

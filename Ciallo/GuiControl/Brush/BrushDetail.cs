@@ -8,7 +8,7 @@ using Ciallo.Widget;
 
 namespace Ciallo.GuiControl;
 
-internal sealed class BrushDetail(CanvasViewport thumbnail) : Control
+internal sealed class BrushDetail(BrushPreview thumbnail) : Control
 {
     private CanvasViewport? _viewport;
     private bool _dirty = true;
@@ -41,7 +41,7 @@ internal sealed class BrushDetail(CanvasViewport thumbnail) : Control
     private CanvasCamera Camera =>
         new(
             _center,
-            CanvasCamera.Fit(new(thumbnail.Size.Width, thumbnail.Size.Height), new(_size.Width, _size.Height)).Zoom * _zoom
+            CanvasCamera.Fit(new((float)thumbnail.SampleFrame.Width, (float)thumbnail.SampleFrame.Height), new(_size.Width, _size.Height)).Zoom * _zoom
         );
 
     public override void Render(DrawingContext context)

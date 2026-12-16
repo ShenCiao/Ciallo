@@ -8,5 +8,9 @@
       <local:DocumentBrushPicker DataContext="{Binding $parent[local:ToolPopupPresenter].Editors.StrokeBrush}"
                                  DismissCommand="{Binding $parent[local:ToolPopupPresenter].Dismiss}"/>
     </DataTemplate>
+    <DataTemplate DataType="t:FillBrushPopup">
+      <local:DocumentBrushPicker DataContext="{Binding $parent[local:ToolPopupPresenter].Editors.FillBrush}"
+                                 DismissCommand="{Binding $parent[local:ToolPopupPresenter].Dismiss}"/>
+    </DataTemplate>
   </FlyoutPresenter.DataTemplates>
 </FlyoutPresenter>

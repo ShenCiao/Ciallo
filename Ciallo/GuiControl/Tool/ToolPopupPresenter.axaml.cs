@@ -55,7 +55,7 @@ internal sealed partial class ToolPopupPresenter : FlyoutPresenter, IDisposable
         _flyout.Hide();
         InteractionManager.CurrentTool!.Deactivated.Subscribe(_ => _flyout.Hide()).AddTo(_whileOpen);
         Content = request.Content;
-        _flyout.ResizeKey = request.Content is StrokeBrushPopup ? DocumentBrushPicker.PopupSize : null;
+        _flyout.ResizeKey = request.Content is StrokeBrushPopup or FillBrushPopup ? DocumentBrushPicker.PopupSize : null;
         var pixel = request.Pixel;
         var point = new Point(pixel.X / canvas.ViewSize.X * canvas.Bounds.Width, pixel.Y / canvas.ViewSize.Y * canvas.Bounds.Height);
         _flyout.Popup.PlacementRect = new Rect(point, new Size(1, 1));

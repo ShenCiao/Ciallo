@@ -22,6 +22,8 @@ public enum FillOperation
     Xor,
 }
 
+internal sealed record FillBrushPopup : ToolPopup;
+
 [DataContract, RegisterState]
 internal sealed partial class PaintFillTool : PathPaintTool, ILayerDependent
 {
@@ -50,6 +52,7 @@ internal sealed partial class PaintFillTool : PathPaintTool, ILayerDependent
     {
         sm.Configure(this).InitialTransition(Hover);
         sm.Configure(Hover)
+            .InternalTransition(Trigger.Press(MouseButton.Right), _ => RequestPopup(new FillBrushPopup()))
             .PermitDynamic(Trigger.Press(MouseButton.Left), () => Mode.Value == FillMode.Freehand ? Freehand : PolyCubicBezier);
         sm.Configure(Freehand).PermitEnd(Trigger.Release(MouseButton.Left), Hover).PermitStandardExits(Hover);
         sm.Configure(PolyCubicBezier)

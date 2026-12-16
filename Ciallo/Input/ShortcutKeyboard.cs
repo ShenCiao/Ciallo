@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using System.Runtime.CompilerServices;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 
@@ -49,11 +50,15 @@ internal sealed class ShortcutKeyboard(InputMap map)
         public bool Released(Hotkey action) => !Down && Actions.Contains(action);
     }
 
-    // Native popups have their own TopLevel. Closing one is not a loss of window activation.
     static ShortcutKeyboard()
     {
-        InputElement.KeyDownEvent.AddClassHandler<TopLevel>((_, e) => Current.Read(e), RoutingStrategies.Tunnel, true);
-        InputElement.KeyUpEvent.AddClassHandler<TopLevel>((_, e) => Current.Read(e), RoutingStrategies.Tunnel, true);
+        // An overlay flyout's route can start at Popup without passing through a TopLevel.
+        // Read caches by event, so a route containing both still records the key only once.
+        foreach (var keyEvent in new[] { InputElement.KeyDownEvent, InputElement.KeyUpEvent })
+        {
+            keyEvent.AddClassHandler<TopLevel>((_, e) => Current.Read(e), RoutingStrategies.Tunnel, true);
+            keyEvent.AddClassHandler<Popup>((_, e) => Current.Read(e), RoutingStrategies.Tunnel, true);
+        }
         Window.IsActiveProperty.Changed.AddClassHandler<Window>((window, _) => { if (!window.IsActive) Current.Clear(); });
         Window.WindowClosedEvent.AddClassHandler<Window>((_, _) => Current.Clear());
     }

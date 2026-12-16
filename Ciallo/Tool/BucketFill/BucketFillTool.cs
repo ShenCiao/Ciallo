@@ -51,6 +51,7 @@ internal sealed partial class BucketFillTool : InteractionScope, ILayerDependent
     {
         sm.Configure(this).InitialTransition(Hover);
         sm.Configure(Hover)
+            .InternalTransition(Trigger.Press(Avalonia.Input.MouseButton.Right), _ => RequestPopup(new FillBrushPopup()))
             .PermitReentry(Trigger.ToolParametersChanged)
             .PermitReentry(() => Boundaries.Changed)
             .Permit(Trigger.Press(Avalonia.Input.MouseButton.Left), Paint);

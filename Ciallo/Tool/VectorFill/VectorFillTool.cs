@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using System.Runtime.Serialization;
+using Avalonia.Input;
 using Avalonia.Media;
 using Ciallo.Data;
 using Frent;
@@ -15,6 +16,9 @@ internal sealed partial class VectorFillTool : InteractionScope, ILayerDependent
     [DataMember] public BindableReactiveProperty<bool> ShowReferenceLayerWireframe { get; } = new(false);
 
     internal override bool IsValid => float.IsFinite(MarkerRadius.Value) && MarkerRadius.Value is > 0;
+
+    public override void ConfigureStateMachine(InteractionMachine sm) =>
+        sm.Configure(this).InternalTransition(Trigger.Press(MouseButton.Right), _ => RequestPopup(new FillBrushPopup()));
 
     public static bool CanHandleLayers(ImmutableArray<Entity> layers) =>
         layers[0].Has<VectorFillLayerSetting>();

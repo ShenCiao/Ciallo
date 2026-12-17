@@ -62,7 +62,8 @@
           <Grid>
             <Grid RowDefinitions="*,*,*" IsHitTestVisible="False"
                   IsVisible="{Binding TrackBrush, RelativeSource={RelativeSource TemplatedParent}, Converter={x:Static ObjectConverters.IsNotNull}}">
-              <Border Grid.Row="1" Background="{x:Static widget:TransparencyGrid.Swatch}" CornerRadius="{DynamicResource ControlCornerRadius}">
+              <Border Grid.Row="1" Background="{x:Static widget:TransparencyGrid.Swatch}" RenderOptions.BitmapInterpolationMode="None"
+                      CornerRadius="{DynamicResource ControlCornerRadius}">
                 <Border Background="{TemplateBinding TrackBrush}" CornerRadius="{DynamicResource ControlCornerRadius}"/>
               </Border>
             </Grid>

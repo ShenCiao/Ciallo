@@ -96,7 +96,7 @@ internal sealed class NavigatorThumbnail : Control, IDisposable
         var size = new Vector2((float)Bounds.Width, (float)Bounds.Height);
         var fit = CanvasCamera.Fit(DocumentSize, size).Zoom;
         var paper = new Rect(Bounds.Size).CenterRect(new Rect(0, 0, DocumentSize.X * fit, DocumentSize.Y * fit));
-        if (_paper.Color.W < 1) context.FillRectangle(TransparencyGrid.Thumbnail, paper);
+        if (_paper.Color.W < 1) TransparencyGrid.Fill(context, TransparencyGrid.Thumbnail, paper);
         var source = new Rect(image.Size).CenterRect(new Rect(0, 0, DocumentSize.X * _viewport.Camera.Zoom, DocumentSize.Y * _viewport.Camera.Zoom));
         context.DrawImage(image, source, paper);
     }

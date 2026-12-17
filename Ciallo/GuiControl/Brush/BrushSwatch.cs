@@ -40,8 +40,7 @@ internal sealed class BrushSwatch : Decorator
         EffectiveViewportChanged += (_, e) =>
         {
             _inViewport = e.EffectiveViewport.Intersects(new Rect(Bounds.Size));
-            if (_inViewport) Bind();
-            else Unbind();
+            UpdatePreviewSubscription();
         };
     }
 
@@ -61,30 +60,25 @@ internal sealed class BrushSwatch : Decorator
         _root = null;
         _grid = null;
         _inViewport = false;
-        Unbind();
+        UpdatePreviewSubscription();
         base.OnDetachedFromVisualTree(e);
     }
 
     protected override void OnDataContextChanged(EventArgs e)
     {
         base.OnDataContextChanged(e);
-        Unbind();
         InvalidateMeasure();
-        if (_inViewport) Bind();
+        UpdatePreviewSubscription();
     }
 
-    private void Bind()
+    private void UpdatePreviewSubscription()
     {
-        if (DataContext is not BrushChoice key || _binding != null) return;
-        _preview = key.Preview;
-        _binding = _preview.Invalidated.Subscribe(_ => InvalidateVisual());
-        InvalidateVisual();
-    }
+        var preview = _inViewport && DataContext is BrushChoice choice ? choice.Preview : null;
+        if (ReferenceEquals(_preview, preview)) return;
 
-    private void Unbind()
-    {
-        _binding?.Dispose(); _binding = null;
-        _preview = null;
+        _binding?.Dispose();
+        _preview = preview;
+        _binding = preview?.Invalidated.Subscribe(_ => InvalidateVisual());
         InvalidateVisual();
     }
 

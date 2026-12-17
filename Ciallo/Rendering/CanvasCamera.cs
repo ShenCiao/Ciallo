@@ -51,7 +51,8 @@ internal sealed class CameraTransition(CanvasCamera start, CanvasCamera target, 
     {
         var elapsed = Stopwatch.GetElapsedTime(started, now);
         if (elapsed >= duration) return target;
-        var t = (float)(elapsed / duration);
+        var remaining = 1 - (float)(elapsed / duration);
+        var t = 1 - remaining * remaining;
         return start.WithViewAt(anchor, viewport, start.Zoom * MathF.Pow(target.Zoom / start.Zoom, t),
             float.Lerp(start.Rotation, target.Rotation, t));
     }

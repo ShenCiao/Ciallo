@@ -38,7 +38,7 @@ internal sealed class ColorSample : Control
             context.DrawLine(outline, box.BottomLeft, box.TopRight);
             return;
         }
-        if (_brush.Color.A < 255) context.FillRectangle(TransparencyGrid.Swatch, r);
+        if (_brush.Color.A < 255) TransparencyGrid.Fill(context, TransparencyGrid.Swatch, r);
         context.FillRectangle(_brush, r);
     }
 }

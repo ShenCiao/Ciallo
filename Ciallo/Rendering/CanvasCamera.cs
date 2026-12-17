@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Numerics;
 
 namespace Ciallo.Rendering;
@@ -36,5 +37,41 @@ internal readonly record struct CanvasCamera(Vector2 Center, float Zoom, float R
     {
         var next = this with { Zoom = zoom, Rotation = rotation };
         return next with { Center = ToDocument(pixel, viewport) - next.DocumentDelta(pixel - viewport * .5f) };
+    }
+}
+
+// Each wheel step publishes a new curve. The recorder never reads controls or a mutable UI camera.
+internal sealed class CameraTransition(CanvasCamera start, CanvasCamera target, Vector2 anchor, Vector2 viewport,
+    long started, TimeSpan duration)
+{
+    public CanvasCamera Target => target;
+    public Vector2 Anchor => anchor;
+
+    public CanvasCamera Sample(long now)
+    {
+        var elapsed = Stopwatch.GetElapsedTime(started, now);
+        if (elapsed >= duration) return target;
+        var t = (float)(elapsed / duration);
+        return start.WithViewAt(anchor, viewport, start.Zoom * MathF.Pow(target.Zoom / start.Zoom, t),
+            float.Lerp(start.Rotation, target.Rotation, t));
+    }
+
+    // Send just the sample time back to the UI. An interrupted gesture must pick up the drawn
+    // position even if its frame callback is still queued, never a partially written camera.
+    private long _lastDraw;
+    public CanvasCamera SampleAtDraw(long now)
+    {
+        var camera = Sample(now);
+        Volatile.Write(ref _lastDraw, now);
+        return camera;
+    }
+
+    public CanvasCamera? LastDrawn
+    {
+        get
+        {
+            var time = Volatile.Read(ref _lastDraw);
+            return time == 0 ? null : Sample(time);
+        }
     }
 }

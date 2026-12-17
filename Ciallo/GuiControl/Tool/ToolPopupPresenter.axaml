@@ -1,5 +1,5 @@
 <FlyoutPresenter xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                 xmlns:local="using:Ciallo.GuiControl" xmlns:w="using:Ciallo.Widget" xmlns:t="using:Ciallo.Tool" xmlns:input="using:Ciallo.Input" xmlns:loc="using:Ciallo.Localization"
+                 xmlns:local="using:Ciallo.GuiControl" xmlns:t="using:Ciallo.Tool" xmlns:input="using:Ciallo.Input" xmlns:loc="using:Ciallo.Localization"
                  x:Class="Ciallo.GuiControl.ToolPopupPresenter" Padding="0" HorizontalContentAlignment="Stretch"
                  VerticalContentAlignment="Stretch" Focusable="True" input:ShortcutScope.LocalOnly="True"
                  Design.Width="430">

@@ -94,7 +94,7 @@ Vulkan 离屏预览与 Skia 使用同一编辑器队列。若画布使用独立�
 Windows 保留进程生命周期内的高精度计时策略，包括空闲、遮挡和最小化期间。
 Windows 的 Avalonia 合成器按需唤醒，处理完界面更新后还会继续回调几次。回调不一定绘制，频率也不受屏幕刷新率限制。画布提交不主动触发 GUI 重绘。
 
-Windows 主画布的缩放、旋转过渡由 DX11 画布提交节奏驱动，不依赖导航器或其他 GUI 控件重绘。录制线程交出当前帧后，通知 UI 线程为下一帧更新相机，不等待回调。布局调整暂停画布呈现时，过渡由 Avalonia 的动画时钟继续推进。
+Windows 主画布的缩放、旋转过渡由 UI 线程发布整段相机轨迹。DX11 录制线程等到交换链允许绘制后，按当前时间采样轨迹。UI 线程按最近一次绘制的采样时间同步导航器和工具；中途落笔或拖动也从该位置接手。布局调整暂停画布呈现时，过渡由 Avalonia 的动画时钟继续推进。
 
 Windows 桌面进程请求 HighQoS 和 `AboveNormal` 进程优先级。UI／输入线程请求 MMCSS `Games`／`AVRT_PRIORITY_CRITICAL` 和 `THREAD_PRIORITY_TIME_CRITICAL`。DX11 的画布录制线程和共享提交线程都请求 `AboveNormal` 线程优先级，不注册 MMCSS。
 

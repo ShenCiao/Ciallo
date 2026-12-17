@@ -104,10 +104,10 @@ public class PaintMigrationTests
             Assert.False(second.Get<CommonBrushSetting>().IsVisible.Value);
             Assert.Equal(first, working.Value);
             Assert.Equal(second, options.Choices[1].Brush);
-            Assert.False(eye.Classes.Contains("shown"));
+            Assert.DoesNotContain("shown", eye.Classes);
             options.History.Undo();
             Assert.True(second.Get<CommonBrushSetting>().IsVisible.Value);
-            Assert.True(eye.Classes.Contains("shown"));
+            Assert.Contains("shown", eye.Classes);
         }
         finally { window.Close(); AppDocumentManager.Close(); }
     }

@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.ExceptionServices;
@@ -55,6 +56,7 @@ internal sealed class Dx11Editor : IDirect3D11TexturePlatformSurface2
         CanvasSubmission Submission,
         Vector2 Origin,
         PixelRect Clip,
+        CameraTransition? Transition,
         Func<CanvasCamera, CanvasCamera>? LatePan
     );
 
@@ -97,6 +99,7 @@ internal sealed class Dx11Editor : IDirect3D11TexturePlatformSurface2
         CanvasSubmission submission,
         Vector2 origin,
         PixelRect clip,
+        CameraTransition? transition,
         Func<CanvasCamera, CanvasCamera>? latePan
     )
     {
@@ -106,7 +109,7 @@ internal sealed class Dx11Editor : IDirect3D11TexturePlatformSurface2
             index++;
         var next = new View[Math.Max(prev.Length, index + 1)];
         prev.CopyTo(next, 0);
-        next[index] = new(owner, submission, origin, clip, latePan);
+        next[index] = new(owner, submission, origin, clip, transition, latePan);
         Volatile.Write(ref _views, next);
         if (!_stopping)
             _wake.Set();
@@ -313,10 +316,8 @@ internal sealed class Dx11Editor : IDirect3D11TexturePlatformSurface2
                 {
                     ref readonly var view = ref views[i];
                     var frame = view.Submission;
-                    var art = paint.Canvas(
-                        frame,
-                        view.LatePan?.Invoke(frame.Camera) ?? frame.Camera
-                    );
+                    var camera = view.Transition?.SampleAtDraw(Stopwatch.GetTimestamp()) ?? frame.Camera;
+                    var art = paint.Canvas(frame, view.LatePan?.Invoke(camera) ?? camera);
                     paint.Composite(back!, size, gui, art, view.Origin, view.Clip, i > 0);
                 }
                 // Keep the command list and GUI slot alive until the owner has consumed both.

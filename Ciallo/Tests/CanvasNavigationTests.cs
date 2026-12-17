@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Numerics;
 using Avalonia;
 using Avalonia.Controls;
@@ -17,6 +18,29 @@ namespace Ciallo.Tests;
 [Collection("Frent worlds")]
 public sealed class CanvasNavigationTests
 {
+    [Fact]
+    public void DrawsAdvanceZoomAndRotationWithoutUiTicksAndKeepThePointerAnchored()
+    {
+        var viewport = new Vector2(1200, 800);
+        var anchor = new Vector2(129, 561);
+        var start = new CanvasCamera(new(10, 20), 2, .4f, MirrorX: true);
+        var target = start.WithViewAt(anchor, viewport, 4, .9f);
+        var point = start.ToDocument(anchor, viewport);
+        var began = Stopwatch.GetTimestamp();
+        var motion = new CameraTransition(start, target, anchor, viewport, began, TimeSpan.FromMilliseconds(100));
+        var previous = start;
+        foreach (int ms in new[] { 8, 16, 24, 48, 64, 80, 96, 100 })
+        {
+            var view = motion.SampleAtDraw(began + ms * Stopwatch.Frequency / 1000);
+            Assert.True(view.Zoom > previous.Zoom && view.Rotation > previous.Rotation);
+            Assert.InRange(Vector2.Distance(point, view.ToDocument(anchor, viewport)), 0, .001f);
+            Assert.Equal(view, motion.LastDrawn);
+            previous = view;
+        }
+        Assert.Equal(target, previous);
+        Assert.Equal(target, motion.SampleAtDraw(began + Stopwatch.Frequency));
+    }
+
     [AvaloniaFact]
     public void SpaceDragOwnsThePointerUntilButtonUpWithoutPaintingOrFinishingAnInterruptedZoom()
     {

@@ -36,9 +36,12 @@ internal class CanvasHost : Decorator
         return R3.Disposable.Create(() => { if (--_pauses == 0) ResumePresentation(); });
     }
 
+    protected bool UsesRecorderClock => _dx11 != null && _pauses == 0;
+    protected virtual CameraTransition? ActiveTransition => null;
+
     protected void RequestCanvasFrame(Action callback)
     {
-        if (_dx11 != null && _pauses == 0) _dx11View.RequestFrame(callback);
+        if (UsesRecorderClock) _dx11View.RequestFrame(callback);
         else RequestWindowFrame(callback);
     }
     private void RequestWindowFrame(Action callback) => _owner!.RequestAnimationFrame(_ => callback());
@@ -132,7 +135,7 @@ internal class CanvasHost : Decorator
         if (_pauses != 0 || _area is not { Size.Width: > 0, Size.Height: > 0 }) return;
         var view = Viewport!.Submission;
         _handler?.Update(view);
-        _dx11?.Update(_dx11View, view, _canvasOrigin, _area.Value.Visible,
+        _dx11?.Update(_dx11View, view, _canvasOrigin, _area.Value.Visible, ActiveTransition,
             _figureEight ?? (MousePanAnchor is { } pan ? CanvasPointerRouting.SamplePanAtDraw(_windowHandle, _canvasOrigin + pan) : null));
     }
     private Vector2 _canvasOrigin;

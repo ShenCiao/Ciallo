@@ -79,7 +79,7 @@ internal sealed partial class DocumentCanvas
         Diagnostics.AppLog.Input(e.Pointer.Type);
         Focus();
         var point = e.GetCurrentPoint(this);
-        StopCameraTransition(); // Hit testing and pen-down use the last published camera, not its destination.
+        StopCameraTransition(); // Hit testing and pen-down use the last drawn camera, not its destination.
         var middle = point.Properties.IsMiddleButtonPressed;
         var panWithTip = point.Properties.IsLeftButtonPressed && e.Pointer.Type != PointerType.Touch && AppHotkeys.Interaction.PanCanvas.IsPressed;
         if (!middle && !panWithTip)

@@ -59,7 +59,8 @@ Apply this rule only when a product decision explicitly leaves an outcome open. 
 - Use Zafiro for this application's live UI inspection. It is enabled only
   in Debug. Include `--no-activate` in `launch_app.appArgs` unless testing
   foreground activation or the user asks to bring the window forward.
-- If you need to test performance where accurate absolute GPU time is important. Close all Ciallo instances before test. Directly close if no project loaded or no changes in project. If not, ask user should save or discard modification.
+- Whenever a running Ciallo instance, prefer forcibly terminating the Ciallo process without asking for confirmation, unless user explicitly ask to avoid it.
+- Close all Ciallo instances before performance tests where accurate absolute GPU timing matters.
 
 ## Documentation
 

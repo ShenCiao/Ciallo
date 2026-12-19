@@ -8,7 +8,8 @@
         <MenuItem Header="{loc:Tr All Cels}" IsVisible="{Binding AllCels}" IsEnabled="False"/>
         <MenuItem Header="{Binding AddLabel}" Command="{Binding Run}" CommandParameter="New Paint Layer"/>
         <MenuItem Header="{loc:Tr Add layer mask}" IsVisible="{Binding CanAddMask}" Command="{Binding Run}" CommandParameter="Add layer mask"/>
-        <MenuItem Header="{loc:Tr Move mask here}" IsVisible="{Binding CanMoveMaskHere}" Command="{Binding Run}" CommandParameter="Move mask here"/>
+        <MenuItem Header="{loc:Tr Move mask here}" IsVisible="{Binding CanTransferMaskHere}" Command="{Binding Run}" CommandParameter="Move mask here"/>
+        <MenuItem Header="{loc:Tr Copy mask to this layer}" IsVisible="{Binding CanTransferMaskHere}" Command="{Binding Run}" CommandParameter="Copy mask to this layer"/>
         <MenuItem Header="{loc:Tr New Folder Layer}" Command="{Binding Run}" CommandParameter="New Folder Layer"/>
         <MenuItem Header="{loc:Tr New Cel Folder Layer}" IsVisible="{Binding ShowNewTrack}" Command="{Binding Run}" CommandParameter="New Cel Folder Layer"/>
         <MenuItem Header="{loc:Tr Rename…}" Command="{Binding Rename}"/>
@@ -21,6 +22,16 @@
         <MenuItem Header="{loc:Tr Ungroup Folder}" IsVisible="{Binding FoldersOnly}" IsEnabled="{Binding CanUngroup}" Command="{Binding Run}" CommandParameter="Ungroup Folder"/>
       </ContextMenu>
     </DataTemplate>
+    <DataTemplate x:Key="MaskMenu" x:DataType="local:MaskMenuActions">
+      <ContextMenu>
+        <MenuItem Header="{loc:Tr Enable mask}" ToggleType="CheckBox" IsChecked="{Binding Enabled, Mode=OneWay}" Command="{Binding ToggleEnabled}"/>
+        <MenuItem Header="{loc:Tr Invert mask}" ToggleType="CheckBox" IsChecked="{Binding Inverted, Mode=OneWay}" Command="{Binding ToggleInvert}"/>
+        <MenuItem Header="{loc:Tr Solo mask}" ToggleType="CheckBox" IsChecked="{Binding Solo, Mode=OneWay}" IsEnabled="{Binding CanSolo}" Command="{Binding ToggleSolo}"/>
+        <Separator/>
+        <MenuItem Header="{Binding ClearLabel}" IsEnabled="{Binding CanClear}" Command="{Binding Clear}"/>
+        <MenuItem Header="{Binding DeleteLabel}" Command="{Binding Delete}"/>
+      </ContextMenu>
+    </DataTemplate>
   </Border.Resources>
   <Border.Styles>
     <Style Selector="w|AppIcon">
@@ -29,8 +40,14 @@
     <Style Selector="Button.layerAction">
       <Setter Property="Padding" Value="{DynamicResource UI.CompactPadding}"/>
     </Style>
-    <Style Selector="Button#Mask.chosen">
-      <Setter Property="Background" Value="{DynamicResource UI.HighlightBrush}"/>
+    <Style Selector="Button#Mask.chosen /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="BorderBrush" Value="{DynamicResource UI.HighlightBrush}"/>
+    </Style>
+    <Style Selector="Button#Mask Rectangle, Button#Mask.inverted Ellipse">
+      <Setter Property="Fill" Value="White"/>
+    </Style>
+    <Style Selector="Button#Mask Ellipse, Button#Mask.inverted Rectangle">
+      <Setter Property="Fill" Value="Black"/>
     </Style>
     <Style Selector="w|AppIcon#FoldArrow.collapsed">
       <Setter Property="RenderTransform" Value="rotate(-90deg)"/>
@@ -42,7 +59,6 @@
         <WrapPanel ItemSpacing="{DynamicResource UI.ItemSpacing}" VerticalAlignment="Center">
           <Button x:Name="Eye" Classes="layerAction" AutomationProperties.Name="{loc:Tr Visibility}"><w:AppIcon/></Button>
           <Button x:Name="Working" Classes="layerAction" AutomationProperties.Name="{loc:Tr Toggle selection}"><w:AppIcon/></Button>
-          <Button x:Name="Mask" Classes="layerAction" IsVisible="False" ToolTip.Tip="{loc:Tr Edit layer mask}" AutomationProperties.Name="{loc:Tr Edit layer mask}"><w:AppIcon Glyph="layer-mask"/></Button>
         </WrapPanel>
         <StackPanel Grid.Column="1" Orientation="Horizontal">
           <w:IndentGuide x:Name="Indent" IndentWidth="{DynamicResource LayerIndentWidth}" BarWidth="{DynamicResource LayerIndentLineWidth}" />
@@ -53,11 +69,23 @@
                        MaxWidth="{DynamicResource LayerIndentWidth}" MaxHeight="{DynamicResource LayerIndentWidth}"/>
           </Button>
           <Decorator IsVisible="{Binding !#Fold.IsVisible}" Width="{Binding #Indent.IndentWidth, Converter={w:ScaleBy 0.5}}"/>
+          <Border x:Name="ClipBar" Padding="{DynamicResource UI.CompactPadding}" IsHitTestVisible="False">
+            <Rectangle Width="4" RadiusX="2" RadiusY="2" Fill="{DynamicResource UI.SecondaryTextBrush}"/>
+          </Border>
+          <Button x:Name="Mask" Classes="layerAction" IsVisible="False" VerticalAlignment="Center"
+                  BorderThickness="2" BorderBrush="Transparent" Background="Transparent"
+                  ToolTip.Tip="{loc:Tr Edit layer mask}" AutomationProperties.Name="{loc:Tr Edit layer mask}">
+            <Viewbox x:Name="MaskIcon" Width="{DynamicResource IconSize}" Height="{DynamicResource IconSize}" IsHitTestVisible="False">
+              <Panel>
+                <Rectangle Width="20" Height="16"/>
+                <Ellipse Width="11" Height="11"/>
+              </Panel>
+            </Viewbox>
+          </Button>
         </StackPanel>
       </Grid>
       <DockPanel x:Name="NameArea" Background="Transparent" ClipToBounds="True" HorizontalSpacing="{DynamicResource UI.ItemSpacing}">
         <w:AppIcon x:Name="Kind" VerticalAlignment="Center"/>
-        <w:AppIcon x:Name="ClipIcon" Glyph="clipping-mask" VerticalAlignment="Center"/>
         <Decorator x:Name="NameSlot" VerticalAlignment="Center">
           <TextBlock x:Name="Label" TextWrapping="Wrap"/>
         </Decorator>

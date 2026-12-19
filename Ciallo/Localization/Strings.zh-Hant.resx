@@ -460,4 +460,9 @@ Ciallo特有的技術由開發者Shen Ciao研發──源於愛並由您的捐�
   <data name="Enable mask" xml:space="preserve"><value>啟用遮色片</value></data>
   <data name="Invert mask" xml:space="preserve"><value>反轉遮色片</value></data>
   <data name="Solo mask" xml:space="preserve"><value>單獨顯示遮色片</value></data>
+  <data name="Delete mask" xml:space="preserve"><value>刪除遮色片</value></data>
+  <data name="Delete selected masks" xml:space="preserve"><value>刪除選取的遮色片</value></data>
+  <data name="Clear mask" xml:space="preserve"><value>清空遮色片</value></data>
+  <data name="Clear selected masks" xml:space="preserve"><value>清空選取的遮色片</value></data>
+  <data name="Copy mask to this layer" xml:space="preserve"><value>將遮色片複製到此圖層</value></data>
 </root>

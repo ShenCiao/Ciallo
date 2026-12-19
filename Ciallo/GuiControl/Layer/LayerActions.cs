@@ -53,16 +53,33 @@ internal sealed partial class LayerActions(Entity document)
         cmd.AddLayerMask(out var mask, layer).SelectLayers([mask], true).Commit();
     }
 
+    internal void ClearMasks(IEnumerable<Entity> masks)
+    {
+        var targets = masks.ToHashSet();
+        var remaining = Selection.SelectedShapes.Value.RemoveAll(shape => targets.Contains(shape.ParentLayer()));
+        Begin("Clear Layer Mask").SelectShapes(remaining)
+            .Delete(targets.SelectMany(mask => mask.Node().Children)).Commit();
+    }
+
+    internal void CopyMaskHere(Entity destination)
+    {
+        using var cmd = Begin("Copy Layer Mask");
+        var copy = cmd.DuplicateLayer(Selection.PrimaryLayer, destination);
+        cmd.Set(Selection.CurrentFrame, destination.FrameForLayer(Frame)).SelectLayers([copy], true).Commit();
+    }
+
     internal void MoveMaskHere(Entity destination) =>
         Begin("Move Layer Mask")
             .MoveLayerMask(Selection.PrimaryLayer.OwnerOrSelf(), destination)
             .Set(Selection.CurrentFrame, destination.FrameForLayer(Frame))
             .Commit();
 
-    internal void SetMask(bool invert, bool value)
+    internal void SetMask(bool invert, bool value) => SetMask(Selection.SelectedLayers.Value, invert, value);
+
+    internal void SetMask(ImmutableArray<Entity> layers, bool invert, bool value)
     {
         using var cmd = Begin(invert ? "Invert Layer Mask" : "Enable Layer Mask");
-        foreach (var layer in Selection.SelectedLayers.Value.Where(LayerOwnership.IsMask))
+        foreach (var layer in layers.Where(LayerOwnership.IsMask))
         {
             var mask = layer.Get<LayerMaskSetting>();
             cmd.Set(invert ? mask.Invert : mask.Enabled, value);

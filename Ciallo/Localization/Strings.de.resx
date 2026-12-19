@@ -460,4 +460,9 @@ Ob sie dünner oder blasser wird, hängt von den Druckeinstellungen des Pinsels 
   <data name="Enable mask" xml:space="preserve"><value>Maske aktivieren</value></data>
   <data name="Invert mask" xml:space="preserve"><value>Maske umkehren</value></data>
   <data name="Solo mask" xml:space="preserve"><value>Nur Maske</value></data>
+  <data name="Delete mask" xml:space="preserve"><value>Maske löschen</value></data>
+  <data name="Delete selected masks" xml:space="preserve"><value>Ausgewählte Masken löschen</value></data>
+  <data name="Clear mask" xml:space="preserve"><value>Maske leeren</value></data>
+  <data name="Clear selected masks" xml:space="preserve"><value>Ausgewählte Masken leeren</value></data>
+  <data name="Copy mask to this layer" xml:space="preserve"><value>Maske in diese Ebene kopieren</value></data>
 </root>

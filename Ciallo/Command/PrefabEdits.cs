@@ -51,18 +51,18 @@ public static class PrefabEdits
         buffer.Set(source.Get<CommonLayerSetting>().Mask, Entity.Null)
             .Set(destination.Get<CommonLayerSetting>().Mask, source.Mask());
 
-    internal static Entity DuplicateLayer(this CommandBuffer buffer, Entity source, Entity parent)
+    internal static Entity DuplicateLayer(this CommandBuffer buffer, Entity source, Entity destination)
     {
         var copies = new Dictionary<Entity, Entity>();
         foreach (var node in source.OwnedSubtree())
         {
             Entity copy;
             if (node.IsMask())
-                buffer.AddLayerMask(out copy, copies[node.OwnerOrSelf()], node);
+                buffer.AddLayerMask(out copy, node == source ? destination : copies[node.OwnerOrSelf()], node);
             else
             {
                 buffer.CreateEntity(out copy, EntityPrefab.ForNode(node), node);
-                buffer.Place(node == source ? parent : copies[node.ParentLayer()], copy);
+                buffer.Place(node == source ? destination : copies[node.ParentLayer()], copy);
             }
             copies.Add(node, copy);
         }

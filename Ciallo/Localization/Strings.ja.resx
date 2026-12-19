@@ -460,4 +460,9 @@ Cialloのユニークな技術は、開発者Shen Ciaoによって研究・開�
   <data name="Enable mask" xml:space="preserve"><value>マスクを有効化</value></data>
   <data name="Invert mask" xml:space="preserve"><value>マスクを反転</value></data>
   <data name="Solo mask" xml:space="preserve"><value>マスクのみ表示</value></data>
+  <data name="Delete mask" xml:space="preserve"><value>マスクを削除</value></data>
+  <data name="Delete selected masks" xml:space="preserve"><value>選択したマスクを削除</value></data>
+  <data name="Clear mask" xml:space="preserve"><value>マスクをクリア</value></data>
+  <data name="Clear selected masks" xml:space="preserve"><value>選択したマスクをクリア</value></data>
+  <data name="Copy mask to this layer" xml:space="preserve"><value>このレイヤーにマスクをコピー</value></data>
 </root>

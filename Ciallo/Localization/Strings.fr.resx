@@ -460,4 +460,9 @@ Le fait qu’il s’affine ou s’éclaircisse dépend des réglages de pression
   <data name="Enable mask" xml:space="preserve"><value>Activer le masque</value></data>
   <data name="Invert mask" xml:space="preserve"><value>Inverser le masque</value></data>
   <data name="Solo mask" xml:space="preserve"><value>Masque seul</value></data>
+  <data name="Delete mask" xml:space="preserve"><value>Supprimer le masque</value></data>
+  <data name="Delete selected masks" xml:space="preserve"><value>Supprimer les masques sélectionnés</value></data>
+  <data name="Clear mask" xml:space="preserve"><value>Vider le masque</value></data>
+  <data name="Clear selected masks" xml:space="preserve"><value>Vider les masques sélectionnés</value></data>
+  <data name="Copy mask to this layer" xml:space="preserve"><value>Copier le masque sur ce calque</value></data>
 </root>

@@ -13,7 +13,7 @@ public sealed partial class LayerBlock : Border
             Label.Text = "Walk cycle";
             Kind.Glyph = "folder-animation";
             ((AppIcon)Eye.Content!).Glyph = "eye";
-            ClipIcon.IsVisible = false;
+            ClipBar.IsVisible = false;
         }
     }
 }

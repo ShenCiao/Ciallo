@@ -460,4 +460,9 @@ Ciallo의 독특한 기술은 개발자 Shen Ciao가 연구하고 개발했습�
   <data name="Enable mask" xml:space="preserve"><value>마스크 사용</value></data>
   <data name="Invert mask" xml:space="preserve"><value>마스크 반전</value></data>
   <data name="Solo mask" xml:space="preserve"><value>마스크만 표시</value></data>
+  <data name="Delete mask" xml:space="preserve"><value>마스크 삭제</value></data>
+  <data name="Delete selected masks" xml:space="preserve"><value>선택한 마스크 삭제</value></data>
+  <data name="Clear mask" xml:space="preserve"><value>마스크 내용 지우기</value></data>
+  <data name="Clear selected masks" xml:space="preserve"><value>선택한 마스크 내용 지우기</value></data>
+  <data name="Copy mask to this layer" xml:space="preserve"><value>이 레이어에 마스크 복사</value></data>
 </root>

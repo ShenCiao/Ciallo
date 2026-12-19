@@ -460,4 +460,9 @@ Ciallo特有的技术由开发者Shen Ciao研发 - 因爱而生，靠您的捐�
   <data name="Enable mask" xml:space="preserve"><value>启用蒙版</value></data>
   <data name="Invert mask" xml:space="preserve"><value>反转蒙版</value></data>
   <data name="Solo mask" xml:space="preserve"><value>单独显示蒙版</value></data>
+  <data name="Delete mask" xml:space="preserve"><value>删除蒙版</value></data>
+  <data name="Delete selected masks" xml:space="preserve"><value>删除选中的蒙版</value></data>
+  <data name="Clear mask" xml:space="preserve"><value>清空蒙版</value></data>
+  <data name="Clear selected masks" xml:space="preserve"><value>清空选中的蒙版</value></data>
+  <data name="Copy mask to this layer" xml:space="preserve"><value>将蒙版复制到此图层</value></data>
 </root>

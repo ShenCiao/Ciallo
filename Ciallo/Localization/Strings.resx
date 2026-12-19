@@ -460,4 +460,9 @@ Whether it gets thinner or lighter depends on the brush's pressure settings.</va
   <data name="Enable mask" xml:space="preserve"><value>Enable mask</value></data>
   <data name="Invert mask" xml:space="preserve"><value>Invert mask</value></data>
   <data name="Solo mask" xml:space="preserve"><value>Solo mask</value></data>
+  <data name="Delete mask" xml:space="preserve"><value>Delete mask</value></data>
+  <data name="Delete selected masks" xml:space="preserve"><value>Delete selected masks</value></data>
+  <data name="Clear mask" xml:space="preserve"><value>Clear mask</value></data>
+  <data name="Clear selected masks" xml:space="preserve"><value>Clear selected masks</value></data>
+  <data name="Copy mask to this layer" xml:space="preserve"><value>Copy mask to this layer</value></data>
 </root>

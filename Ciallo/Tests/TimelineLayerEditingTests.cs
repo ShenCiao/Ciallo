@@ -123,6 +123,48 @@ public sealed class TimelineLayerEditingTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void CopyAndClearMaskKeepOriginalPaintAndUnrelatedSelectionsIntact()
+    {
+        var actions = new LayerActions(_document);
+        var source = actions.Selection.PrimaryLayer;
+        actions.Begin("Setup").AddLayerMask(out var mask, source)
+            .Set(mask.Get<LayerMaskSetting>().Enabled, false).Set(mask.Get<LayerMaskSetting>().Invert, true)
+            .AddStroke(out var stroke, mask).SetSamples(stroke, [new(0, 0), new(2, 3)], [1, 1])
+            .AddFilledPolygon(out var fill, mask).SetSamples(fill, [new(0, 0), new(0, 4), new(4, 4)])
+            .AddShapeLayer(out var target, _document).AddStroke(out var ink, target)
+            .SetSamples(ink, [new(1, 0), new(0, 1)], [1, 1]).SelectLayers([mask]).Commit();
+
+        actions.CopyMaskHere(target);
+        var copy = target.Mask();
+        Assert.Equal(copy, actions.Selection.PrimaryLayer);
+        Assert.Equal(target, copy.OwnerOrSelf());
+        var paint = copy.Node().Children.ToArray();
+        Assert.Equal(2, paint.Length);
+        Assert.DoesNotContain(stroke, paint);
+        Assert.DoesNotContain(fill, paint);
+        actions.History.Undo();
+        Assert.True(target.Mask().IsNull);
+        Assert.Equal(mask, actions.Selection.PrimaryLayer);
+        actions.History.Redo();
+
+        actions.Begin("Select").SelectLayers([copy, target]).SelectShapes(paint[0], ink).Commit();
+        new MaskMenuActions(actions, copy).Clear();
+        Assert.Equal(copy, target.Mask());
+        Assert.False(copy.Get<LayerMaskSetting>().Enabled.Value);
+        Assert.True(copy.Get<LayerMaskSetting>().Invert.Value);
+        Assert.Empty(copy.Node().Children);
+        Assert.Equal([ink], target.Node().Children);
+        Assert.Equal([ink], actions.Selection.SelectedShapes.Value.ToArray());
+        actions.History.Undo();
+        Assert.Equal(paint, copy.Node().Children.ToArray());
+        Assert.Equal([paint[0], ink], actions.Selection.SelectedShapes.Value.ToArray());
+        actions.History.Redo();
+        Assert.Empty(copy.Node().Children);
+        Assert.Equal(mask, source.Mask());
+        Assert.Equal([stroke, fill], mask.Node().Children);
+    }
+
+    [AvaloniaFact]
     public void MovingMaskAcrossTracksKeepsOwnershipAndEditingContextConsistent()
     {
         var actions = new LayerActions(_document);

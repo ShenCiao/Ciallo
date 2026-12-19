@@ -53,6 +53,12 @@ internal sealed class LayerRow : Grid
             tree.Select(this, true, maskModifiers);
             maskModifiers = KeyModifiers.None;
         };
+        _block.Mask.ContextRequested += (_, e) =>
+        {
+            var menu = _block.CreateMenu("MaskMenu", new MaskMenuActions(Actions, SelectionTarget(true)));
+            menu.Open(_block.Mask);
+            e.Handled = true;
+        };
         _block.Working.Click += (_, _) => Select(true);
         _block.Fold.Click += (_, _) =>
         {
@@ -134,8 +140,13 @@ internal sealed class LayerRow : Grid
         }
         var mask = SelectionTarget(true);
         _block.Mask.IsVisible = !mask.IsNull;
-        _block.Mask.Classes.Set("chosen", !mask.IsNull && Actions.Selection.SelectedLayers.Value.Contains(mask));
-        _block.Mask.Opacity = mask.IsNull || mask.Get<LayerMaskSetting>().Enabled.Value ? 1 : .45;
+        if (!mask.IsNull)
+        {
+            var settings = mask.Get<LayerMaskSetting>();
+            _block.Mask.Classes.Set("chosen", Actions.Selection.SelectedLayers.Value.Contains(mask));
+            _block.Mask.Classes.Set("inverted", settings.Invert.Value);
+            _block.MaskIcon.Opacity = settings.Enabled.Value ? 1 : .45;
+        }
         _primaryHighlight.IsVisible = _tree.IsTimeline ? _lane != null && Layer == Actions.ActiveTrack : primary;
         _block.Classes.Set("selected", selected);
         ((AppIcon)_block.Working.Content!).Glyph = primary ? "brush"
@@ -164,7 +175,7 @@ internal sealed class LayerRow : Grid
                 : Layer.ParentLayer().IsTrack() ? "film"
                 : "folder";
         }
-        _block.ClipIcon.IsVisible = s.ClippingMask.Value;
+        _block.ClipBar.IsVisible = s.ClippingMask.Value;
         var mark = Archetype == null ? s.MarkColor.Value : null;
         LayerMark.Apply(_block.Eye, mark);
         LayerMark.Apply(_block.Working, mark);
@@ -217,6 +228,25 @@ internal sealed class LayerRow : Grid
     }
 }
 
+internal sealed class MaskMenuActions(LayerActions actions, Entity mask)
+{
+    private readonly ImmutableArray<Entity> _layers = actions.Context(mask);
+    private IEnumerable<Entity> Masks => _layers.Where(LayerOwnership.IsMask);
+    public bool Enabled => mask.Get<LayerMaskSetting>().Enabled.Value;
+    public bool Inverted => mask.Get<LayerMaskSetting>().Invert.Value;
+    public bool Solo => actions.Selection.PrimaryLayer == mask && actions.Selection.Solo.Value;
+    public bool CanSolo => _layers.Length == 1;
+    public bool CanClear => Masks.Any(m => m.Node().Children.Count != 0);
+    public string ClearLabel => Localizer.Current[Masks.Count() == 1 ? "Clear mask" : "Clear selected masks"];
+    public string DeleteLabel => Localizer.Current[Masks.Count() == 1 ? "Delete mask" : "Delete selected masks"];
+
+    public void ToggleEnabled() => actions.SetMask(_layers, false, !Enabled);
+    public void ToggleInvert() => actions.SetMask(_layers, true, !Inverted);
+    public void ToggleSolo() => actions.Solo(mask);
+    public void Clear() => actions.ClearMasks(Masks);
+    public void Delete() => actions.Structure("Delete Layers", [.. Masks]);
+}
+
 internal sealed class LayerMenuActions(LayerActions actions, Entity layer, ArchetypeActions? batch, bool timeline, Action rename)
 {
     // An ordinary selection is one group. An all-cels operation applies to one group per cel.
@@ -232,7 +262,7 @@ internal sealed class LayerMenuActions(LayerActions actions, Entity layer, Arche
     public bool ShapesOnly => _groups.All(group => group.All(e => e.Has<ShapeLayerSetting>() && !e.IsMask()));
     public bool CanSplit => ShapesOnly && _groups.All(group => group.All(e => e.Mask().IsNull));
     public bool CanUngroup => FoldersOnly && _groups.All(group => group.All(e => e.Mask().IsNull));
-    public bool CanMoveMaskHere => CanAddMask && actions.Selection.SelectedLayers.Value is [var mask] && mask.IsMask();
+    public bool CanTransferMaskHere => CanAddMask && actions.Selection.SelectedLayers.Value is [var mask] && mask.IsMask();
     public bool CanAddMask => !AllCels && layer.Mask().IsNull;
     public bool ShowSplit => AllCels || ShapesOnly;
     public bool ShowMerge => AllCels || _groups[0].Length > 1;
@@ -247,6 +277,7 @@ internal sealed class LayerMenuActions(LayerActions actions, Entity layer, Arche
         switch (operation)
         {
             case "Move mask here": actions.MoveMaskHere(layer); break;
+            case "Copy mask to this layer": actions.CopyMaskHere(layer); break;
             case "Add layer mask": actions.AddMask(layer); break;
             case "New Paint Layer": actions.Add(layer); break;
             case "New Folder Layer": actions.Add(layer, folder: true); break;

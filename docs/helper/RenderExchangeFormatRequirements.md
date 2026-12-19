@@ -1,4 +1,4 @@
-# Ciallo Render Exchange Format
+# Ciallo `.glb2dim` Render Exchange Format
 
 ## Status and goal
 
@@ -20,11 +20,12 @@ framebuffers, passes, and stencil operations are renderer implementation details
 
 Use **File → Export current frame for web** in Ciallo. The exporter reads the
 working document, including unsaved changes, resolves the current frame and
-visible layer tree, and writes one complete display snapshot. The source project
+layers contributing to the image, and writes one complete display snapshot. The source project
 is unchanged. Data is prepared before writing and the output is replaced only
 after a complete temporary file has been written.
 
-Version 1, profile `ciallo-airbrush-2`, supports:
+Version 1 supports two profiles, `ciallo-airbrush-2` and `ciallo-airbrush-3`.
+Both support:
 
 - Variable-radius Airbrush polylines with pressure-controlled flow, color,
   density, falloff, and Normal or Erase brush blending.
@@ -40,8 +41,11 @@ Other brush models, dashed strokes, missing brushes, image layers, and other
 unsupported drawing types fail export with an error. Display-affecting data is
 required; the loader does not substitute black or skip required effects.
 
-Hidden layers are omitted after resolving clipping relationships. A hidden or
-absent clipping base yields zero coverage for its clipped siblings. Editor
+A missing base yields zero coverage. Hidden layers are omitted except when a
+hidden base supplies alpha to visible clipped layers. Such stacks require
+`ciallo-airbrush-3`, so readers that cannot render them reject the file.
+The current gallery reader accepts only `ciallo-airbrush-2`, which the exporter
+uses for all other snapshots. Editor
 selection, lock state, timeline UI state, and layer-panel state are not exported.
 
 ## Container and encoding
@@ -55,6 +59,7 @@ RIFF  uint32(file_length - 8)  C2DI
   BIN0  uint32(payload_length)  binary resources   [zero pad if odd]
 ```
 
+`C2DI` is the internal four-byte RIFF form identifier for `.glb2dim`.
 There is exactly one `JSON` and one `BIN0` chunk. A chunk length excludes its
 8-byte header and optional pad. Unknown chunks may be skipped by length; new
 required rendering semantics must change the supported version/profile. The
@@ -73,7 +78,7 @@ that when creating typed array views.
 The JSON root contains:
 
 - `version`: integer `1`.
-- `profile`: `"ciallo-airbrush-2"`.
+- `profile`: `"ciallo-airbrush-2"` or `"ciallo-airbrush-3"`.
 - `colorSpace`: `"linear-srgb"`.
 - `name`: artwork display name.
 - `width`, `height`: positive reference canvas dimensions.
@@ -147,15 +152,21 @@ A group has `kind: "group"`, optional display `name`, `opacity`, `blend`, and
 ordered `children`. Blend values are `0` Normal, `1` Add, `2` Multiply. Group
 opacity is applied after its children are composited. Ordinary source-over
 subtrees may be drawn directly when that is equivalent; erasing and
-non-source-over child operations require the same isolation boundaries as
-Godot's automatic `Layer2D` compositor.
+non-source-over child operations must remain isolated from the parent backdrop.
 
 A clipping stack has `kind: "clip"`, `base` (a group), and ordered `clips`
-(groups). First composite the base's children and apply its opacity. Then apply
-each clipped group's completed image and opacity using the clipped equations
-below. Finally composite the stack into its parent using the base's blend mode.
-The base's blend mode is not applied when establishing the internal stack.
-Clipped groups never increase the stack's alpha.
+(groups). Profile `ciallo-airbrush-3` also accepts a boolean `baseVisible`
+(default `true`). Composite the base children in isolation in both cases.
+
+- Visible base: apply base opacity, then blend each completed clip group with
+  its opacity using the clipped equations below. The stack keeps the base alpha.
+- Hidden base (`baseVisible: false`): composite the clips on transparent black
+  using the ordinary equations and each group's opacity and blend mode. Multiply
+  the entire premultiplied result (RGB and alpha) once by the base alpha times
+  base opacity. The base contributes no color. For example, two 50% opaque clips
+  over a hidden 50% opaque base yield 37.5% alpha.
+
+Composite the finished stack into its parent using the base's blend mode once.
 
 For premultiplied source S (after opacity) and destination D:
 
@@ -167,15 +178,14 @@ For premultiplied source S (after opacity) and destination D:
 
 Ordinary alpha is S.a + D.a × (1 − S.a). Clipped alpha is D.a. Values above one
 from additive compositing remain available until final display conversion.
-These equations match the project's custom Godot `Layer2D` pipeline, including
-its transparent-backdrop and clipped-Multiply behavior.
 
 ## Verification and extension
 
 The first complete asset is `Inaba Meguru`: its current visible snapshot is
-loaded by the gallery and compared with the supplied PNG. GPU regression cases
-exercise overlapping group opacity, clipped half-transparent bases, and
-Multiply over transparency. Browser interaction checks cover left/middle drag,
+loaded by the gallery and compared with the supplied PNG. Desktop GPU tests cover visible and hidden half-transparent clipping bases.
+Exporter tests check that hidden bases retain their geometry and select the
+required profile. Gallery GPU tests cover overlapping group opacity, visible
+clipping bases, and Multiply over transparency. Browser interaction checks cover left/middle drag,
 pointer-centered wheel zoom, keyboard navigation, resizing, and page navigation.
 
 Future format revisions can add brush models and animation. Until a revision is

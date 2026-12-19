@@ -6,7 +6,7 @@ using Frent;
 
 namespace Ciallo.Rendering;
 
-internal enum PaintOp { Clear, Stroke, Erase, Fill, Composite, Image, Over, Add, ClipOver, ClipAdd, ClipMultiply }
+internal enum PaintOp { Clear, Stroke, Erase, Fill, Composite, Image, Over, Add, DestinationIn, ClipOver, ClipAdd, ClipMultiply }
 // Shared with the Metal command encoder in PaintSurface.m. Edited is zero for a resident draw,
 // otherwise its one-based indirect draw slot (the current instance range lives in the viewport).
 [StructLayout(LayoutKind.Sequential, Pack = 4)]

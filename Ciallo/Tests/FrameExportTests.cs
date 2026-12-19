@@ -13,6 +13,50 @@ namespace Ciallo.Tests;
 public sealed class FrameExportTests
 {
     [Fact]
+    public void WebExportKeepsHiddenBaseCoverageOnlyForVisibleClips()
+    {
+        using var data = DataWorld.CreateEmpty();
+        var doc = data.Document;
+        var basis = data.World.Create();
+        var clip = data.World.Create();
+        new ShapeLayerPrefab().Instantiate(basis, doc);
+        new ShapeLayerPrefab().Instantiate(clip, doc);
+        doc.Node().AddChild(basis);
+        doc.Node().AddChild(clip);
+        basis.Get<CommonLayerSetting>().IsVisible.Value = false;
+        basis.Get<CommonLayerSetting>().Opacity.Value = .5f;
+        clip.Get<CommonLayerSetting>().ClippingMask.Value = true;
+        var brush = data.World.Create(new FillBrushSetting(), new CommonBrushSetting());
+        new FillBrushPrefab().CreateRuntime(brush, doc);
+        foreach (var layer in new[] { basis, clip })
+        {
+            var shape = data.World.Create();
+            new FilledPolygonPrefab(brush, new(1, 0, 0, 1)).Instantiate(shape, doc);
+            shape.Get<SampledPolyline>().Positions.Value = [new(-5, -5), new(5, -5), new(0, 5)];
+            layer.Node().AddChild(shape);
+        }
+
+        using var visible = Capture();
+        Assert.Equal("ciallo-airbrush-3", visible.RootElement.GetProperty("profile").GetString());
+        var stack = visible.RootElement.GetProperty("nodes")[0];
+        Assert.False(stack.GetProperty("baseVisible").GetBoolean());
+        Assert.Equal(.5f, stack.GetProperty("base").GetProperty("opacity").GetSingle());
+        Assert.Single(stack.GetProperty("base").GetProperty("children").EnumerateArray());
+        Assert.Single(stack.GetProperty("clips")[0].GetProperty("children").EnumerateArray());
+
+        clip.Get<CommonLayerSetting>().IsVisible.Value = false;
+        using var hidden = Capture();
+        Assert.Empty(hidden.RootElement.GetProperty("nodes").EnumerateArray());
+        Assert.Equal("ciallo-airbrush-2", hidden.RootElement.GetProperty("profile").GetString());
+
+        JsonDocument Capture()
+        {
+            var bytes = RenderExchangeExporter.Capture(doc);
+            return JsonDocument.Parse(bytes.AsMemory(20, BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(16))));
+        }
+    }
+
+    [Fact]
     public void WebExportUsesArtboardLocalPositionsWithoutMovingTheDrawing()
     {
         using var data = DataWorld.CreateEmpty();

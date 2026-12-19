@@ -40,7 +40,7 @@ internal sealed unsafe class VulkanPaintPipelines : IDisposable
             Erase = MakePipeline("stroke", GeometryLayout, WorkingFormat, PaintOp.Erase);
             Fill = MakePipeline("fill", GeometryLayout, WorkingFormat, PaintOp.Fill);
             Image = MakePipeline("image", ImageDrawLayout, WorkingFormat, PaintOp.Image);
-            foreach (var op in new[] { PaintOp.Composite, PaintOp.Over, PaintOp.Add, PaintOp.ClipOver, PaintOp.ClipAdd, PaintOp.ClipMultiply })
+            foreach (var op in new[] { PaintOp.Composite, PaintOp.Over, PaintOp.Add, PaintOp.DestinationIn, PaintOp.ClipOver, PaintOp.ClipAdd, PaintOp.ClipMultiply })
                 _composites[(int)op] = MakePipeline("composite", ImagesPipelineLayout, WorkingFormat, op);
         }
         catch { Dispose(); throw; }
@@ -112,6 +112,11 @@ internal sealed unsafe class VulkanPaintPipelines : IDisposable
                 DstColorBlendFactor = mode is PaintOp.Add or PaintOp.ClipAdd ? BlendFactor.One : BlendFactor.OneMinusSrcAlpha,
                 DstAlphaBlendFactor = BlendFactor.OneMinusSrcAlpha
             };
+            if (mode == PaintOp.DestinationIn)
+            {
+                blend.SrcColorBlendFactor = blend.SrcAlphaBlendFactor = BlendFactor.Zero;
+                blend.DstColorBlendFactor = blend.DstAlphaBlendFactor = BlendFactor.SrcAlpha;
+            }
             if (mode >= PaintOp.ClipOver) blend.ColorWriteMask &= ~ColorComponentFlags.ABit;
             var bs = new PipelineColorBlendStateCreateInfo { SType = StructureType.PipelineColorBlendStateCreateInfo, AttachmentCount = 1, PAttachments = &blend };
             var ci = new GraphicsPipelineCreateInfo

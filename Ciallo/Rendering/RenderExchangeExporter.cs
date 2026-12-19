@@ -12,7 +12,7 @@ using Ciallo.Geometry;
 
 namespace Ciallo.Rendering;
 
-/// <summary>Current-frame, display-only RIFF export. The C2DI draft is consumed by the web gallery.</summary>
+/// <summary>Export the current frame as a display-only .glb2dim file for the web gallery.</summary>
 public static class RenderExchangeExporter
 {
     public static void Save(Entity document, string path)
@@ -20,7 +20,7 @@ public static class RenderExchangeExporter
         var size = document.Get<DocumentSetting>().ArtboardBounds.Value.Size;
         var context = Serilog.Log.ForContext("Width", size.X).ForContext("Height", size.Y)
             .ForContext("Frame", document.Get<SelectionManager>().CurrentFrame.Value);
-        Diagnostics.AppLog.Operation("Export.C2DI", () => Write(document, path), context);
+        Diagnostics.AppLog.Operation("Export.glb2dim", () => Write(document, path), context);
     }
 
     private static void Write(Entity document, string path)
@@ -47,7 +47,7 @@ public static class RenderExchangeExporter
         var size = bounds.Size;
         var header = new JsonObject
         {
-            ["version"] = 1, ["profile"] = "ciallo-airbrush-2", ["name"] = setting.Name.Value,
+            ["version"] = 1, ["profile"] = capture.Profile, ["name"] = setting.Name.Value,
             ["width"] = size.X, ["height"] = size.Y, ["frame"] = capture.Frame, ["colorSpace"] = "linear-srgb",
             ["polygonAA"] = new JsonObject { ["enabled"] = CanvasShaderSettings.FillAA, ["epsilon"] = .01f, ["maxVertexOffsetPixels"] = 10f },
             ["brushes"] = capture.Brushes, ["nodes"] = nodes,
@@ -77,6 +77,7 @@ public static class RenderExchangeExporter
     private sealed class CaptureContext(int frame, Vector2 origin) : IDisposable
     {
         public int Frame { get; } = frame;
+        public string Profile { get; private set; } = "ciallo-airbrush-2";
         public MemoryStream Data { get; } = new();
         public JsonArray Brushes { get; } = new();
         private readonly Dictionary<(Entity Brush, Vector4 Color), int> _brushIndices = [];
@@ -163,24 +164,34 @@ public static class RenderExchangeExporter
                     continue;
                 }
                 var setting = entity.Get<CommonLayerSetting>();
-                // An orphaned clipped layer has zero coverage, matching Layer2D.
+                // An orphaned clipped layer has zero coverage, matching PaintPlayback.
                 if (setting.ClippingMask.Value) continue;
                 int end = i + 1;
                 while (end < ordered.Length && ordered[end].Has<CommonLayerSetting>() &&
                        ordered[end].Get<CommonLayerSetting>().ClippingMask.Value) end++;
-                if (setting.IsVisible.Value && setting.Opacity.Value > 0)
-                {
-                    var node = Layer(entity);
-                    if (end > i + 1)
-                    {
-                        var clips = ordered[(i + 1)..end]
-                            .Where(e => e.Get<CommonLayerSetting>().IsVisible.Value && e.Get<CommonLayerSetting>().Opacity.Value > 0)
-                            .Select(Layer).ToArray();
-                        result.Add((JsonNode)new JsonObject { ["kind"] = "clip", ["base"] = node, ["clips"] = new JsonArray(clips) });
-                    }
-                    else result.Add((JsonNode)node);
-                }
+                int start = i + 1;
                 i = end - 1;
+                if (setting.Opacity.Value <= 0) continue;
+
+                var clips = new JsonArray();
+                for (int j = start; j < end; j++)
+                {
+                    var clip = ordered[j].Get<CommonLayerSetting>();
+                    if (clip.IsVisible.Value && clip.Opacity.Value > 0) clips.Add((JsonNode)Layer(ordered[j]));
+                }
+                if (clips.Count == 0)
+                {
+                    if (setting.IsVisible.Value) result.Add((JsonNode)Layer(entity));
+                    continue;
+                }
+
+                var stack = new JsonObject { ["kind"] = "clip", ["base"] = Layer(entity), ["clips"] = clips };
+                if (!setting.IsVisible.Value)
+                {
+                    Profile = "ciallo-airbrush-3";
+                    stack["baseVisible"] = false;
+                }
+                result.Add((JsonNode)stack);
             }
             return result;
         }

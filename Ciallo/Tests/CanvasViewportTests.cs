@@ -345,6 +345,27 @@ public sealed class CanvasViewportTests
         Assert.InRange((int)rgba[inside + 3], 125, 128);
         Assert.Equal(0, rgba[(16 * 32 + 24) * 4 + 3]);
 
+        layer.Get<CommonLayerSetting>().IsVisible.Value = false;
+        clipped.Get<CommonLayerSetting>().Opacity.Value = .5f;
+        rgba = Render();
+        Assert.Equal(0, rgba[inside]); // No base red, even under translucent paint.
+        Assert.InRange((int)rgba[inside + 2], 250, 255);
+        Assert.InRange((int)rgba[inside + 3], 63, 65);
+        Assert.Equal(0, rgba[(16 * 32 + 25) * 4 + 3]);
+
+        var second = data.World.Create();
+        new ShapeLayerPrefab().Instantiate(second, data.Document);
+        data.Document.Node().AddChild(second);
+        second.Get<CommonLayerSetting>().ClippingMask.Value = true;
+        second.Get<CommonLayerSetting>().Opacity.Value = .5f;
+        AddSquare(second, 12, new(0, 1, 0, 1));
+        rgba = Render();
+        Assert.Equal(0, rgba[inside]);
+        Assert.InRange((int)rgba[inside + 3], 95, 97); // (.5 + .5 * .5) * .5
+        clipped.Get<CommonLayerSetting>().IsVisible.Value = false;
+        second.Get<CommonLayerSetting>().IsVisible.Value = false;
+        Assert.All(Render(), channel => Assert.Equal((byte)0, channel));
+
         void AddSquare(Frent.Entity parent, int r, Vector4 color)
         {
             var shape = data.World.Create();

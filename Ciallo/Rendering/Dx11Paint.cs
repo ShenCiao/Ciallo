@@ -202,6 +202,11 @@ internal sealed class Dx11Paint(ID3D11Device device) : IDisposable
             : Blend.InverseSourceAlpha;
         b.SourceBlendAlpha = op == PaintOp.Erase ? Blend.Zero : Blend.One;
         b.DestinationBlendAlpha = Blend.InverseSourceAlpha;
+        if (op == PaintOp.DestinationIn)
+        {
+            b.SourceBlend = b.SourceBlendAlpha = Blend.Zero;
+            b.DestinationBlend = b.DestinationBlendAlpha = Blend.SourceAlpha;
+        }
         if (op >= PaintOp.ClipOver)
             b.RenderTargetWriteMask =
                 ColorWriteEnable.Red | ColorWriteEnable.Green | ColorWriteEnable.Blue;

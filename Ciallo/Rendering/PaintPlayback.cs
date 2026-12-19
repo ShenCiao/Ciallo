@@ -95,6 +95,12 @@ internal sealed class PaintPlan
             if (s.Op == PaintOp.Clear) bounds[s.Target] = PaintBounds.Empty;
             else if (s.IsComposite)
             {
+                // DestinationIn must also clear destination pixels outside the source bounds.
+                if (s.Op == PaintOp.DestinationIn)
+                {
+                    s = s with { Bounds = bounds[s.Backdrop] };
+                    continue;
+                }
                 var box = s.Op is >= PaintOp.ClipOver and <= PaintOp.ClipMultiply ? bounds[s.Backdrop] : bounds[s.Backdrop].Union(bounds[s.Source]);
                 s = s with { Bounds = s.InPlace ? bounds[s.Source] : box };
                 bounds[s.Target] = box;
@@ -142,6 +148,24 @@ internal sealed class PaintPlan
             _free.Push(source);
             return target;
         }
+        private int ClipStack(int basis, LayerView layer, List<PaintLayer.Item> items, int start, int end)
+        {
+            // A hidden base supplies coverage once, after the clipped layers have blended together.
+            int group = layer.Visible ? Composite(basis, -1, layer.Opacity, LayerBlendMode.Normal) : -1;
+            for (int j = start; j < end; j++)
+            {
+                var clip = items[j].Layer!;
+                if (!clip.View!.Visible || clip.View.Opacity == 0) continue;
+                int front = -1; Children(clip, ref front);
+                group = Composite(front, group, clip.View.Opacity, clip.View.BlendMode, clip: layer.Visible);
+            }
+            if (layer.Visible) return group;
+            if (group >= 0)
+                Add(new(PaintOp.DestinationIn, group, Source: basis, Backdrop: group, Opacity: layer.Opacity));
+            _free.Push(basis);
+            return group;
+        }
+
         public void Children(PaintLayer parent, ref int target, bool flatten = false)
         {
             var items = parent.Items;
@@ -187,21 +211,14 @@ internal sealed class PaintPlan
                 if (layer.ClippingMask) continue;
                 int end = i + 1;
                 while (end < items.Count && items[end].Appearance == null && items[end].Layer?.View is { ClippingMask: true }) end++;
-                if (layer.Visible && layer.Opacity > 0)
+                bool clipping = end > i + 1;
+                if ((layer.Visible || clipping) && layer.Opacity > 0)
                 {
-                    bool clipping = end > i + 1;
                     if (!clipping && layer.Opacity == 1 && layer.BlendMode == LayerBlendMode.Normal) Children(child, ref content, true);
                     else
                     {
                         int source = -1; Children(child, ref source);
-                        if (clipping && layer.Opacity != 1) source = Composite(source, -1, layer.Opacity, LayerBlendMode.Normal);
-                        for (int j = i + 1; source >= 0 && j < end; j++)
-                        {
-                            var clip = items[j].Layer!;
-                            if (!clip.View!.Visible || clip.View.Opacity == 0) continue;
-                            int front = -1; Children(clip, ref front);
-                            source = Composite(front, source, clip.View.Opacity, clip.View.BlendMode, true);
-                        }
+                        if (clipping && source >= 0) source = ClipStack(source, layer, items, i + 1, end);
                         content = Composite(source, content, clipping ? 1 : layer.Opacity, layer.BlendMode);
                     }
                 }

@@ -119,7 +119,9 @@ PNG 导出按最终像素尺寸分块；单图和序列使用相同的预算。�
 
 `dotnet run -c Release -- render "项目.ciallo" "输出.png" --width 4096 --height 4096 --frames 60` 在透明背景上按比例居中绘制已保存的当前帧。`--frame 7` 指定时间轴帧号；`--frames 60` 表示重复渲染同一帧 60 次用于计时；分块出图时跳过整视口计时。导出时，动态虚线的时间由帧号和帧率确定。
 
-`render-sequence "项目.ciallo" "输出目录" --width 1024 --height 1024` 导出文档播放区间，包含起始帧、不含结束帧，从 `frame_0000.png` 开始编号。PNG 导出不会覆盖已有文件。`export-c2di "项目.ciallo" "画廊.glb2dim"` 输出当前帧的网页交换格式；该格式的 `ciallo-airbrush-2` profile 只接受无虚线的 Airbrush 笔画和普通填充多边形组成的绘图层、文件夹。
+`render-sequence "项目.ciallo" "输出目录" --width 1024 --height 1024` 导出文档播放区间，包含起始帧、不含结束帧，从 `frame_0000.png` 开始编号。PNG 导出不会覆盖已有文件。`export-glb2dim "项目.ciallo" "画廊.glb2dim"` 将当前帧导出为网页使用的 [`.glb2dim`](helper/RenderExchangeFormatRequirements.md) 文件，支持无虚线的 Airbrush 笔画和普通填充多边形组成的绘图层、文件夹。
+
+隐藏剪贴底层时，先在透明背景上合成可见的剪贴层，再将结果的预乘颜色和 Alpha 一起乘以底层 Alpha 和底层不透明度。底层本身不显示，整组仍按底层的混合模式合入父层。包含这种剪贴组的文件使用 `ciallo-airbrush-3`，其余文件使用 `ciallo-airbrush-2`。当前网页读取器只支持后者。
 
 Windows 和 Linux 的 GPU 时间来自 Vulkan 时间戳，CPU 时间覆盖更新相机到队列提交，PNG 回读和编码不计时。PNG 序列在任务内复用单级输出纹理和读回缓冲，每帧等待本次导出提交，不等待整个设备空闲。macOS 使用 Metal 命令缓冲区的 GPU 时间。设置 `CIALLO_TEST_VULKAN=1` 后运行测试，可在真实设备上回读像素。macOS 构建需要 Xcode Command Line Tools 编译 Metal 桥接库。
 

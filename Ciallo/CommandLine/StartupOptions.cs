@@ -95,8 +95,8 @@ internal sealed record StartupOptions(bool FactoryStartup = false,
             ? RenderPng(r.GetValue(seqProject)!, r.GetValue(folder)!, r.GetValue(sw),r.GetValue(sh),1,sequence:true) : 2);
         command.Subcommands.Add(sequence);
         var exchangeInput = new Argument<string>("project");
-        var exchangeOutput = new Argument<string>("c2di");
-        var exchange = new System.CommandLine.Command("export-c2di", "Export the current frame for the web gallery (ciallo-airbrush-2).") { exchangeInput, exchangeOutput };
+        var exchangeOutput = new Argument<string>("glb2dim");
+        var exchange = new System.CommandLine.Command("export-glb2dim", "Export the current frame as a .glb2dim file for the web gallery.") { exchangeInput, exchangeOutput };
         exchange.SetAction(r =>
         {
             var path = r.GetValue(exchangeInput)!; var destination = r.GetValue(exchangeOutput)!;

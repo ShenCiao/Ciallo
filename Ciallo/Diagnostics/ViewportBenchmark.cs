@@ -49,7 +49,7 @@ internal static class ViewportBenchmark
         var p = view.Scene;
         Extent2D extent = new((uint)view.Size.Width, (uint)view.Size.Height);
         using var vp = new VulkanPaintViewport(gpu, p.Content.Vulkan, extent, Format.R8G8B8A8Unorm, ImageLayout.ShaderReadOnlyOptimal,
-            p.Content.Playback, p.Overlay?.Vulkan, p.Underlay?.Vulkan);
+            p.Overlay?.Vulkan, p.Underlay?.Vulkan);
         using var output = new CanvasAttachment(gpu, extent, Format.R8G8B8A8Unorm);
         using var frame = new CanvasFrame(gpu);
         vp.PrepareFrame(p.Frames);

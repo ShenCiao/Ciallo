@@ -30,6 +30,74 @@ public sealed class CanvasViewportTests
     }
 
     [AvaloniaFact]
+    public void RetimingAndSoloKeepDrawingResourcesAndPublishedPlansIndependent()
+    {
+        using var data = DataWorld.CreateEmpty(); var doc = data.Document;
+        using var history = new CommandManager(doc); doc.Add(history);
+        var track = data.World.Create(); new FolderLayerPrefab(true).Instantiate(track, doc); doc.Node().AddChild(track);
+        CommandBuffer.Begin(doc, "Cel").AddShapeLayer(out var cel, track).AddLayerMask(out var mask, cel).Commit();
+        var keys = track.Get<FolderLayerSetting>().Exposures!;
+        keys.Add(1, cel); keys.Add(8, track);
+        using var document = new DocumentView(doc);
+        using var scene = new CanvasScene(); scene.Add(document);
+        var published = scene.Read().Content;
+        scene.ContentRoot = mask;
+        var solo = scene.Read().Content;
+        Assert.Single(solo.Playback.Plans);
+        Assert.Same(published.Resources, solo.Resources);
+        keys.Remove(8); keys.Add(4, track);
+        scene.ContentRoot = Frent.Entity.Null;
+        var updated = scene.Read().Content;
+        Assert.Same(published.Resources, updated.Resources);
+        Assert.Equal(published.Playback.ExposureAt(1), published.Playback.ExposureAt(5));
+        Assert.NotEqual(updated.Playback.ExposureAt(1), updated.Playback.ExposureAt(5));
+        doc.Get<SelectionManager>().CurrentFrame.Value = 5;
+        Assert.Same(updated, scene.Read().Content);
+    }
+
+    [AvaloniaFact(Skip = "Requires a Vulkan desktop device", SkipUnless = nameof(RunGpu))]
+    public void MovingAndCompositingTogetherPreservesEditedBuffersAcrossPlanChanges()
+    {
+        using var data = DataWorld.CreateEmpty(); var doc = data.Document;
+        using var history = new CommandManager(doc); doc.Add(history);
+        CommandBuffer.Begin(doc, "Image").AddImageLayer(out var layer, doc, new ImageTexture(1,1,[255,0,0,255])).Commit();
+        var image = layer.Get<ImageLayerSetting>(); var props = layer.Get<CommonLayerSetting>();
+        image.ImageTransform.Value = Matrix3x2.CreateScale(6);
+        using var document = new DocumentView(doc);
+        using var canvas = new CanvasScene(); canvas.Add(document);
+        using var viewport = new CanvasViewport(canvas) { Size = new(32,32), Camera = new(Vector2.Zero,1) };
+        var original = viewport.Snapshot().Scene;
+        using var gpu = VulkanGraphicsDevice.Create();
+        using var geometry = new VulkanPaintScene(gpu, original.Content.Scene);
+        using var target = new Target(gpu, geometry, 32, original.Content.Playback);
+        target.SetCamera(viewport.Camera);
+        byte[] Draw()
+        {
+            var view = viewport.Presentation;
+            Assert.Same(original.Content.Resources, view.Content.Resources);
+            target.SetDrawing(new(geometry, view.Content.Playback));
+            return target.Draw(view.Frames);
+        }
+        var initial = Draw();
+        const int center = (16 * 32 + 16) * 4 + 3, right = center + 40;
+        Assert.Equal(255, initial[center]);
+        CommandBuffer.Begin(doc, "Move and fade")
+            .Set(image.ImageTransform, image.ImageTransform.Value * Matrix3x2.CreateTranslation(10,0))
+            .Set(props.Opacity, .5f).Commit();
+        var moved = Draw();
+        Assert.Equal(0, moved[center]); Assert.InRange((int)moved[right], 126, 129);
+        CommandBuffer.Begin(doc, "Opaque").Set(props.Opacity, 1f).Commit();
+        Assert.Equal(255, Draw()[right]);
+        history.Undo(); Assert.Equal(moved, Draw());
+        history.Undo(); Assert.Equal(initial, Draw());
+        history.Redo(); Assert.Equal(moved, Draw());
+        Assert.Equal(1, document.SceneCompilations);
+        Assert.Equal(1, target.ResourceBindings);
+        target.SetDrawing(new(geometry, original.Content.Playback));
+        Assert.Equal(initial, target.Draw(original.Frames));
+    }
+
+    [AvaloniaFact]
     public void SharedBrushTogglesPreserveMixedDrawsGeometryAndPreviousFrames()
     {
         using var data = DataWorld.CreateEmpty();
@@ -380,6 +448,12 @@ public sealed class CanvasViewportTests
         {
             Assert.InRange((int)Pixels()[inside + 3], 0, 10);
             Assert.Equal(masked, separate.Render().Pixels.ToArray());
+            var resources = scene.Read().Content.Resources;
+            settings.Invert.Value = true;
+            Assert.Equal(255, Pixels()[inside + 3]);
+            settings.Invert.Value = false;
+            Assert.InRange((int)Pixels()[inside + 3], 0, 10);
+            Assert.Same(resources, scene.Read().Content.Resources);
         }
         history.Undo();
         scene.ContentRoot = mask;
@@ -681,7 +755,7 @@ public sealed class CanvasViewportTests
         {
             using var geometry = new VulkanPaintScene(gpu, plan);
             using var front = overlay == null ? null : new VulkanPaintScene(gpu, overlay);
-            using var target = new Target(gpu, geometry, 32, onion == null ? plan.Playback : new(plan, onion, selection.CurrentFrame.Value), front);
+            using var target = new Target(gpu, geometry, 32, new(plan, onion, selection.CurrentFrame.Value), front);
             target.SetCamera(new(Vector2.Zero, 1));
             return target.Draw();
         }
@@ -1019,7 +1093,9 @@ public sealed class CanvasViewportTests
         {
             _size = size; _gpu = gpu;
             var extent = new Extent2D((uint)size,(uint)size);
-            _viewport = new(gpu, scene, extent, Format.R8G8B8A8Unorm, ImageLayout.TransferSrcOptimal, playback, overlay);
+            _viewport = new(gpu, new(scene, playback ?? new PaintPlayback(scene.Scene, null, 1)), extent,
+                Format.R8G8B8A8Unorm, ImageLayout.TransferSrcOptimal,
+                overlay == null ? null : new VulkanDrawing(overlay, new(overlay.Scene, null, 0)));
             _image = new(gpu, extent, Format.R8G8B8A8Unorm);
             Frame = new(gpu);
             _pixels = new(gpu, (ulong)size * (ulong)size * 4, BufferUsageFlags.TransferDstBit);
@@ -1034,6 +1110,8 @@ public sealed class CanvasViewportTests
             Frame.End();
         }
         public void SetCamera(CanvasCamera camera, float seconds = 0) => _viewport.SetCamera(camera, _viewport.Extent, seconds: seconds);
+        public int ResourceBindings => _viewport.ResourceBindings;
+        public void SetDrawing(VulkanDrawing drawing) { if (_viewport.SetScene(drawing)) Record(); }
         public (int Resolved, int Changed, int Recorded, long RecordTicks) EditStats => _viewport.EditStats;
         public void Submit(CanvasFrames? frames = null, Silk.NET.Vulkan.Queue? queue = null)
         {

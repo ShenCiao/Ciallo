@@ -32,7 +32,6 @@ internal sealed class VulkanCanvasTexture : CanvasTexture
             extent,
             Format,
             ImageLayout.ShaderReadOnlyOptimal,
-            scene.Content.Playback,
             scene.Overlay?.Vulkan, scene.Underlay?.Vulkan
         );
         _outputs = new(() => new CanvasAttachment(gpu, extent, Format), t => t.Dispose());
@@ -120,7 +119,6 @@ internal sealed class VulkanCanvasTexture : CanvasTexture
             if (
                 _viewport.SetScene(
                     scene.Content.Vulkan,
-                    scene.Content.Playback,
                     scene.Overlay?.Vulkan, scene.Underlay?.Vulkan
                 )
             )

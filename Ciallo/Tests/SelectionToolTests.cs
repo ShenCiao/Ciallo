@@ -83,6 +83,27 @@ public sealed class SelectionToolTests
     }
 
     [AvaloniaFact]
+    public void PickingFollowsTheMaskBetweenOwnersAcrossUndoAndRedo()
+    {
+        using var e = new Editor();
+        CommandBuffer.Begin(e.Doc, "Setup").AddShapeLayer(out var middle, e.Doc).AddShapeLayer(out var top, e.Doc)
+            .AddLayerMask(out var mask, e.Layer).AddStroke(out var coverage, mask)
+            .SetSamples(coverage, [new(-20, 50), new(20, 50)], [3, 3])
+            .AddStroke(out var ink, middle).SetSamples(ink, [new(-20, 50), new(20, 50)], [3, 3]).Commit();
+        using var picker = new ShapePicker(e.Doc, [middle, mask], _ => ShapePickMode.Coverage);
+        var picking = new ViewportPicking(() => 1);
+        using var hits = picking.Register(ShapePicker.Content, HitChannel.Document, picker.Submit);
+        object? Hit() => picking.First(HitQuery.At(new(0, 50)))?.Target;
+        Assert.Equal(ink, Hit());
+        CommandBuffer.Begin(e.Doc, "Transfer").MoveLayerMask(e.Layer, top).Commit();
+        Assert.Equal(coverage, Hit());
+        e.History.Undo();
+        Assert.Equal(ink, Hit());
+        e.History.Redo();
+        Assert.Equal(coverage, Hit());
+    }
+
+    [AvaloniaFact]
     public void HiddenBrushLetsPointAndMarqueeHitsThroughWithoutDroppingTheSelection()
     {
         using var e = new Editor();

@@ -18,26 +18,19 @@ public sealed partial class CommonLayerSetting
 
     [DataMember, IgnoreSettingsCopy] public BindableReactiveProperty<Entity> Mask { get; } = new(Entity.Null);
 
-    internal void BindMask(Entity owner, Entity document)
+    internal void BindMask(Entity owner, DocumentSetting document)
     {
         Entity previous = Entity.Null;
-        var changes = new SerialDisposable();
-        changes.AddTo(MaskLifetime);
+        // The property owns this subscription and is disposed with the layer.
         Mask.Subscribe(next =>
         {
             if (!previous.IsNull) previous.Get<LayerMaskSetting>().Owner = Entity.Null;
-            changes.Disposable = null;
-            if (!next.IsNull)
-            {
-                next.Get<LayerMaskSetting>().Owner = owner;
-                changes.Disposable = next.Node().ObserveMutation().Subscribe(document.Get<DocumentSetting>().MaskEdits.OnNext);
-            }
+            if (!next.IsNull) next.Get<LayerMaskSetting>().Owner = owner;
+            var old = previous;
             previous = next;
-        }).AddTo(MaskLifetime);
+            if (old != next) document.MaskChanges.OnNext((old, next));
+        });
     }
-
-    private readonly CompositeDisposable MaskLifetime = new();
-    partial void DisposeRuntime() => MaskLifetime.Dispose();
 
     public CommonLayerSetting CopySettings() => CopySettingsTo(new());
 }

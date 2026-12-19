@@ -25,19 +25,13 @@ public abstract class EntityPrefab
         var brushes = document.Get<BrushManager>();
         foreach (var brush in brushes.StrokeBrushes) new StrokeBrushPrefab().CreateRuntime(brush, document);
         foreach (var brush in brushes.FillBrushes) new FillBrushPrefab().CreateRuntime(brush, document);
-        foreach (var child in document.Node().Children) Restore(child);
-
-        document.Add(new Rendering.DocumentView(document));
-
-        void Restore(Entity entity)
+        foreach (var entity in document.OwnedSubtree().Skip(1))
         {
             ForNode(entity).CreateRuntime(entity, document);
-            if (entity.Has<CommonLayerSetting>() && !entity.Mask().IsNull) Restore(entity.Mask());
-            var children = entity.Node().Children;
-            if (children.Count != 0 && entity.Has<VectorFillLayerSetting>())
+            if (entity.Has<VectorFillLayerSetting>() && entity.Node().Children.Count != 0)
                 entity.Get<Ciallo.Geometry.LayerStrokeTopology>().PrepareSnapshot();
-            foreach (var child in children) Restore(child);
         }
+        document.Add(new Rendering.DocumentView(document));
     }
 
     // Enter/leave are paired. Re-entering after undo keeps the entity and its components.

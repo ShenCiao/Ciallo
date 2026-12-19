@@ -16,9 +16,10 @@ internal abstract unsafe class VulkanPaintEncoder(VulkanGraphicsDevice gpu, Exte
     public ulong InputsReadyAt { get; protected set; }
     protected void IncludeUpload(ulong value) => InputsReadyAt = Math.Max(InputsReadyAt, value);
 
-    protected DescriptorSet Set(DescriptorSetLayout layout)
+    protected DescriptorSet Set(DescriptorSetLayout layout) => Set(layout, _pool);
+    protected DescriptorSet Set(DescriptorSetLayout layout, DescriptorPool pool)
     {
-        var info = new DescriptorSetAllocateInfo { SType = StructureType.DescriptorSetAllocateInfo, DescriptorPool = _pool, DescriptorSetCount = 1, PSetLayouts = &layout };
+        var info = new DescriptorSetAllocateInfo { SType = StructureType.DescriptorSetAllocateInfo, DescriptorPool = pool, DescriptorSetCount = 1, PSetLayouts = &layout };
         DescriptorSet set; Check(Api.AllocateDescriptorSets(Device, &info, &set), "allocate paint descriptor"); return set;
     }
     protected void BindSamplerAndCamera(DescriptorSet set)

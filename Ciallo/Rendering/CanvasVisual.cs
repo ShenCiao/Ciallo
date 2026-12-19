@@ -112,53 +112,52 @@ internal sealed class CanvasPresentation(CanvasSceneVersion content, CanvasScene
     }
     public void Retain(SharedGraphicsDevice device, CanvasPresentation? previous)
     {
-        if (Underlay != previous?.Underlay) Underlay?.Retain(device);
-        if (Content != previous?.Content) Content.Retain(device);
-        if (Overlay != previous?.Overlay) Overlay?.Retain(device);
+        if (Underlay?.Resources != previous?.Underlay?.Resources) Underlay?.Resources.Retain(device);
+        if (Content.Resources != previous?.Content.Resources) Content.Resources.Retain(device);
+        if (Overlay?.Resources != previous?.Overlay?.Resources) Overlay?.Resources.Retain(device);
     }
     public void Release(CanvasPresentation? next = null)
     {
-        if (Underlay != next?.Underlay) Underlay?.Release();
-        if (Overlay != next?.Overlay) Overlay?.Release();
-        if (Content != next?.Content) Content.Release();
+        if (Underlay?.Resources != next?.Underlay?.Resources) Underlay?.Resources.Release();
+        if (Overlay?.Resources != next?.Overlay?.Resources) Overlay?.Resources.Release();
+        if (Content.Resources != next?.Content.Resources) Content.Resources.Release();
     }
 }
 
-// Each presenting view retains the shared geometry until its last GPU submission has completed.
-internal sealed class CanvasSceneVersion
+// A presentation pins its compiled plan. Different plans can use the same device resources.
+internal sealed class CanvasSceneVersion(CanvasSceneResources resources, PaintPlayback playback)
 {
-    internal readonly PaintScene Scene;
-    internal readonly PaintPlayback Playback;
-    private readonly CanvasSceneVersion? _owner;
-    public CanvasSceneVersion(PaintScene scene, bool documentOwned = false) => (Scene, Playback, _documentOwned) = (scene, scene.Playback, documentOwned);
-    public CanvasSceneVersion(CanvasSceneVersion owner, OnionSkin onion, int frame)
-        => (_owner, Scene, Playback) = (owner, owner.Scene, new(owner.Scene, onion, frame, owner.Playback.Root));
-    internal CanvasSceneVersion(CanvasSceneVersion owner, PaintLayer root, int frame)
-        => (_owner, Scene, Playback) = (owner, owner.Scene, new(owner.Scene, null, frame, root));
+    internal readonly CanvasSceneResources Resources = resources;
+    internal readonly PaintPlayback Playback = playback;
+    internal PaintScene Scene => Resources.Scene;
+    internal VulkanDrawing Vulkan => new(Resources.Vulkan, Playback);
+    internal nint Metal => Resources.Metal;
 
-    internal CanvasSceneVersion(CanvasSceneVersion document, CanvasScene placements, Action<RenderResource> observe, int frame)
-        : this(new PaintScene(document.Scene, placements, observe, frame)) { }
+    internal CanvasSceneVersion(PaintScene scene, int frame = 0, bool documentOwned = false)
+        : this(new CanvasSceneResources(scene, documentOwned), new PaintPlayback(scene, null, frame)) { }
+
+    internal CanvasSceneVersion WithOnion(OnionSkin onion, int frame) =>
+        new(Resources, new PaintPlayback(Scene, onion, frame, Playback.Root));
 
     // A standalone job must not borrow native buffers resident on the desktop device.
-    private CanvasSceneVersion(PaintScene scene, PaintPlayback playback) => (Scene, Playback) = (scene, playback);
-    internal CanvasSceneVersion ForAnotherDevice() => new(Scene, Playback);
+    internal CanvasSceneVersion ForAnotherDevice() => new(new CanvasSceneResources(Scene), Playback);
+}
 
+// Retained until both the document and the last GPU submission let go of the drawing.
+internal sealed class CanvasSceneResources(PaintScene scene, bool documentOwned = false)
+{
+    internal readonly PaintScene Scene = scene;
     private readonly object _lifetime = new();
     private int _views;
-    private bool _documentOwned;
+    private bool _documentOwned = documentOwned;
     private VulkanPaintScene _vulkan = null!;
-    internal VulkanPaintScene Vulkan => _owner?.Vulkan ?? _vulkan;
+    internal VulkanPaintScene Vulkan => _vulkan;
     private nint _metal;
-    internal nint Metal => _owner?.Metal ?? _metal;
+    internal nint Metal => _metal;
     internal void Retain(SharedGraphicsDevice device)
     {
         // Skia can enter with its queue already locked; take the same order during initial uploads.
         using var queue = device.AcquireQueue();
-        RetainOnQueue(device);
-    }
-    private void RetainOnQueue(SharedGraphicsDevice device)
-    {
-        if (_owner != null) { _owner.RetainOnQueue(device); return; }
         lock (_lifetime)
         {
             _views++;
@@ -169,7 +168,6 @@ internal sealed class CanvasSceneVersion
     }
     internal void Release()
     {
-        if (_owner != null) { _owner.Release(); return; }
         lock (_lifetime)
         {
             --_views;

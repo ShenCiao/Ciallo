@@ -5,6 +5,8 @@ using Cmd = Silk.NET.Vulkan.CommandBuffer;
 
 namespace Ciallo.Rendering.Vulkan;
 
+internal readonly record struct VulkanDrawing(VulkanPaintScene Scene, PaintPlayback Playback);
+
 /// <summary>Read-only scene buffers can be bound by several viewports on the shared device.</summary>
 internal sealed unsafe class VulkanPaintScene : IDisposable
 {
@@ -78,7 +80,7 @@ internal sealed unsafe class VulkanPaintViewport : VulkanPaintEncoder, IDisposab
     private readonly ImageLayout _outputLayout;
     private readonly record struct ViewConstants(Vector2 Size, Vector2 Center, float Zoom, float Time, Vector2 Right, Vector2 Down, uint FillAA, uint Padding);
 
-    public VulkanPaintViewport(VulkanGraphicsDevice gpu, VulkanPaintScene scene, Extent2D extent, Format outputFormat, ImageLayout outputLayout, PaintPlayback? playback = null, VulkanPaintScene? overlay = null, VulkanPaintScene? underlay = null, bool prewarm = true)
+    public VulkanPaintViewport(VulkanGraphicsDevice gpu, VulkanDrawing drawing, Extent2D extent, Format outputFormat, ImageLayout outputLayout, VulkanDrawing? overlay = null, VulkanDrawing? underlay = null, bool prewarm = true)
         : base(gpu, extent, new(gpu, (ulong)sizeof(ViewConstants), BufferUsageFlags.UniformBufferBit))
     {
         _outputLayout = outputLayout;
@@ -89,24 +91,24 @@ internal sealed unsafe class VulkanPaintViewport : VulkanPaintEncoder, IDisposab
             var info = new DescriptorPoolCreateInfo { SType = StructureType.DescriptorPoolCreateInfo, MaxSets = 1, PoolSizeCount = 2, PPoolSizes = sizes };
             Check(Api.CreateDescriptorPool(Device, in info, null, out _pool), "create canvas output descriptors");
             _gpu.Labels?.Name(ObjectType.Buffer, _view.Buffer.Handle, "Canvas camera");
-            _content = new(gpu, scene, extent, _view, "Content", playback, prewarm);
-            SetScene(scene, playback ?? scene.Scene.Playback, overlay, underlay);
+            _content = new(gpu, drawing, extent, _view, "Content", prewarm);
+            SetScene(drawing, overlay, underlay);
         }
         catch { Dispose(); throw; }
     }
     // Called after the previous submission retires. Each pass survives changes to the other.
-    public bool SetScene(VulkanPaintScene content, PaintPlayback playback, VulkanPaintScene? overlay, VulkanPaintScene? underlay = null)
+    public bool SetScene(VulkanDrawing content, VulkanDrawing? overlay = null, VulkanDrawing? underlay = null)
     {
-        if (!_content.Uses(content, playback)) _content.SetScene(content, playback);
+        _content.Bind(content);
         SetBatch(ref _overlay, overlay, "Overlay");
         SetBatch(ref _underlay, underlay, "Underlay");
         return _boundOutput != (_content.Output, _overlay?.Output, _underlay?.Output);
     }
-    private void SetBatch(ref VulkanPaintPass? pass, VulkanPaintScene? scene, string role)
+    private void SetBatch(ref VulkanPaintPass? pass, VulkanDrawing? scene, string role)
     {
         if (scene == null) { pass?.Dispose(); pass = null; }
-        else if (pass == null) pass = new(_gpu, scene, Extent, _view, role);
-        else if (!pass.Uses(scene, scene.Scene.Playback)) pass.SetScene(scene);
+        else if (pass == null) pass = new(_gpu, scene.Value, Extent, _view, role);
+        else pass.Bind(scene.Value);
     }
     // Standalone capture has no UI publisher. Interactive presentations always supply their single sample.
     public bool PrepareFrame() => PrepareFrame(_content.Latest, _overlay?.Latest, _content.Exposure, _underlay?.Latest);
@@ -117,6 +119,7 @@ internal sealed unsafe class VulkanPaintViewport : VulkanPaintEncoder, IDisposab
         if (_underlay != null) changed |= _underlay.PrepareFrame(underlay!, 0);
         return (_overlay != null && _overlay.PrepareFrame(overlay!, 0)) || changed;
     }
+    internal int ResourceBindings => _content.ResourceBindings;
     internal (int Resolved, int Changed, int Recorded, long RecordTicks) EditStats => _content.EditStats;
     public void SetCamera(CanvasCamera camera) => SetCamera(camera, Extent);
     public void SetCamera(CanvasCamera camera, Extent2D visible, float? seconds = null)

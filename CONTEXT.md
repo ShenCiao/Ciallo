@@ -67,11 +67,11 @@ Each batch action is one undoable action. Undo/redo restores structure, content,
 
 ### Cel Layer Selection Template
 
-`FolderLayerSetting.PreferredNamesForCelSelection` stores the ordered names to follow when navigating between cels. Explicit selection of direct cel children records the names of selected siblings in primary-first selection order. Archetype selection can include names missing from the current cel. Scrubbing, cel-button navigation, playback completion, and new-cel creation resolve the template without overwriting it with a partial result.
+`FolderLayerSetting.CelSelection` records the ordered, session-local picks to follow across cels: named children or their masks, the cel mask, or the track mask. Scrubbing, navigation, playback completion, and new-cel creation resolve these picks without replacing them with partial matches.
 
 Names resolve in template order. Every same-named direct child is included in layer order, and the first resolved layer becomes the primary layer. If A is missing from `[A, B, C]`, the actual selection becomes `[B, C]`; returning to a complete cel restores `[A, B, C]`. Blank exposures, frames before the first exposure, and cels with no matches select the cel folder as a navigation context without selecting a drawable layer. A non-folder cel selects the cel itself. Navigation outside a cel folder leaves the existing selection untouched.
 
-Templates are saved with each cel folder and restored independently of the current concrete selection. New documents begin with their initial shape layer selected. Older saved selection preferences may be discarded when the selection schema changes.
+Reopening a document rebuilds the active track’s picks from the saved concrete selection. Other tracks start without picks.
 
 ### Folder layer
 Any layer's parent must be a folder layer. The document entity is a folder layer entity.

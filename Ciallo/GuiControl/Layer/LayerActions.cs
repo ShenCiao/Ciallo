@@ -53,15 +53,11 @@ internal sealed partial class LayerActions(Entity document)
         cmd.AddLayerMask(out var mask, layer).SelectLayers([mask], true).Commit();
     }
 
-    internal void MoveMaskHere(Entity destination)
-    {
-        var mask = Selection.PrimaryLayer;
+    internal void MoveMaskHere(Entity destination) =>
         Begin("Move Layer Mask")
-            .MoveLayerMask(mask.OwnerOrSelf(), destination)
+            .MoveLayerMask(Selection.PrimaryLayer.OwnerOrSelf(), destination)
             .Set(Selection.CurrentFrame, destination.FrameForLayer(Frame))
-            .SelectLayers([mask], true)
             .Commit();
-    }
 
     internal void SetMask(bool invert, bool value)
     {

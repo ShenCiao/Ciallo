@@ -53,7 +53,7 @@ public static partial class AppDocumentManager
                 layer = AddObject(document, new ShapeLayerPrefab(), cel);
                 var track = folder.Get<FolderLayerSetting>();
                 track.Exposures!.Add(0, cel);
-                track.PreferredNamesForCelSelection.Value = [layer.Get<CommonLayerSetting>().Name.Value];
+                track.CelSelection.Value = folder.CelPicks([layer]);
             }
             var fill = AddObject(document, new FillBrushPrefab(Localizer.Current["DefaultBrush"]));
             fill.Get<FillBrushSetting>().MarkerColor.Value = Vector4.One;

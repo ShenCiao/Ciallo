@@ -157,22 +157,19 @@ public static class LayerEdits
     });
 
     public static CommandBuffer SelectLayers(this CommandBuffer buffer, ImmutableArray<Entity> layers,
-        bool rememberCelNames = false) => buffer.InDocument(document =>
+        bool rememberCelSelection = false) => buffer.InDocument(document =>
     {
         var steps = CommandBuffer.Group();
         var selection = document.Get<SelectionManager>();
-        if (rememberCelNames && !layers.IsEmpty)
+        if (rememberCelSelection && !layers.IsEmpty)
         {
-            var owner = layers[0].OwnerOrSelf();
-            var track = owner.Track();
+            var track = layers[0].Track();
             if (!track.IsNull)
             {
                 var setting = track.Get<FolderLayerSetting>();
                 var picks = track.CelPicks(layers);
-                if (!setting.CelSelection.Value.SequenceEqual(picks)) steps.Set(setting.CelSelection, picks);
-                var names = picks.Where(p => p.Kind is CelPickKind.Mask or CelPickKind.Layer).Select(p => p.Name).Distinct().ToImmutableArray();
-                if (names.Length != 0 && !setting.PreferredNamesForCelSelection.Value.SequenceEqual(names))
-                    steps.Set(setting.PreferredNamesForCelSelection, names);
+                if (!picks.IsEmpty && !setting.CelSelection.Value.SequenceEqual(picks))
+                    steps.Set(setting.CelSelection, picks);
             }
         }
         if (!selection.SelectedLayers.Value.SequenceEqual(layers)) steps.Set(selection.SelectedLayers, layers);
@@ -233,7 +230,7 @@ public static class LayerEdits
                 survivors = [next.IsNull ? parent : next];
             }
         }
-        steps.SelectLayers(survivors, rememberCelNames: firstLayer.IsMask());
+        steps.SelectLayers(survivors, rememberCelSelection: firstLayer.IsMask());
         foreach (var layer in document.World.CreateQuery().With<VectorFillLayerSetting>().Tagged<ToSerializeTag>().Build().EnumerateWithEntities())
             if (!deleted.Contains(layer))
             {

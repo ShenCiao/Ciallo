@@ -21,7 +21,6 @@ public sealed class FolderLayerPrefab(bool isCelFolder = false) : LayerPrefab(is
         {
             IsCelFolder = source.IsCelFolder,
             IsExpanded = { Value = source.IsExpanded.Value },
-            PreferredNamesForCelSelection = { Value = source.PreferredNamesForCelSelection.Value },
         });
     }
 

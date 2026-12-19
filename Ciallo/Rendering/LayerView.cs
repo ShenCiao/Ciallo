@@ -13,18 +13,19 @@ internal class LayerView : CanvasItemView
     public float Opacity { get; private set; } = 1;
     public LayerBlendMode BlendMode { get; private set; }
     public bool ClippingMask { get; private set; }
+    internal bool Enabled { get; private set; } = true;
+    internal bool Invert { get; private set; }
     internal void BindCoverage(LayerMaskSetting coverage)
     {
-        Watch(coverage.Enabled);
-        Watch(coverage.Invert);
+        coverage.Enabled.Subscribe(v => { Enabled = v; Change(RenderChange.Composition); }).AddTo(Bindings);
+        coverage.Invert.Subscribe(v => { Invert = v; Change(RenderChange.Composition); }).AddTo(Bindings);
     }
     internal void BindLayer(CommonLayerSetting layer)
     {
-        Watch(layer.Mask);
-        layer.IsVisible.Subscribe(v => { Visible = v; Change(); }).AddTo(Bindings);
-        layer.Opacity.Subscribe(v => { Opacity = v; Change(); }).AddTo(Bindings);
-        layer.BlendMode.Subscribe(v => { BlendMode = v; Change(); }).AddTo(Bindings);
-        layer.ClippingMask.Subscribe(v => { ClippingMask = v; Change(); }).AddTo(Bindings);
+        layer.IsVisible.Subscribe(v => { Visible = v; Change(RenderChange.Composition); }).AddTo(Bindings);
+        layer.Opacity.Subscribe(v => { Opacity = v; Change(RenderChange.Composition); }).AddTo(Bindings);
+        layer.BlendMode.Subscribe(v => { BlendMode = v; Change(RenderChange.Composition); }).AddTo(Bindings);
+        layer.ClippingMask.Subscribe(v => { ClippingMask = v; Change(RenderChange.Composition); }).AddTo(Bindings);
     }
 }
 
@@ -34,7 +35,7 @@ internal sealed class CelFolderView : LayerView
     public CelFolderView(Entity folder)
     {
         _folder = folder;
-        folder.Get<FolderLayerSetting>().Exposures!.ObserveChanged().Subscribe(_ => Change()).AddTo(Bindings);
+        folder.Get<FolderLayerSetting>().Exposures!.ObserveChanged().Subscribe(_ => Change(RenderChange.Composition)).AddTo(Bindings);
     }
     internal IEnumerable<int> ExposureKeys => _folder.Get<FolderLayerSetting>().Exposures!.Select(pair => pair.Key);
     public IEnumerable<LayerInstance> LayersAt(int frame, OnionSkin? onion = null)

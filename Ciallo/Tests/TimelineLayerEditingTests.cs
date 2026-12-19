@@ -71,6 +71,30 @@ public sealed class TimelineLayerEditingTests : IDisposable
         finally { window.Close(); }
     }
 
+    [Fact]
+    public void NewCelOnlyRemapsFillReferencesToShapeLayersAndKeepsExternalReferences()
+    {
+        var actions = new LayerActions(_document);
+        actions.Begin("Setup").AddShapeLayer(out var external, _document)
+            .AddFolderLayer(out var track, _document, true).AddFolderLayer(out var cel, track)
+            .AddFolderLayer(out var group, cel).AddShapeLayer(out var ink, cel).AddShapeLayer(out var other, cel)
+            .AddVectorFillLayer(out var fill, cel)
+            .Set(group.Get<CommonLayerSetting>().Name, "Ink").Set(ink.Get<CommonLayerSetting>().Name, "Ink")
+            .Set(external.Get<CommonLayerSetting>().Name, "Other").Set(other.Get<CommonLayerSetting>().Name, "Other")
+            .Include(fill.Get<VectorFillLayerSetting>().ReferenceLayers, ink)
+            .Include(fill.Get<VectorFillLayerSetting>().ReferenceLayers, external)
+            .Put(track.Get<FolderLayerSetting>().Exposures!, 1, cel).Commit();
+
+        actions.NewCel(track, 5);
+        var children = track.Exposed(5).Node().Children;
+        var copy = children.Single(e => e.Has<VectorFillLayerSetting>());
+        var references = copy.Get<VectorFillLayerSetting>().ReferenceLayers;
+        Assert.Contains(external, references);
+        var representative = children.Single(e => e.LayerName() == "Ink");
+        Assert.Equal(representative.Has<ShapeLayerSetting>(), references.Contains(representative));
+        Assert.All(references, e => Assert.True(e.Has<ShapeLayerSetting>() && (e == external || e == representative)));
+    }
+
     [AvaloniaFact]
     public void DuplicateCelCopiesOwnedPaintAndRemapsFillReferences()
     {
@@ -99,24 +123,34 @@ public sealed class TimelineLayerEditingTests : IDisposable
     }
 
     [AvaloniaFact]
-    public void MovingSelectedMaskRebindsTheToolScopeOncePerTransfer()
+    public void MovingMaskAcrossTracksKeepsOwnershipAndEditingContextConsistent()
     {
         var actions = new LayerActions(_document);
-        actions.Begin("Setup").AddImageLayer(out var source, _document).AddFolderLayer(out var target, _document)
+        var source = actions.Selection.PrimaryLayer;
+        actions.Begin("Setup").AddFolderLayer(out var target, _document, isCelFolder: true)
             .AddLayerMask(out var mask, source).AddStroke(out var stroke, mask)
             .SetSamples(stroke, [new(0, 0), new(3, 0)], [1, 1]).SelectLayers([mask]).SelectShapes(stroke).Commit();
-        var owners = new List<Entity>();
-        actions.Selection.LayerScopeChanged += () => owners.Add(actions.Selection.PrimaryLayer.OwnerOrSelf());
+        actions.Timeline.OnionSkinEnabled.Value = true;
+        using var canvas = new DocumentCanvas(_document);
+
         actions.MoveMaskHere(target);
-        Assert.True(source.Mask().IsNull);
-        Assert.Equal(mask, target.Mask());
+        Check(target, source);
         actions.History.Undo();
-        Assert.True(target.Mask().IsNull);
-        Assert.Equal(mask, source.Mask());
+        Check(source, target);
         actions.History.Redo();
-        Assert.Equal([target, source, target], owners);
-        Assert.Equal([stroke], actions.Selection.SelectedShapes.Value);
-        Assert.Equal([mask], actions.Selection.SelectedLayers.Value);
+        Check(target, source);
+
+        void Check(Entity owner, Entity other)
+        {
+            Assert.True(other.Mask().IsNull);
+            Assert.Equal(mask, owner.Mask());
+            Assert.Equal(owner, mask.OwnerOrSelf());
+            Assert.Equal([stroke], mask.Node().Children);
+            var layers = actions.Selection.SelectedLayers.Value;
+            Assert.All(layers, layer => Assert.Contains(layer, _document.LayerOrderWithMasks()));
+            Assert.All(actions.Selection.SelectedShapes.Value, shape => Assert.Contains(shape.ParentLayer(), layers));
+            Assert.Equal(actions.ActiveTrack, canvas.Viewport!.OnionSkin?.Track ?? Entity.Null);
+        }
     }
 
     [AvaloniaFact]
@@ -447,8 +481,8 @@ public sealed class TimelineLayerEditingTests : IDisposable
         Assert.Equal([secondInk, duplicate], second.Node().Children);
         batch.Rename("Ink");
         Assert.All(new[] { ink, secondInk, duplicate }, e => Assert.Equal("Ink", e.LayerName()));
-        Assert.Equal(["Ink"], track.Get<FolderLayerSetting>().PreferredNamesForCelSelection.Value);
+        Assert.Equal([ink], track.SelectionAt(1));
         editor.History.Undo();
-        Assert.Equal([name], track.Get<FolderLayerSetting>().PreferredNamesForCelSelection.Value);
+        Assert.Equal([ink], track.SelectionAt(1));
     }
 }

@@ -68,7 +68,7 @@ internal static class PreviewDocument
             if (frame == 4)
                 selection.SelectedLayers.Value = [ink];
         }
-        settings.PreferredNamesForCelSelection.Value = ["Ink"];
+        settings.CelSelection.Value = track.CelPicks(selection.SelectedLayers.Value);
         selection.CurrentFrame.Value = 5;
         doc.Get<TimelineSetting>().PlaybackEnd.Value = 12;
         return world;

@@ -20,7 +20,7 @@ public abstract class LayerPrefab(string defaultNameKey) : EntityPrefab
 
     protected internal override void CreateRuntime(Entity target, Entity document)
     {
-        target.Get<CommonLayerSetting>().BindMask(target, document);
+        target.Get<CommonLayerSetting>().BindMask(target, document.Get<DocumentSetting>());
         target.Add(new LayerPresentation());
         LayerView view = CreateView(target);
         view.BindLayer(target.Get<CommonLayerSetting>());

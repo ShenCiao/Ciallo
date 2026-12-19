@@ -198,11 +198,12 @@ internal sealed unsafe class MetalPaintPass(MetalGraphicsDevice gpu) : IDisposab
     public PaintStep[] Prepare(CanvasSceneVersion version, PaintFrame next, int index)
     {
         var scene = version.Scene;
-        bool newScene = _version != version;
+        bool newScene = _version?.Resources != version.Resources;
+        if (_version?.Playback != version.Playback)
+            _commands = version.Playback.Plans.Select(p => new ExposureSteps(p, scene.Edits.Initial)).ToArray();
+        _version = version;
         if (newScene)
         {
-            _version = version;
-            _commands = version.Playback.Plans.Select(p => new ExposureSteps(p, scene.Edits.Initial)).ToArray();
             _frame = scene.Edits.Initial; Array.Clear(_uploaded);
             MetalPaint.paintResetEditedBuffers(_pass);
         }

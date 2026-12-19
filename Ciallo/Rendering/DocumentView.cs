@@ -15,21 +15,23 @@ internal sealed class DocumentView : CanvasItemView
     public CanvasSceneVersion Version { get; private set; }
     public PaintScene Scene => Version.Scene;
     internal event Action<RenderResource, RenderChange>? ResourceChanged;
-    internal event Action<bool>? Published;
+    internal event Action<RenderChange>? Published;
+    internal int SceneCompilations { get; private set; }
+    internal int PlaybackCompilations { get; private set; }
     internal int Frame { get; private set; }
     public DocumentView(Entity document)
     {
         Document = document;
         _refresh = Refresh;
         _dependencies = new(Schedule, (r, c) => ResourceChanged?.Invoke(r, c));
-        Version = Compile();
         var playhead = document.Get<SelectionManager>().CurrentFrame;
         Frame = playhead.Value;
+        Version = Compile();
         playhead.Skip(1).Subscribe(_ => Schedule()).AddTo(Bindings);
-        document.Node().ObserveMutation(true).Merge(document.Get<DocumentSetting>().MaskEdits).Subscribe(change =>
+        document.ObserveDrawingChanges().Subscribe(change =>
         {
-            _geometry.InvalidateChildren(change.OldParent);
-            _geometry.InvalidateChildren(change.NewParent);
+            _geometry.InvalidateChildren(change.Before);
+            _geometry.InvalidateChildren(change.After);
             Invalidate();
         }).AddTo(Bindings);
     }
@@ -50,19 +52,16 @@ internal sealed class DocumentView : CanvasItemView
     {
         if (_queued) Refresh();
     }
-    private void NotifyPublished(bool rebuilt)
-    {
-        if (Diagnostics.AppLog.Tracing) Diagnostics.AppLog.Render.Information("DocumentViewUpdated {Rebuilt} {Frame}", rebuilt, Frame);
-        Published?.Invoke(rebuilt);
-    }
     internal static PaintScene CompileScene(Entity document, Action<RenderResource>? observe = null, DocumentGeometry? geometry = null) =>
-        new(document, document.Get<SelectionManager>().CurrentFrame.Value, observe, geometry);
+        new(document, observe, geometry);
 
     private CanvasSceneVersion Compile()
     {
+        SceneCompilations++;
+        PlaybackCompilations++;
         var scene = CompileScene(Document, _dependencies.Read, _geometry);
         _dependencies.Finish();
-        return new(scene, documentOwned: true);
+        return new(scene, Frame, documentOwned: true);
     }
     private void Invalidate() { _structural = true; Schedule(); }
     private void Schedule()
@@ -76,16 +75,27 @@ internal sealed class DocumentView : CanvasItemView
         if (_closed || !_queued) return;
         _queued = false;
         int previousFrame = Frame; Frame = Document.Get<SelectionManager>().CurrentFrame.Value;
-        var previous = Scene.Edits.Current;
-        if (!_structural && _dependencies.TryPublish(Scene))
+        var changes = _dependencies.Changes;
+        if (_structural) changes |= RenderChange.Structure;
+        if ((changes & RenderChange.Structure) != 0)
         {
-            if (Frame != previousFrame || !ReferenceEquals(previous, Scene.Edits.Current)) NotifyPublished(false);
-            return;
+            _structural = false;
+            Version.Resources.ReleaseDocument();
+            Version = Compile();
         }
-        _structural = false;
-        Version.ReleaseDocument();
-        Version = Compile();
-        NotifyPublished(true);
+        else
+        {
+            var previous = Scene.Edits.Current;
+            _dependencies.PublishDrawing(Scene);
+            if ((changes & RenderChange.Composition) != 0)
+            {
+                PlaybackCompilations++;
+                Version = new(Version.Resources, new PaintPlayback(Scene, null, Frame));
+            }
+            else if (previousFrame == Frame && ReferenceEquals(previous, Scene.Edits.Current)) return;
+        }
+        if (Diagnostics.AppLog.Tracing) Diagnostics.AppLog.Render.Information("DocumentViewUpdated {Changes} {Frame}", changes, Frame);
+        Published?.Invoke(changes);
     }
-    public override void Dispose() { _closed = true; _dependencies.Dispose(); Version.ReleaseDocument(); Published = null; base.Dispose(); }
+    public override void Dispose() { _closed = true; _dependencies.Dispose(); Version.Resources.ReleaseDocument(); Published = null; base.Dispose(); }
 }

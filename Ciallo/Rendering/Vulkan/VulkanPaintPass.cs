@@ -7,7 +7,9 @@ namespace Ciallo.Rendering.Vulkan;
 internal sealed unsafe class VulkanPaintPass : VulkanPaintEncoder, IDisposable
 {
     private readonly string _role;
-    private VulkanPaintScene _scene;
+    private VulkanPaintScene _scene = null!;
+    private DescriptorPool _compositionPool;
+    internal int ResourceBindings { get; private set; }
     private DescriptorSet[] _geometrySets = [];
     private PaintPlayback _playback = null!;
     private int _index;
@@ -33,21 +35,27 @@ internal sealed unsafe class VulkanPaintPass : VulkanPaintEncoder, IDisposable
     private CanvasAttachment[] _targets = [];
     private readonly record struct BlendConstants(float Opacity, uint Tint, PaintBounds Bounds);
 
-    public VulkanPaintPass(VulkanGraphicsDevice gpu, VulkanPaintScene scene, Extent2D extent, CanvasBuffer view, string role, PaintPlayback? playback = null, bool prewarm = true) : base(gpu, extent, view)
+    public VulkanPaintPass(VulkanGraphicsDevice gpu, VulkanDrawing drawing, Extent2D extent, CanvasBuffer view, string role, bool prewarm = true) : base(gpu, extent, view)
     {
-        _role = role; _scene = scene; _prewarm = prewarm;
+        _role = role; _prewarm = prewarm;
         try
         {
-            SetScene(scene, playback);
+            Bind(drawing);
         }
         catch { Dispose(); throw; }
     }
 
     // Previous commands have completed before rebinding. Pipelines, camera and layer images survive edits.
-    public void SetScene(VulkanPaintScene scene, PaintPlayback? playback = null)
+    public void Bind(VulkanDrawing drawing)
     {
-        ReleaseCommands();
-        _pairs.Clear();
+        if (_scene == drawing.Scene && _playback == drawing.Playback) return;
+        if (_scene != drawing.Scene) BindResources(drawing.Scene);
+        BindPlayback(drawing.Playback);
+    }
+
+    private void BindResources(VulkanPaintScene scene)
+    {
+        ResourceBindings++;
         Api.DestroyDescriptorPool(Device, _pool, null);
         _pool = default;
         _scene = scene; InputsReadyAt = scene.BuffersReadyAt;
@@ -59,18 +67,9 @@ internal sealed unsafe class VulkanPaintPass : VulkanPaintEncoder, IDisposable
         _materials?.Dispose();
         _materials = new(_gpu, (ulong)_frame.Materials.Length * (uint)sizeof(MaterialUniform), BufferUsageFlags.StorageBufferBit);
         UploadMaterials(_frame);
-        _playback = playback ?? scene.Scene.Playback;
-        _index = _playback.Index;
-        _commands = _playback.Plans.Select(p => new ExposureSteps(p, _frame)).ToArray();
-        (_head, _tail) = SharedPasses(_playback.Plans);
-        var pairs = new HashSet<(int, int)>();
-        foreach (var plan in _playback.Plans)
-        {
-            foreach (var s in plan.Steps) if (s.IsComposite) pairs.Add(Inputs(s));
-        }
         var sizes = stackalloc DescriptorPoolSize[4];
         int images = scene.Scene.Images.Length;
-        int composites = pairs.Count + images + scene.Scene.BrushTextures.Length;
+        int composites = images + scene.Scene.BrushTextures.Length;
         uint geometrySets = (uint)scene.Lines.Length + 1; // one additional set for edited geometry
         sizes[0] = new(DescriptorType.StorageBuffer, 4 * geometrySets);
         sizes[1] = new(DescriptorType.SampledImage, (uint)(composites + 1) * 2);
@@ -79,19 +78,7 @@ internal sealed unsafe class VulkanPaintPass : VulkanPaintEncoder, IDisposable
         var pi = new DescriptorPoolCreateInfo { SType = StructureType.DescriptorPoolCreateInfo, MaxSets = (uint)composites + geometrySets, PoolSizeCount = 4, PPoolSizes = sizes };
         Check(Api.CreateDescriptorPool(Device, in pi, null, out _pool), "create paint descriptors");
         _geometrySets = Array.ConvertAll(scene.Lines, GeometrySet);
-        int oldCapacity = _targets.Length;
-        if (_playback.TargetCount > oldCapacity)
-        {
-            Array.Resize(ref _targets, _playback.TargetCount);
-            for (int i = oldCapacity; i < _targets.Length; i++)
-            {
-                _targets[i] = new(_gpu, Extent, VulkanPaintPipelines.WorkingFormat);
-                _gpu.Labels?.Name(ObjectType.Image, _targets[i].Image.Handle, $"{_role} target {i}");
-            }
-        }
-        foreach (var (source, backdrop) in pairs)
-            _pairs.Add((source, backdrop), ImageSet(_targets[source], backdrop < 0 ? null : _targets[backdrop]));
-        _brushSets = Array.ConvertAll(scene.Scene.BrushTextures, p => ImageSet(scene.Textures[p.Stamp], scene.Textures[p.Mask], raw: true));
+        _brushSets = Array.ConvertAll(scene.Scene.BrushTextures, p => ImageSet(_pool, scene.Textures[p.Stamp], scene.Textures[p.Mask], raw: true));
         _imageSets = new DescriptorSet[images];
         if (images != 0)
         {
@@ -112,6 +99,47 @@ internal sealed unsafe class VulkanPaintPass : VulkanPaintEncoder, IDisposable
                 *(ImageDraw*)((byte*)_imageData.Mapped + offset) = scene.Scene.Images[i].Draw;
             }
         }
+    }
+
+    private void BindPlayback(PaintPlayback playback)
+    {
+        // Plans are built against Initial, even if this pass has already uploaded later edits.
+        if (_commands.Length != playback.Plans.Length) ReleaseCommands();
+        _encodedExtent = default;
+        _playback = playback;
+        _index = playback.Index;
+        _commands = playback.Plans.Select(p => new ExposureSteps(p, _scene.Scene.Edits.Initial)).ToArray();
+        (_head, _tail) = SharedPasses(playback.Plans);
+        int oldCapacity = _targets.Length;
+        if (_playback.TargetCount > oldCapacity)
+        {
+            Array.Resize(ref _targets, _playback.TargetCount);
+            for (int i = oldCapacity; i < _targets.Length; i++)
+            {
+                _targets[i] = new(_gpu, Extent, VulkanPaintPipelines.WorkingFormat);
+                _gpu.Labels?.Name(ObjectType.Image, _targets[i].Image.Handle, $"{_role} target {i}");
+            }
+        }
+        BindCompositeInputs(playback.Plans);
+    }
+
+    // These bindings name working images, never document resources. Reuse them across plans.
+    private void BindCompositeInputs(PaintPlan[] plans)
+    {
+        var pairs = new HashSet<(int, int)>();
+        foreach (var plan in plans)
+            foreach (var s in plan.Steps)
+                if (s.IsComposite) pairs.Add(Inputs(s));
+        if (pairs.IsSubsetOf(_pairs.Keys)) return;
+        _pairs.Clear();
+        Api.DestroyDescriptorPool(Device, _compositionPool, null);
+        uint n = (uint)pairs.Count;
+        var sizes = stackalloc DescriptorPoolSize[3] {
+            new(DescriptorType.SampledImage, n * 2), new(DescriptorType.UniformBuffer, n), new(DescriptorType.Sampler, n) };
+        var info = new DescriptorPoolCreateInfo { SType = StructureType.DescriptorPoolCreateInfo, MaxSets = n, PoolSizeCount = 3, PPoolSizes = sizes };
+        Check(Api.CreateDescriptorPool(Device, in info, null, out _compositionPool), "create composite descriptors");
+        foreach (var (source, backdrop) in pairs)
+            _pairs.Add((source, backdrop), ImageSet(_compositionPool, _targets[source], backdrop < 0 ? null : _targets[backdrop]));
     }
 
     private void UploadMaterials(PaintFrame frame) =>
@@ -206,16 +234,15 @@ internal sealed unsafe class VulkanPaintPass : VulkanPaintEncoder, IDisposable
         Api.UpdateDescriptorSets(Device, 1, &write, 0, null);
     }
     private static (int, int) Inputs(PaintStep step) => (step.Source, step.InPlace ? -1 : step.Backdrop);
-    private DescriptorSet ImageSet(CanvasAttachment source, CanvasAttachment? backdrop, bool raw = false)
+    private DescriptorSet ImageSet(DescriptorPool pool, CanvasAttachment source, CanvasAttachment? backdrop, bool raw = false)
     {
-        var set = Set(_pipelines.ImagesSet);
+        var set = Set(_pipelines.ImagesSet, pool);
         BindImage(set, 0, source, raw);
         if (backdrop != null) BindImage(set, 1, backdrop, raw);
         BindSamplerAndCamera(set);
         return set;
     }
     public CanvasAttachment Output => _targets[_playback.Plans[_index].Output];
-    public bool Uses(VulkanPaintScene scene, PaintPlayback playback) => _scene == scene && _playback == playback;
     public void RecordLayers(Cmd cmd, Extent2D visible) => RecordLayers(cmd, _commands[_index].Steps, visible, _role);
 
     // Shared prefix/suffix stop at existing pass boundaries. Editing one exposure never
@@ -361,6 +388,7 @@ internal sealed unsafe class VulkanPaintPass : VulkanPaintEncoder, IDisposable
         _materials?.Dispose();
         _editedSegments?.Dispose(); _editedTriangles?.Dispose(); _editedBrushes?.Dispose(); _imageData?.Dispose(); _ranges?.Dispose();
         ReleaseCommands();
+        Api.DestroyDescriptorPool(Device, _compositionPool, null);
         foreach (var target in _targets) target?.Dispose();
         Api.DestroyDescriptorPool(Device, _pool, null);
     }

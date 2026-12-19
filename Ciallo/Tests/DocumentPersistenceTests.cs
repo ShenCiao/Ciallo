@@ -340,7 +340,6 @@ public sealed class DocumentPersistenceTests
         data.Document.Get<TimelineSetting>().PlaybackEnd.Value = 48;
         var track = Layer(data, data.Document, "Animation");
         track.Add(new FolderLayerSetting { IsCelFolder = true });
-        track.Get<FolderLayerSetting>().PreferredNamesForCelSelection.Value = ["Ink", "Color"];
         var cel = Layer(data, track, "1");
         cel.Add(new FolderLayerSetting());
         track.Get<FolderLayerSetting>().Exposures!.Add(0, cel);

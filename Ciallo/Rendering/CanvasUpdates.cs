@@ -43,20 +43,21 @@ internal sealed class CanvasUpdates
 internal sealed class SceneDependencies(Action schedule, Action<RenderResource, RenderChange>? forward = null) : IDisposable
 {
     private HashSet<RenderResource> _current = [], _next = [];
-    private readonly Dictionary<RenderResource, RenderChange> _dirty = [];
+    private readonly HashSet<RenderResource> _drawing = [];
+    public RenderChange Changes { get; private set; }
     internal void OnChange(RenderResource resource, RenderChange change)
     {
-        if (!_dirty.TryGetValue(resource, out var previous) || previous < change) _dirty[resource] = change;
+        Changes |= change;
+        if ((change & (RenderChange.Geometry | RenderChange.Parameters)) != 0) _drawing.Add(resource);
         forward?.Invoke(resource, change);
         schedule();
     }
-    public bool HasChanges => _dirty.Count != 0;
-    public bool TryPublish(PaintScene scene)
+    public void PublishDrawing(PaintScene scene)
     {
-        bool done = scene.Edits.TryPublish(_dirty);
-        _dirty.Clear();
-        return done;
+        if (_drawing.Count != 0) scene.Edits.Publish(_drawing);
+        ClearChanges();
     }
+    private void ClearChanges() { Changes = RenderChange.None; _drawing.Clear(); }
     public void Read(RenderResource resource)
     {
         if (_next.Add(resource) && !_current.Contains(resource)) resource.Changed += OnChange;
@@ -66,7 +67,7 @@ internal sealed class SceneDependencies(Action schedule, Action<RenderResource, 
         foreach (var r in _current) if (!_next.Contains(r)) r.Changed -= OnChange;
         (_current, _next) = (_next, _current);
         _next.Clear();
-        _dirty.Clear();
+        ClearChanges();
     }
     public void Dispose() { foreach (var r in _current) r.Changed -= OnChange; _current.Clear(); }
 }

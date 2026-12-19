@@ -7,7 +7,15 @@ using R3;
 
 namespace Ciallo.Rendering;
 
-internal enum RenderChange { Geometry, Parameters, Structure }
+[Flags]
+internal enum RenderChange
+{
+    None = 0,
+    Geometry = 1,
+    Parameters = 2,
+    Composition = 4,
+    Structure = 8
+}
 
 internal abstract class RenderResource : IDestroyable, IDisposable
 {

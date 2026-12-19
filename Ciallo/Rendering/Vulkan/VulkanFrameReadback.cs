@@ -12,8 +12,8 @@ internal sealed unsafe class VulkanFrameReadback(VulkanGraphicsDevice gpu, int w
     protected override void Render(CanvasSubmission frame, Span<byte> rgba)
     {
         var scene = frame.Scene;
-        _viewport ??= new(gpu, scene.Content.Vulkan, _extent, Format.R8G8B8A8Unorm, ImageLayout.TransferSrcOptimal, scene.Content.Playback, prewarm: false);
-        _viewport.SetScene(scene.Content.Vulkan, scene.Content.Playback, scene.Overlay?.Vulkan, scene.Underlay?.Vulkan);
+        _viewport ??= new(gpu, scene.Content.Vulkan, _extent, Format.R8G8B8A8Unorm, ImageLayout.TransferSrcOptimal, prewarm: false);
+        _viewport.SetScene(scene.Content.Vulkan, scene.Overlay?.Vulkan, scene.Underlay?.Vulkan);
         _viewport.PrepareFrame(scene.Frames);
         _viewport.SetCamera(frame.Camera, _extent, frame.Seconds);
         _frame.Begin();

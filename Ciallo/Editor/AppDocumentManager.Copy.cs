@@ -22,7 +22,6 @@ public static partial class AppDocumentManager
         var rootFolder = source.Get<FolderLayerSetting>();
         var newRootFolder = target.Get<FolderLayerSetting>();
         newRootFolder.IsExpanded.Value = rootFolder.IsExpanded.Value;
-        newRootFolder.PreferredNamesForCelSelection.Value = rootFolder.PreferredNamesForCelSelection.Value;
 
         var brushes = source.Get<BrushManager>();
         target.Get<BrushManager>().CurrentStrokeRadius.Value = brushes.CurrentStrokeRadius.Value;

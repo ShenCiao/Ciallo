@@ -61,7 +61,7 @@ internal sealed class CanvasViewport : IDisposable, IDestroyable
         if (view.Geometry != scene.Content || view.Onion != OnionSkin)
         {
             view.Geometry = scene.Content; view.Onion = OnionSkin;
-            view.Content = OnionSkin == null ? scene.Content : new(scene.Content, OnionSkin, frame);
+            view.Content = OnionSkin == null ? scene.Content : scene.Content.WithOnion(OnionSkin, frame);
         }
         ref var presentation = ref view.Presentation;
         if (presentation == null || presentation.Content != view.Content || presentation.Overlay != scene.Foreground || presentation.Underlay != scene.Underlay)

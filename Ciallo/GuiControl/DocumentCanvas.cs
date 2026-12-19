@@ -51,6 +51,12 @@ internal sealed partial class DocumentCanvas : CanvasHost, IDisposable
         selection.LayerScopeChanged += UpdateContent;
         Disposable.Create(() => selection.LayerScopeChanged -= UpdateContent).AddTo(_lifetime);
         selection.Solo.Subscribe(_ => UpdateContent()).AddTo(_lifetime);
+        // Reparenting can change the active track without changing the selected entity.
+        document.Get<CommandManager>().VersionChanged.Subscribe(_ =>
+        {
+            if (timeline.OnionSkinEnabled.Value && selection.PrimaryLayer.Track() != (Viewport.OnionSkin?.Track ?? Entity.Null))
+                UpdateOnion();
+        }).AddTo(_lifetime);
         Picking = new(() => Camera.Zoom);
         AppPreference.PenPressureRemapCurve.Subscribe(points => _pressure = new(points)).AddTo(_lifetime);
         var layers = new LayerActions(document);

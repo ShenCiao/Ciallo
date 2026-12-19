@@ -95,13 +95,16 @@ internal sealed partial class LayerActions
         var template = track.Exposed(Frame);
         if (!template.IsNull && template != track && !template.Mask().IsNull)
             cmd.AddLayerMask(out _, cel, template.Mask());
-        var copies = new Dictionary<string, Entity>();
+        var shapes = new Dictionary<string, Entity>();
         var fills = new List<(Entity Source, Entity Copy)>();
         foreach (var source in representatives)
         {
             Entity copy;
             if (source.Has<ShapeLayerSetting>())
+            {
                 cmd.AddShapeLayer(out copy, cel, copy: source);
+                shapes.Add(source.LayerName(), copy);
+            }
             else if (source.Has<FolderLayerSetting>())
                 cmd.AddFolderLayer(out copy, cel, copy: source);
             else if (source.Has<ImageLayerSetting>())
@@ -112,18 +115,14 @@ internal sealed partial class LayerActions
                 fills.Add((source, copy));
             }
             if (!source.Mask().IsNull) cmd.AddLayerMask(out _, copy, source.Mask());
-            copies.Add(source.LayerName(), copy);
         }
         foreach (var (source, copy) in fills)
         foreach (var old in source.Get<VectorFillLayerSetting>().ReferenceLayers)
         {
-            if (!copies.TryGetValue(old.LayerName(), out var reference))
-            {
-                if (!old.ContainingCel().IsNull)
-                    continue;
-                reference = old;
-            }
-            cmd.Include(copy.Get<VectorFillLayerSetting>().ReferenceLayers, reference);
+            if (old.ContainingCel().IsNull)
+                cmd.Include(copy.Get<VectorFillLayerSetting>().ReferenceLayers, old);
+            else if (shapes.TryGetValue(old.LayerName(), out var reference))
+                cmd.Include(copy.Get<VectorFillLayerSetting>().ReferenceLayers, reference);
         }
         cmd.Put(map, frame, cel).Set(Selection.CurrentFrame, frame);
         if (groups.Count == 0 && setting.CelSelection.Value.IsEmpty)

@@ -215,17 +215,11 @@ internal sealed class PaintEditIndex
             _current = update.Finish();
         }
     }
-    public bool TryPublish(Dictionary<RenderResource,RenderChange> changes)
+    public void Publish(HashSet<RenderResource> changes)
     {
-        if (changes.Count == 0) return true;
-        var old = _current; var update = new Update(this, old);
-        foreach (var (resource, change) in changes)
-        {
-            if (change == RenderChange.Structure) return false;
-            Dispatch(update, resource, changes);
-        }
+        var update = new Update(this, _current);
+        foreach (var resource in changes) Dispatch(update, resource, changes);
         if (update.Changed) Volatile.Write(ref _current, update.Finish());
-        return true;
     }
 
     internal PaintFrame ApplyFields(PaintFrame baseline, SceneFields fields, IEnumerable<RenderResource> owners)
@@ -236,12 +230,12 @@ internal sealed class PaintEditIndex
         return update.Changed ? update.Finish() : baseline;
     }
 
-    private void Dispatch(Update update, RenderResource resource, Dictionary<RenderResource,RenderChange>? changes = null)
+    private void Dispatch(Update update, RenderResource resource, HashSet<RenderResource>? changes = null)
     {
         _resident?.Dispatch(update, resource, changes);
         update.Index = this;
         foreach (var slot in _inputs[resource])
-            if (slot.Owner == resource || changes == null || !changes.ContainsKey(slot.Owner)) slot.Write(update, slot.Owner);
+            if (slot.Owner == resource || changes == null || !changes.Contains(slot.Owner)) slot.Write(update, slot.Owner);
     }
 
     private sealed class Update(PaintEditIndex index, PaintFrame old, SceneFields? fields = null) : PlanEdits(old, index._liveBounds, fields)

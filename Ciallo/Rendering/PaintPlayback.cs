@@ -19,14 +19,14 @@ internal sealed class PaintLayer(LayerView? view, Entity entity = default)
     public readonly LayerView? View = view;
     public readonly List<Item> Items = [];
     public readonly Entity Entity = entity;
-    public bool Isolate, HasSource;
-    internal readonly record struct AlphaInput(PaintLayer Layer, bool Enabled, bool Invert);
-    internal AlphaInput? Coverage;
+    public bool HasEraser, HasSource;
+    internal PaintLayer? Coverage;
+    internal bool HasCoverage => Coverage?.View!.Enabled == true;
 
     internal PaintLayer? Find(Entity id)
     {
         if (Entity == id) return this;
-        if (Coverage is { } input && input.Layer.Entity == id) return input.Layer;
+        if (Coverage is { } input && input.Entity == id) return input;
         foreach (var item in Items)
         {
             if (item.Layer?.Find(id) is { } child) return child;
@@ -52,8 +52,8 @@ internal sealed class PaintPlayback
     internal PaintLayer Root { get; }
     public PaintPlayback(PaintScene scene, OnionSkin? onion, int frame, PaintLayer? root = null)
     {
-        _keys = scene.ExposureKeys;
         Root = root ?? scene.Root;
+        _keys = ExposureKeys(Root);
         Plans = new PaintPlan[_keys.Length];
         for (int i = 0; i < Plans.Length; i++)
         {
@@ -61,6 +61,24 @@ internal sealed class PaintPlayback
             TargetCount = Math.Max(TargetCount, Plans[i].TargetCount);
         }
         Index = ExposureAt(frame);
+    }
+    // Only the displayed subtree contributes time dependencies. A static root has one plan.
+    private static int[] ExposureKeys(PaintLayer root)
+    {
+        SortedSet<int>? keys = null;
+        Visit(root);
+        return keys == null ? [int.MinValue] : [.. keys];
+
+        void Visit(PaintLayer layer)
+        {
+            foreach (var item in layer.Items)
+            {
+                if (item.Layer != null) Visit(item.Layer);
+                if (item.Track is not { } track) continue;
+                (keys ??= [int.MinValue]).UnionWith(track.View.ExposureKeys);
+                foreach (var cel in track.Cels.Values) Visit(cel);
+            }
+        }
     }
     internal int ExposureAt(int frame)
     {
@@ -200,16 +218,17 @@ internal sealed class PaintPlan
         {
             int result = -1;
             Children(layer, ref result);
-            if (result < 0 || layer.Coverage is not { Enabled: true } input) return result;
+            if (result < 0 || !layer.HasCoverage) return result;
             int alpha = -1;
-            Children(input.Layer, ref alpha);
-            return ApplyAlpha(result, alpha, input.Invert);
+            var input = layer.Coverage!;
+            Children(input, ref alpha);
+            return ApplyAlpha(result, alpha, input.View!.Invert);
         }
 
         public void Children(PaintLayer parent, ref int target, bool flatten = false)
         {
             var items = parent.Items;
-            bool isolate = parent.Isolate;
+            bool isolate = parent.HasEraser;
             if (parent.View is CelFolderView)
             {
                 items = [];
@@ -219,12 +238,13 @@ internal sealed class PaintPlan
                         foreach (var instance in track.View.LayersAt(frame, onion))
                         {
                             var cel = track.Cels[instance.Layer];
-                            isolate |= instance.Appearance == null && cel.View!.BlendMode != LayerBlendMode.Normal;
                             items.Add(new(Layer: cel, Appearance: instance.Appearance));
                         }
                     }
                     else items.Add(item);
             }
+            if (flatten && !isolate)
+                isolate = items.Exists(static item => item.Appearance == null && item.Layer?.View is { BlendMode: not LayerBlendMode.Normal });
             int content = flatten && isolate ? -1 : target;
             for (int i = 0; i < items.Count; i++)
             {
@@ -254,7 +274,7 @@ internal sealed class PaintPlan
                 bool clipping = end > i + 1;
                 if ((layer.Visible || clipping) && layer.Opacity > 0)
                 {
-                    if (!clipping && child.Coverage is not { Enabled: true } && layer.Opacity == 1 && layer.BlendMode == LayerBlendMode.Normal) Children(child, ref content, true);
+                    if (!clipping && !child.HasCoverage && layer.Opacity == 1 && layer.BlendMode == LayerBlendMode.Normal) Children(child, ref content, true);
                     else
                     {
                         int source = Source(child);

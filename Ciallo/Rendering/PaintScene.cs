@@ -66,20 +66,17 @@ internal sealed class PaintScene
     internal readonly PaintEditIndex Edits;
     internal readonly PaintBounds[] DrawBounds;
     internal readonly PaintLayer Root;
-    internal readonly int[] ExposureKeys;
-    internal readonly PaintPlayback Playback;
 
-    internal PaintScene(Entity document, int frame, Action<RenderResource>? observe, DocumentGeometry? geometry)
-        : this(new Builder(null, observe, geometry), frame,
+    internal PaintScene(Entity document, Action<RenderResource>? observe, DocumentGeometry? geometry)
+        : this(new Builder(null, observe, geometry),
             builder => builder.Layer(document, null)) { }
 
     internal static PaintScene FromViews(IEnumerable<CanvasItemView> views, Action<RenderResource> observe) =>
-        new(new Builder(null, observe), 0, builder => builder.Items(views, live: true));
+        new(new Builder(null, observe), builder => builder.Items(views, live: true));
 
-    private PaintScene(Builder builder, int frame, Func<Builder, PaintLayer> buildRoot)
+    private PaintScene(Builder builder, Func<Builder, PaintLayer> buildRoot)
     {
         Root = buildRoot(builder); CurveCount = builder.MaterialCount;
-        ExposureKeys = [.. builder.Keys];
         BrushTextures = [.. builder.BrushTextures];
         Brushes = [.. builder.Brushes];
         Curves = [.. builder.Curves];
@@ -96,15 +93,13 @@ internal sealed class PaintScene
             else if (Draws[i].Op == PaintOp.Image) DrawBounds[i] = Images[Draws[i].First].Bounds;
         }
         Edits = new(this, builder.Lines, builder.Fills, builder.ImageSlots, builder.Styles, builder.Shared, builder.LiveBounds);
-        Playback = new(this, null, frame);
     }
 
     // Resident draw numbers and brush slots remain valid. Only the new draws get editable
     // geometry; their layer items splice into the playback order, not the resident buffers.
-    internal PaintScene(PaintScene resident, CanvasScene placements, Action<RenderResource> observe, int frame)
+    internal PaintScene(PaintScene resident, CanvasScene placements, Action<RenderResource> observe)
     {
         var b = new Builder(placements, observe);
-        ExposureKeys = resident.ExposureKeys;
         LinePages = resident.LinePages; FillPages = resident.FillPages;
         Root = b.Insert(resident, placements.PlacementPaths());
         Draws = [.. resident.Draws, .. b.Steps];
@@ -113,7 +108,6 @@ internal sealed class PaintScene
         BrushTextures = [.. resident.BrushTextures, .. b.BrushTextures];
         DrawBounds = [.. resident.DrawBounds, .. Enumerable.Repeat(PaintBounds.Viewport, b.Steps.Count)];
         Edits = new(this, b.Lines, b.Fills, b.ImageSlots, b.Styles, b.Shared, b.LiveBounds, resident.Edits);
-        Playback = new(this, null, frame);
     }
 
     private sealed class Builder(CanvasScene? placements, Action<RenderResource>? observe, DocumentGeometry? geometry = null)
@@ -144,7 +138,6 @@ internal sealed class PaintScene
         }
         private readonly Dictionary<StrokeMaterial, (uint Curve, int Pair)> _materials = [];
         private readonly Dictionary<(StrokeMaterial, Vector4), int> _staticStyles = [];
-        public readonly SortedSet<int> Keys = [int.MinValue];
         public readonly List<BrushTexturePair> BrushTextures = [];
         private readonly Dictionary<BrushTexturePair, int> _pairs = [];
         private readonly List<int> _brushPairs = [];
@@ -160,13 +153,13 @@ internal sealed class PaintScene
             PaintLayer Visit(PaintLayer old)
             {
                 if (!paths.Contains(old.Entity)) return old;
-                var layer = new PaintLayer(old.View, old.Entity) { Isolate = old.Isolate };
+                var layer = new PaintLayer(old.View, old.Entity) { HasEraser = old.HasEraser };
                 if (old.Coverage is { } input)
-                    layer.Coverage = input with { Layer = Visit(input.Layer) };
+                    layer.Coverage = Visit(input);
                 bool source = false;
                 void Append(CanvasItemView v)
                 {
-                    if (IsEraser(v)) { if (!source) return; layer.Isolate = true; }
+                    if (IsEraser(v)) { if (!source) return; layer.HasEraser = true; }
                     int first = Steps.Count;
                     Draw(v, true); source = true;
                     layer.Items.Add(new(_drawBase + first, Steps.Count - first));
@@ -198,9 +191,7 @@ internal sealed class PaintScene
             if (parent.Has<CommonLayerSetting>() && !parent.Mask().IsNull)
             {
                 var mask = parent.Mask();
-                var setting = mask.Get<LayerMaskSetting>();
-                var input = Layer(mask, mask.Get<LayerView>());
-                layer.Coverage = new(input, setting.Enabled.Value, setting.Invert.Value);
+                layer.Coverage = Layer(mask, mask.Get<LayerView>());
             }
             int first = Steps.Count;
             _batchStart = first;
@@ -214,7 +205,7 @@ internal sealed class PaintScene
                 if (IsEraser(item))
                 {
                     if (!hasSource) { (layer.LeadingErasers ??= []).Add(item); return; }
-                    layer.Isolate = true;
+                    layer.HasEraser = true;
                 }
                 Draw(item, live, parent);
                 hasSource = true;
@@ -225,7 +216,6 @@ internal sealed class PaintScene
                 Flush();
                 var cels = new Dictionary<Entity, PaintLayer>();
                 foreach (var (id, cel) in Geometry.ChildrenOf(parent)) cels.Add(id, Layer(id, (LayerView)cel));
-                foreach (var key in track.ExposureKeys) Keys.Add(key);
                 layer.Items.Add(new(Track: new(track, cels)));
                 hasSource = true;
                 _batchStart = first = Steps.Count;
@@ -236,7 +226,6 @@ internal sealed class PaintScene
                 {
                     Flush();
                     var sub = Layer(id, childLayer);
-                    layer.Isolate |= sub.View!.BlendMode != LayerBlendMode.Normal;
                     layer.Items.Add(new(Layer: sub));
                     hasSource = true;
                     _batchStart = first = Steps.Count;

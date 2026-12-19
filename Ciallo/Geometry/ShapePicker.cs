@@ -58,7 +58,7 @@ internal sealed class ShapePicker(
 
     private void Prepare()
     {
-        _tree ??= document.Node().ObserveMutation(true).Merge(document.Get<DocumentSetting>().MaskEdits).Subscribe(_ => _dirty = true);
+        _tree ??= document.ObserveDrawingChanges().Subscribe(_ => _dirty = true);
         if (!_dirty)
             return;
         _order =

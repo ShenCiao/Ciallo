@@ -9,7 +9,8 @@ namespace Ciallo.GuiControl;
 internal sealed class ArchetypeActions(LayerActions actions, Entity folder, string clicked)
 {
     private readonly FolderLayerSetting _setting = folder.Get<FolderLayerSetting>();
-    private ImmutableArray<string> RememberedNames => _setting.PreferredNamesForCelSelection.Value;
+    private static ImmutableArray<CelPick> LayerPicks(ImmutableArray<string> names) =>
+        [.. names.Select(name => new CelPick(name, CelPickKind.Layer))];
     
     private ImmutableArray<string> SelectedNames(Entity cel)
     {
@@ -49,8 +50,7 @@ internal sealed class ArchetypeActions(LayerActions actions, Entity folder, stri
         }
         actions
             .Begin("Select Cel Child Archetypes")
-            .Set(_setting.CelSelection, [])
-            .Set(_setting.PreferredNamesForCelSelection, names)
+            .Set(_setting.CelSelection, LayerPicks(names))
             .Then(b => b.SelectLayers(folder.SelectionAt(actions.Frame)))
             .Commit(CommitPolicy.Latest);
     }
@@ -60,11 +60,8 @@ internal sealed class ArchetypeActions(LayerActions actions, Entity folder, stri
         var cmd = actions.Begin("Rename Cel Child Archetype");
         foreach (var member in folder.Archetypes()[clicked])
             cmd.Set(member.Get<CommonLayerSetting>().Name, name);
-        cmd.Set(_setting.CelSelection, [.. _setting.CelSelection.Value.Select(p => p.Name == clicked ? p with { Name = name } : p)])
-            .Set(
-                _setting.PreferredNamesForCelSelection,
-                [.. RememberedNames.Select(n => n == clicked ? name : n).Distinct()]
-            )
+        cmd.Set(_setting.CelSelection, [.. _setting.CelSelection.Value.Select(p =>
+            p.Kind is CelPickKind.Layer or CelPickKind.Mask && p.Name == clicked ? p with { Name = name } : p).Distinct()])
             .Commit();
     }
 
@@ -75,9 +72,8 @@ internal sealed class ArchetypeActions(LayerActions actions, Entity folder, stri
         using var cmd = actions.Begin(action);
         var names = ContextNames();
         var members = units.SelectMany(u => u).ToArray();
-        var exposed = folder.Exposed(actions.Frame);
         bool follow = true;
-        ImmutableArray<Entity> results = default;
+        ImmutableArray<CelPick> picks = default;
         switch (action)
         {
             case "New Paint Layer":
@@ -107,7 +103,8 @@ internal sealed class ArchetypeActions(LayerActions actions, Entity folder, stri
                 break;
             case "Delete Layers":
                 follow = actions.ActiveTrack == folder;
-                names = [.. RememberedNames.Except(names)];
+                picks = _setting.CelSelection.Value.RemoveAll(p =>
+                    p.Kind is CelPickKind.Layer or CelPickKind.Mask && names.Contains(p.Name));
                 cmd.Delete(members);
                 break;
             case "Merge Layers":
@@ -116,12 +113,8 @@ internal sealed class ArchetypeActions(LayerActions actions, Entity folder, stri
                 names = [.. names.Where(firstNames.Contains)];
                 foreach (var unit in units)
                 {
-                    var result =
-                        action == "Group Layers" ? actions.Group(cmd, unit)
-                        : unit.Length == 1 ? unit[0]
-                        : LayerActions.Merge(cmd, unit);
-                    if (unit[0].ParentLayer() == exposed)
-                        results = [result];
+                    if (action == "Group Layers") actions.Group(cmd, unit);
+                    else if (unit.Length > 1) LayerActions.Merge(cmd, unit);
                 }
                 break;
             case "Split Stroke and Fill":
@@ -149,11 +142,9 @@ internal sealed class ArchetypeActions(LayerActions actions, Entity folder, stri
                     });
                 break;
         }
-        cmd.Set(_setting.CelSelection, []).Set(_setting.PreferredNamesForCelSelection, names);
+        cmd.Set(_setting.CelSelection, picks.IsDefault ? LayerPicks(names) : picks);
         if (follow)
-            cmd.Then(b =>
-                b.SelectLayers(results.IsDefault ? folder.SelectionAt(actions.Frame) : results)
-            );
+            cmd.Then(b => b.SelectLayers(folder.SelectionAt(actions.Frame)));
         cmd.Commit();
     }
 }

@@ -23,8 +23,10 @@ internal sealed class LayerMaskPrefab : EntityPrefab
 
     protected internal override void CreateRuntime(Entity target, Entity document)
     {
+        var mask = target.Get<LayerMaskSetting>();
+        mask.BindChildren(target, document.Get<DocumentSetting>());
         var view = new LayerView();
-        view.BindCoverage(target.Get<LayerMaskSetting>());
+        view.BindCoverage(mask);
         CanvasViews.Attach(target, view);
         target.Add(new LayerStrokeTopology(target));
     }

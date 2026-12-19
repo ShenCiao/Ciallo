@@ -105,33 +105,28 @@ internal static class CelLayers
     public static ImmutableArray<Entity> SelectionAt(this Entity folder, int frame)
     {
         var cel = folder.Exposed(frame);
-        var setting = folder.Get<FolderLayerSetting>();
-        if (!setting.CelSelection.Value.IsEmpty)
+        var picks = folder.Get<FolderLayerSetting>().CelSelection.Value;
+        if (picks.IsEmpty && !cel.IsNull && !cel.Has<FolderLayerSetting>()) return [cel];
+        var selected = new List<Entity>();
+        foreach (var pick in picks)
         {
-            var selected = new List<Entity>();
-            foreach (var pick in setting.CelSelection.Value)
+            if (pick.Kind == CelPickKind.TrackMask) AddMask(folder);
+            else if (!cel.IsNull && cel != folder)
             {
-                if (pick.Kind == CelPickKind.TrackMask) AddMask(folder);
-                else if (!cel.IsNull && cel != folder)
+                if (pick.Kind == CelPickKind.CelMask) AddMask(cel);
+                else if (cel.Has<FolderLayerSetting>())
                 {
-                    if (pick.Kind == CelPickKind.CelMask) AddMask(cel);
-                    else if (cel.Has<FolderLayerSetting>())
+                    foreach (var layer in cel.Node().Children.Where(e => e.LayerName() == pick.Name))
                     {
-                        foreach (var layer in cel.Node().Children.Where(e => e.LayerName() == pick.Name))
-                        {
-                            if (pick.Kind == CelPickKind.Mask) AddMask(layer);
-                            else selected.Add(layer);
-                        }
+                        if (pick.Kind == CelPickKind.Mask) AddMask(layer);
+                        else selected.Add(layer);
                     }
-                    else if (pick.Kind == CelPickKind.Layer) selected.Add(cel);
                 }
+                else if (pick.Kind == CelPickKind.Layer) selected.Add(cel);
             }
-            return selected.Count == 0 ? [folder] : [.. selected.Distinct()];
-            void AddMask(Entity owner) { if (!owner.Mask().IsNull) selected.Add(owner.Mask()); }
         }
-        if (!cel.IsNull && !cel.Has<FolderLayerSetting>()) return [cel];
-        var layers = cel.Matches(setting.PreferredNamesForCelSelection.Value);
-        return layers.IsEmpty ? [folder] : layers;
+        return selected.Count == 0 ? [folder] : [.. selected.Distinct()];
+        void AddMask(Entity owner) { if (!owner.Mask().IsNull) selected.Add(owner.Mask()); }
     }
 
     public static int FrameForLayer(this Entity layer, int frame)

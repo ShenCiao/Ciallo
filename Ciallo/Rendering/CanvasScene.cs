@@ -26,13 +26,13 @@ internal sealed class CanvasScene : IDisposable
     private readonly RootBatch _before, _after;
     private readonly Action _publish;
     private bool _needsPrepare;
-    private bool _dirtyContent, _queued, _closed;
+    private bool _dirtyContent, _dirtyPlayback, _queued, _closed;
     public event Action? Changed;
 
     public Entity ContentRoot
     {
         get;
-        set { if (field != value) { field = value; DocumentChanged(true); } }
+        set { if (field != value) { field = value; DocumentChanged(RenderChange.Composition); } }
     }
 
     public CanvasScene()
@@ -81,11 +81,11 @@ internal sealed class CanvasScene : IDisposable
         var table = _layers; var key = (layer, at);
         if (!table.TryGetValue(key, out var list)) table.Add(key, list = new());
         var node = at == ScenePosition.Bottom ? list.AddFirst(view) : list.AddLast(view);
-        DocumentChanged(true);
+        DocumentChanged(RenderChange.Structure);
         return Disposable.Create(() =>
         {
             list.Remove(node); if (list.Count == 0) table.Remove(key);
-            if (table == _layers) DocumentChanged(true);
+            if (table == _layers) DocumentChanged(RenderChange.Structure);
         });
     }
 
@@ -118,7 +118,11 @@ internal sealed class CanvasScene : IDisposable
         internal CanvasSceneVersion? Version;
         internal void Refresh(LinkedListNode<CanvasItemView>? first, LinkedListNode<CanvasItemView>? end)
         {
-            if (!Structure && (!_edits.HasChanges || _edits.TryPublish(Version!.Scene))) return;
+            if (!Structure && (_edits.Changes & RenderChange.Structure) == 0)
+            {
+                if (_edits.Changes != RenderChange.None) _edits.PublishDrawing(Version!.Scene);
+                return;
+            }
             Version = first == end ? null : new(PaintScene.FromViews(Between(first, end), _edits.Read));
             _edits.Finish(); Structure = false;
         }
@@ -133,7 +137,12 @@ internal sealed class CanvasScene : IDisposable
     internal PaintFrame? FrontFrame => _content == null ? null : _frontFrame.Value;
     internal PaintFrame? BackFrame => _backFrame.Value;
     internal int Frame { get; private set; }
-    private void DocumentChanged(bool structure) { _dirtyContent |= structure; Schedule(); }
+    private void DocumentChanged(RenderChange changes)
+    {
+        _dirtyContent |= (changes & RenderChange.Structure) != 0;
+        _dirtyPlayback |= (changes & RenderChange.Composition) != 0;
+        Schedule();
+    }
     private void Schedule()
     {
         _needsPrepare = true;
@@ -150,18 +159,31 @@ internal sealed class CanvasScene : IDisposable
     private void Prepare()
     {
         _needsPrepare = false;
-        if (_dirtyContent || (_localEdits.HasChanges && !_localEdits.TryPublish(_content!.Scene)))
+        var changes = _localEdits.Changes;
+        bool rebuild = _dirtyContent || (changes & RenderChange.Structure) != 0;
+        if (!rebuild && changes != RenderChange.None) _localEdits.PublishDrawing(_content!.Scene);
+        if (rebuild || _dirtyPlayback || (changes & RenderChange.Composition) != 0)
         {
-            _content = HasLayerEdits ? new(Document!.Version, this, _localEdits.Read, Document.Frame) : Document?.Version;
-            if (!ContentRoot.IsNull && _content!.Scene.Root.Find(ContentRoot) is { } root)
-                _content = new(_content, root, Document!.Frame);
-            _localEdits.Finish(); _dirtyContent = false;
+            _content = PrepareContent(rebuild);
+            if (rebuild) _localEdits.Finish();
+            _dirtyContent = _dirtyPlayback = false;
         }
         _before.Refresh(_documentNode == null ? null : _roots.First, _documentNode);
         _after.Refresh(_documentNode == null ? _roots.First : _documentNode.Next, null);
         Frame = Document?.Frame ?? 0;
         _docFrame.Publish(_content, Fields); _backFrame.Publish(_before.Version, Fields); _frontFrame.Publish(_after.Version, Fields);
         Fields.Finish();
+    }
+    private CanvasSceneVersion? PrepareContent(bool rebuild)
+    {
+        if (Document is not { } doc) return null;
+        var resources = doc.Version.Resources;
+        if (HasLayerEdits)
+            resources = rebuild ? new(new PaintScene(doc.Scene, this, _localEdits.Read)) : _content!.Resources;
+        var scene = resources.Scene;
+        var root = ContentRoot.IsNull ? null : scene.Root.Find(ContentRoot);
+        if (root == null && !HasLayerEdits) return doc.Version;
+        return new(resources, new PaintPlayback(scene, null, doc.Frame, root));
     }
     private void Publish()
     {

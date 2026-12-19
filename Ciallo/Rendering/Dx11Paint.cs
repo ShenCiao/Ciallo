@@ -216,6 +216,7 @@ internal sealed class Dx11Paint(ID3D11Device device) : IDisposable
     private sealed class PassCache : IDisposable
     {
         public PaintFrame? Frame;
+        private PaintScene? _scene;
         public PaintPlan? Plan;
         public PaintStep[] Steps = [];
         public BrushUniform[] Brushes = [];
@@ -255,7 +256,7 @@ internal sealed class Dx11Paint(ID3D11Device device) : IDisposable
         {
             if (Plan == plan && Frame == frame)
                 return;
-            if (Frame?.Styles != frame.Styles || Plan != plan)
+            if (Frame?.Styles != frame.Styles || _scene != scene)
             {
                 Brushes = frame.Styles.IsEmpty
                     ? scene.Brushes
@@ -275,6 +276,7 @@ internal sealed class Dx11Paint(ID3D11Device device) : IDisposable
             }
             if (Plan != plan || plan.DependsOnChanges(Frame!.Steps, Frame.DrawBounds, frame))
                 Steps = plan.Resolve(frame);
+            _scene = scene;
             Plan = plan;
             Frame = frame;
         }

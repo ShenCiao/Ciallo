@@ -40,16 +40,15 @@ internal sealed class CanvasUpdates
 }
 
 // Discover dependencies while compiling the plan, including visually empty layers and materials.
-internal sealed class SceneDependencies(Action schedule, Action<RenderResource, RenderChange>? forward = null) : IDisposable
+internal sealed class SceneDependencies(Action schedule) : IDisposable
 {
     private HashSet<RenderResource> _current = [], _next = [];
     private readonly HashSet<RenderResource> _drawing = [];
     public RenderChange Changes { get; private set; }
-    internal void OnChange(RenderResource resource, RenderChange change)
+    private void OnChange(RenderResource resource, RenderChange change)
     {
         Changes |= change;
         if ((change & (RenderChange.Geometry | RenderChange.Parameters)) != 0) _drawing.Add(resource);
-        forward?.Invoke(resource, change);
         schedule();
     }
     public void PublishDrawing(PaintScene scene)

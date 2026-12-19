@@ -6,7 +6,7 @@ namespace Ciallo.Rendering;
 
 // One coherent set of prepared views. Explicit reads never advance the live publication.
 internal readonly record struct SceneSample(CanvasSceneVersion Content, CanvasSceneVersion? Foreground, CanvasSceneVersion? Underlay,
-    PaintFrame ContentFrame, PaintFrame? FrontFrame, PaintFrame? BackFrame, int Frame);
+    PaintFrame ContentFrame, PaintFrame? FrontFrame, PaintFrame? BackFrame, int Frame, PaintFrame? Inserts = null);
 
 internal enum ScenePosition { Bottom, Top }
 
@@ -21,7 +21,7 @@ internal sealed class CanvasScene : IDisposable
     private DocumentView? Document => (DocumentView?)_documentNode?.Value;
     private Dictionary<(Entity, ScenePosition), LinkedList<CanvasItemView>> _layers = [];
     internal SceneFields Fields { get; }
-    private readonly SceneFields.Frame _docFrame = new(), _backFrame = new(), _frontFrame = new();
+    private readonly SceneFields.Frame _docFrame = new(), _insertFrame = new(), _backFrame = new(), _frontFrame = new();
     private readonly SceneDependencies _localEdits;
     private readonly RootBatch _before, _after;
     private readonly Action _publish;
@@ -50,7 +50,6 @@ internal sealed class CanvasScene : IDisposable
         if (view is DocumentView document)
         {
             _documentNode = node;
-            document.ResourceChanged += ResourceChanged;
             document.Published += DocumentChanged;
             _dirtyContent = _before.Structure = _after.Structure = true;
         }
@@ -60,7 +59,6 @@ internal sealed class CanvasScene : IDisposable
         {
             if (view is DocumentView doc)
             {
-                doc.ResourceChanged -= ResourceChanged;
                 doc.Published -= DocumentChanged;
                 _documentNode = null;
                 ContentRoot = Entity.Null;
@@ -90,15 +88,7 @@ internal sealed class CanvasScene : IDisposable
     }
 
     internal IReadOnlyCollection<CanvasItemView> At(Entity layer, ScenePosition at) => _layers.TryGetValue((layer, at), out var list) ? list : [];
-    internal HashSet<Entity> PlacementPaths()
-    {
-        var paths = new HashSet<Entity>();
-        foreach (var (layer, _) in _layers.Keys)
-            DocumentView.IncludeLayerPath(layer, paths);
-        return paths;
-    }
-    private void ResourceChanged(RenderResource resource, RenderChange change)
-    { if (HasLayerEdits) _localEdits.OnChange(resource, change); }
+    internal IEnumerable<Entity> Targets => _layers.Keys.Select(key => key.Item1).Distinct();
     internal bool HasLayerEdits => _layers.Count != 0;
 
     private RootBatch BatchOf(LinkedListNode<CanvasItemView> node)
@@ -154,14 +144,14 @@ internal sealed class CanvasScene : IDisposable
     {
         Document?.FlushPending();
         if (_needsPrepare) Prepare();
-        return new(Content, Foreground, Underlay, ContentFrame, FrontFrame, BackFrame, Frame);
+        return new(Content, Foreground, Underlay, ContentFrame, FrontFrame, BackFrame, Frame, _insertFrame.Value);
     }
     private void Prepare()
     {
         _needsPrepare = false;
         var changes = _localEdits.Changes;
         bool rebuild = _dirtyContent || (changes & RenderChange.Structure) != 0;
-        if (!rebuild && changes != RenderChange.None) _localEdits.PublishDrawing(_content!.Scene);
+        if (!rebuild && changes != RenderChange.None) _localEdits.PublishDrawing(_content!.Inserts!.Scene);
         if (rebuild || _dirtyPlayback || (changes & RenderChange.Composition) != 0)
         {
             _content = PrepareContent(rebuild);
@@ -171,19 +161,19 @@ internal sealed class CanvasScene : IDisposable
         _before.Refresh(_documentNode == null ? null : _roots.First, _documentNode);
         _after.Refresh(_documentNode == null ? _roots.First : _documentNode.Next, null);
         Frame = Document?.Frame ?? 0;
-        _docFrame.Publish(_content, Fields); _backFrame.Publish(_before.Version, Fields); _frontFrame.Publish(_after.Version, Fields);
+        _docFrame.Publish(_content?.Scene, Fields); _insertFrame.Publish(_content?.Inserts?.Scene, Fields);
+        _backFrame.Publish(_before.Version?.Scene, Fields); _frontFrame.Publish(_after.Version?.Scene, Fields);
         Fields.Finish();
     }
     private CanvasSceneVersion? PrepareContent(bool rebuild)
     {
         if (Document is not { } doc) return null;
-        var resources = doc.Version.Resources;
-        if (HasLayerEdits)
-            resources = rebuild ? new(new PaintScene(doc.Scene, this, _localEdits.Read)) : _content!.Resources;
-        var scene = resources.Scene;
-        var root = ContentRoot.IsNull ? null : scene.Root.Find(ContentRoot);
+        var root = ContentRoot.IsNull ? null : doc.Scene.Layers.GetValueOrDefault(ContentRoot);
         if (root == null && !HasLayerEdits) return doc.Version;
-        return new(resources, new PaintPlayback(scene, null, doc.Frame, root));
+        CanvasSceneResources? inserts = null;
+        if (HasLayerEdits)
+            inserts = rebuild ? new(PaintScene.FromPlacements(doc.Scene, this, _localEdits.Read)) : _content!.Inserts;
+        return new(doc.Version.Resources, new PaintPlayback(doc.Scene, null, doc.Frame, root, inserts?.Scene), inserts);
     }
     private void Publish()
     {
@@ -196,7 +186,7 @@ internal sealed class CanvasScene : IDisposable
     public void Dispose()
     {
         _closed = true;
-        if (Document is { } doc) { doc.Published -= DocumentChanged; doc.ResourceChanged -= ResourceChanged; }
+        if (Document is { } doc) doc.Published -= DocumentChanged;
         Fields.Clear(); _before.Dispose(); _after.Dispose(); _localEdits.Dispose(); Changed = null;
     }
 }

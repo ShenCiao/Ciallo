@@ -14,7 +14,6 @@ internal sealed class DocumentView : CanvasItemView
     private bool _queued, _closed, _structural;
     public CanvasSceneVersion Version { get; private set; }
     public PaintScene Scene => Version.Scene;
-    internal event Action<RenderResource, RenderChange>? ResourceChanged;
     internal event Action<RenderChange>? Published;
     internal int SceneCompilations { get; private set; }
     internal int PlaybackCompilations { get; private set; }
@@ -23,7 +22,7 @@ internal sealed class DocumentView : CanvasItemView
     {
         Document = document;
         _refresh = Refresh;
-        _dependencies = new(Schedule, (r, c) => ResourceChanged?.Invoke(r, c));
+        _dependencies = new(Schedule);
         var playhead = document.Get<SelectionManager>().CurrentFrame;
         Frame = playhead.Value;
         Version = Compile();
@@ -41,11 +40,6 @@ internal sealed class DocumentView : CanvasItemView
         while (root.Node().ParentValue is var parent && !parent.IsNull) root = parent;
         if (root != Document || (layer != root && !layer.Has<LayerView>()))
             throw new ArgumentException("Target is not a layer in this document.", nameof(layer));
-    }
-    internal static void IncludeLayerPath(Entity layer, HashSet<Entity> paths)
-    {
-        if (layer.IsMask()) paths.Add(layer);
-        for (var n = layer.OwnerOrSelf(); !n.IsNull && paths.Add(n); n = n.Node().ParentValue) { }
     }
 
     internal void FlushPending()

@@ -58,15 +58,17 @@ internal sealed class CanvasViewport : IDisposable, IDestroyable
     private CanvasPresentation Resolve(SceneSample scene, ref ResolvedView view)
     {
         int frame = Frame ?? scene.Frame;
-        if (view.Geometry != scene.Content || view.Onion != OnionSkin)
+        if (view.Geometry != scene.Content || view.Onion != OnionSkin ||
+            (scene.Content.Inserts != null && view.Content!.Playback.Frame != frame))
         {
             view.Geometry = scene.Content; view.Onion = OnionSkin;
-            view.Content = OnionSkin == null ? scene.Content : scene.Content.WithOnion(OnionSkin, frame);
+            view.Content = OnionSkin == null && (scene.Content.Inserts == null || scene.Content.Playback.Frame == frame)
+                ? scene.Content : scene.Content.ForView(OnionSkin, frame);
         }
         ref var presentation = ref view.Presentation;
         if (presentation == null || presentation.Content != view.Content || presentation.Overlay != scene.Foreground || presentation.Underlay != scene.Underlay)
             presentation = new(view.Content!, scene.Foreground, scene.Underlay) { Origin = Origin };
-        presentation.Publish(frame, scene.ContentFrame, scene.FrontFrame, scene.BackFrame);
+        presentation.Publish(frame, scene.ContentFrame, scene.FrontFrame, scene.BackFrame, scene.Inserts);
         presentation.Origin.TraceOnce("Published", presentation.Frames, Size.Width, Size.Height, ref _published);
         return presentation;
     }

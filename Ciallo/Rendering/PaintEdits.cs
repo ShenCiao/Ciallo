@@ -95,12 +95,39 @@ internal sealed class GeometryIndex<T> where T : unmanaged
     }
 }
 
+// Consecutive draws within one layer. Only the first transition to indirect drawing
+// changes recorded commands. Subsequent edits normally just change the input buffers.
+internal readonly record struct PaintRange(int First, int Count, int Skip, PaintBounds Bounds, int Revision = 0)
+{
+    private static int _sequence;
+    public PaintRange Refresh(PaintBounds[] bounds, bool commands)
+    {
+        var box = PaintBounds.Empty;
+        foreach (var part in bounds.AsSpan(First, Count)) box = box.Union(part);
+        return this with { Bounds = box, Revision = commands ? Interlocked.Increment(ref _sequence) : Revision };
+    }
+}
+
 // The command topology is fixed. Copy the step/bounds tables only if a draw actually changes range or extent.
-internal class PlanEdits(PaintFrame before, HashSet<int> liveBounds, SceneFields? fields)
+internal class PlanEdits(PaintFrame before, HashSet<int> liveBounds, int[] rangeOf, SceneFields? fields)
 {
     protected readonly PaintFrame Before = before;
     public PaintStep[] Steps = before.Steps;
     public PaintBounds[] Bounds = before.DrawBounds;
+    private Dictionary<int, bool>? _dirtyRanges;
+    private void Dirty(int range, bool commands)
+    {
+        _dirtyRanges ??= [];
+        _dirtyRanges[range] = commands || _dirtyRanges.GetValueOrDefault(range);
+    }
+    protected PaintRange[] FinishRanges()
+    {
+        if (_dirtyRanges == null) return Before.Ranges;
+        var ranges = (PaintRange[])Before.Ranges.Clone();
+        foreach (var (slot, commands) in _dirtyRanges)
+            ranges[slot] = ranges[slot].Refresh(Bounds, commands);
+        return ranges;
+    }
     public SceneFields? Fields => fields;
     public bool TracksBounds(int draw) => fields == null && !liveBounds.Contains(draw);
     public void Geometry<T>(int draw, PaintBounds old, PaintBounds next, ImmutableArray<Piece<T>> parts) where T : unmanaged
@@ -110,6 +137,7 @@ internal class PlanEdits(PaintFrame before, HashSet<int> liveBounds, SceneFields
         {
             if (Steps == Before.Steps) Steps = (PaintStep[])Steps.Clone();
             Steps[draw] = step with { Edited = draw + 1 };
+            Dirty(rangeOf[draw], true);
         }
         // A moving part can reach any point on the paper. Keep the composite commands stable during the gesture.
         if (fields != null) { SetBounds(draw, PaintBounds.Viewport); return; }
@@ -125,11 +153,12 @@ internal class PlanEdits(PaintFrame before, HashSet<int> liveBounds, SceneFields
         if (box == Bounds[draw] || liveBounds.Contains(draw)) return;
         if (Bounds == Before.DrawBounds) Bounds = (PaintBounds[])Bounds.Clone();
         Bounds[draw] = box;
+        Dirty(rangeOf[draw], false);
     }
 }
 
 internal readonly record struct FrameChanges(bool Lines, bool Fills, bool Styles, bool Images, bool Materials);
-internal sealed record PaintFrame(PaintStep[] Steps, PaintBounds[] DrawBounds, GeometryFrame<Segment> Lines,
+internal sealed record PaintFrame(PaintStep[] Steps, PaintBounds[] DrawBounds, PaintRange[] Ranges, GeometryFrame<Segment> Lines,
     GeometryFrame<FillPatch> Fills, ImmutableDictionary<int, BrushUniform> Styles, ImmutableDictionary<int, ImagePrimitive> Images,
     MaterialUniform[] Materials)
 {
@@ -159,24 +188,22 @@ internal sealed record PaintFrame(PaintStep[] Steps, PaintBounds[] DrawBounds, G
 internal sealed class PaintEditIndex
 {
     private readonly PaintScene _scene;
-    private readonly PaintEditIndex? _resident;
     private readonly Dictionary<BrushPrimitiveView, int> _styles;
     private readonly Dictionary<MaterialState, int> _materials;
     private readonly record struct Input(RenderResource Owner, Action<Update, RenderResource> Write);
     private readonly ILookup<RenderResource, Input> _inputs;
     private readonly ILookup<IImagePrimitives, ImageSlot> _images;
     private readonly HashSet<int> _liveBounds;
+    private readonly int[] _rangeOf;
     private readonly GeometryIndex<Segment> _lines;
     private readonly GeometryIndex<FillPatch> _fills;
-    internal bool TryGetMaterialSlot(MaterialState state, out int slot) => _materials.TryGetValue(state, out slot);
     internal readonly PaintFrame Initial;
     private PaintFrame _current;
     internal PaintFrame Current => Volatile.Read(ref _current);
 
     public PaintEditIndex(PaintScene scene, List<PrimitiveRange> lines, List<PrimitiveRange> fills, List<ImageSlot> images,
-        Dictionary<BrushPrimitiveView,int> styles, Dictionary<MaterialState, int> materials, HashSet<int> liveBounds, PaintEditIndex? resident = null)
+        Dictionary<BrushPrimitiveView,int> styles, Dictionary<MaterialState, int> materials, HashSet<int> liveBounds, List<PaintRange> ranges)
     {
-        _resident = resident;
         _scene = scene; _styles = styles; _liveBounds = liveBounds;
         _images = images.ToLookup(i => i.Source);
         _lines = new(scene.LinePages, scene.Draws, lines); _fills = new(scene.FillPages, scene.Draws, fills);
@@ -191,29 +218,23 @@ internal sealed class PaintEditIndex
             inputs.Add((primitive,slot)); inputs.Add((primitive.Material!,slot));
         }
         _materials = materials;
-        var inherited = resident?.Current.Materials;
-        var shared = new MaterialUniform[(inherited?.Length ?? 1) + materials.Count];
+        var shared = new MaterialUniform[1 + materials.Count];
         shared[0] = new(1);
-        inherited?.CopyTo(shared, 0);
         foreach (var (state, slot) in materials)
         {
             shared[slot] = state.Parameters;
             inputs.Add((state, new(state, static (u,r) => u.Material((MaterialState)r))));
         }
         _inputs = inputs.ToLookup(p => p.Trigger, p => p.Slot);
-        Initial = _current = new(scene.Draws, scene.DrawBounds, GeometryFrame<Segment>.Empty, GeometryFrame<FillPatch>.Empty,
-            ImmutableDictionary<int, BrushUniform>.Empty, ImmutableDictionary<int, ImagePrimitive>.Empty, shared);
-        if (resident != null)
+        _rangeOf = new int[scene.Draws.Length];
+        var summaries = new PaintRange[ranges.Count];
+        for (int i = 0; i < summaries.Length; i++)
         {
-            var baseFrame = resident.Current;
-            int n = baseFrame.Steps.Length;
-            _current = baseFrame with { Materials = shared, Steps = [.. baseFrame.Steps, .. scene.Draws.AsSpan(n)],
-                DrawBounds = [.. baseFrame.DrawBounds, .. scene.DrawBounds.AsSpan(n)] };
-            var update = new Update(this, _current);
-            foreach (var source in _lines.Sources.Concat(_fills.Sources))
-                foreach (var slot in _inputs[source]) slot.Write(update, slot.Owner);
-            _current = update.Finish();
+            var range = summaries[i] = ranges[i].Refresh(scene.DrawBounds, false);
+            _rangeOf.AsSpan(range.First, range.Count).Fill(i);
         }
+        Initial = _current = new(scene.Draws, scene.DrawBounds, summaries, GeometryFrame<Segment>.Empty, GeometryFrame<FillPatch>.Empty,
+            ImmutableDictionary<int, BrushUniform>.Empty, ImmutableDictionary<int, ImagePrimitive>.Empty, shared);
     }
     public void Publish(HashSet<RenderResource> changes)
     {
@@ -232,25 +253,23 @@ internal sealed class PaintEditIndex
 
     private void Dispatch(Update update, RenderResource resource, HashSet<RenderResource>? changes = null)
     {
-        _resident?.Dispatch(update, resource, changes);
-        update.Index = this;
         foreach (var slot in _inputs[resource])
             if (slot.Owner == resource || changes == null || !changes.Contains(slot.Owner)) slot.Write(update, slot.Owner);
     }
 
-    private sealed class Update(PaintEditIndex index, PaintFrame old, SceneFields? fields = null) : PlanEdits(old, index._liveBounds, fields)
+    private sealed class Update(PaintEditIndex index, PaintFrame old, SceneFields? fields = null) : PlanEdits(old, index._liveBounds, index._rangeOf, fields)
     {
-        internal PaintEditIndex Index = index;
+        internal PaintEditIndex Index => index;
         internal GeometryFrame<Segment> Lines = old.Lines;
         internal GeometryFrame<FillPatch> Fills = old.Fills;
         private ImmutableDictionary<int, BrushUniform> _styles = old.Styles;
         private ImmutableDictionary<int, ImagePrimitive> _images = old.Images;
         private MaterialUniform[] _materials = old.Materials;
         internal bool Changed => _materials != Before.Materials || !ReferenceEquals(Lines,Before.Lines) || !ReferenceEquals(Fills,Before.Fills) || _styles != Before.Styles || _images != Before.Images;
-        internal PaintFrame Finish() => new(Steps, Bounds, Lines, Fills, _styles, _images, _materials);
+        internal PaintFrame Finish() => new(Steps, Bounds, FinishRanges(), Lines, Fills, _styles, _images, _materials);
         internal void Material(MaterialState state)
         {
-            int slot = Index._materials[state];
+            int slot = index._materials[state];
             var value = state.Parameters;
             if (_materials[slot] == value) return;
             // One compact snapshot per publication, independent of shape and triangle count.
@@ -259,17 +278,17 @@ internal sealed class PaintEditIndex
         }
         internal void Image(IImagePrimitives source)
         {
-            foreach (var slot in Index._images[source])
+            foreach (var slot in index._images[source])
             {
                 var value = source.ReadImage(slot.Slot, Fields);
-                if (value == _images.GetValueOrDefault(slot.Index, Index._scene.Images[slot.Index])) continue;
+                if (value == _images.GetValueOrDefault(slot.Index, index._scene.Images[slot.Index])) continue;
                 _images = _images.SetItem(slot.Index, value); SetBounds(slot.Draw, value.Bounds);
             }
         }
         internal void Brush(BrushPrimitiveView primitive)
         {
-            int slot = Index._styles[primitive];
-            var initial = Index._scene.Brushes[slot];
+            int slot = index._styles[primitive];
+            var initial = index._scene.Brushes[slot];
             var value = primitive.Material!.Parameters(primitive.ShapeColor) with { CurveIndex = initial.CurveIndex, MaterialIndex = initial.MaterialIndex };
             if (value != _styles.GetValueOrDefault(slot, initial)) _styles = _styles.SetItem(slot,value);
         }

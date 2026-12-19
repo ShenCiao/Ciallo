@@ -5,7 +5,7 @@ using Cmd = Silk.NET.Vulkan.CommandBuffer;
 
 namespace Ciallo.Rendering.Vulkan;
 
-internal readonly record struct VulkanDrawing(VulkanPaintScene Scene, PaintPlayback Playback);
+internal readonly record struct VulkanDrawing(VulkanPaintScene Scene, PaintPlayback Playback, VulkanPaintScene? Inserts = null);
 
 /// <summary>Read-only scene buffers can be bound by several viewports on the shared device.</summary>
 internal sealed unsafe class VulkanPaintScene : IDisposable
@@ -111,15 +111,16 @@ internal sealed unsafe class VulkanPaintViewport : VulkanPaintEncoder, IDisposab
         else pass.Bind(scene.Value);
     }
     // Standalone capture has no UI publisher. Interactive presentations always supply their single sample.
-    public bool PrepareFrame() => PrepareFrame(_content.Latest, _overlay?.Latest, _content.Exposure, _underlay?.Latest);
-    public bool PrepareFrame(CanvasFrames frames) => PrepareFrame(frames.Content, frames.Overlay, frames.Exposure, frames.Underlay);
-    private bool PrepareFrame(PaintFrame content, PaintFrame? overlay, int index, PaintFrame? underlay)
+    public bool PrepareFrame() => PrepareFrame(_content.Latest, _overlay?.Latest, _content.Exposure, _underlay?.Latest, _content.LatestInserts);
+    public bool PrepareFrame(CanvasFrames frames) => PrepareFrame(frames.Content, frames.Overlay, frames.Exposure, frames.Underlay, frames.Inserts);
+    private bool PrepareFrame(PaintFrame content, PaintFrame? overlay, int index, PaintFrame? underlay, PaintFrame? inserts)
     {
-        bool changed = _content.PrepareFrame(content, index);
+        bool changed = _content.PrepareFrame(content, index, inserts);
         if (_underlay != null) changed |= _underlay.PrepareFrame(underlay!, 0);
         return (_overlay != null && _overlay.PrepareFrame(overlay!, 0)) || changed;
     }
     internal int ResourceBindings => _content.ResourceBindings;
+    internal int RecordedRanges => _content.RecordedRanges;
     internal (int Resolved, int Changed, int Recorded, long RecordTicks) EditStats => _content.EditStats;
     public void SetCamera(CanvasCamera camera) => SetCamera(camera, Extent);
     public void SetCamera(CanvasCamera camera, Extent2D visible, float? seconds = null)

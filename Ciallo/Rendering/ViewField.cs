@@ -58,17 +58,17 @@ internal sealed class SceneFields(Action schedule)
     {
         private PaintFrame? _base;
         internal PaintFrame? Value { get; private set; }
-        internal void Publish(CanvasSceneVersion? version, SceneFields fields)
+        internal void Publish(PaintScene? scene, SceneFields fields)
         {
-            var baseline = version?.Scene.Edits.Current;
+            var baseline = scene?.Edits.Current;
             if (baseline == null || fields._values.Count == 0) Value = baseline;
             else if (fields._removed || _base == null || !baseline.SharesDrawingWith(_base))
-                Value = version!.Scene.Edits.ApplyFields(baseline, fields, fields._values.Keys.Select(f => f.Owner).Distinct());
+                Value = scene!.Edits.ApplyFields(baseline, fields, fields._values.Keys.Select(f => f.Owner).Distinct());
             else
             {
                 // Material state is independent of the temporary geometry in this canvas.
                 if (baseline.Materials != _base.Materials) Value = Value! with { Materials = baseline.Materials };
-                if (fields._dirty.Count != 0) Value = version!.Scene.Edits.ApplyFields(Value!, fields, fields._dirty);
+                if (fields._dirty.Count != 0) Value = scene!.Edits.ApplyFields(Value!, fields, fields._dirty);
             }
             _base = baseline;
         }

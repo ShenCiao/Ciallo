@@ -23,22 +23,9 @@ internal sealed class PaintLayer(LayerView? view, Entity entity = default)
     internal PaintLayer? Coverage;
     internal bool HasCoverage => Coverage?.View!.Enabled == true;
 
-    internal PaintLayer? Find(Entity id)
-    {
-        if (Entity == id) return this;
-        if (Coverage is { } input && input.Entity == id) return input;
-        foreach (var item in Items)
-        {
-            if (item.Layer?.Find(id) is { } child) return child;
-            if (item.Track is { } track)
-                foreach (var cel in track.Cels.Values)
-                    if (cel.Find(id) is { } found) return found;
-        }
-        return null;
-    }
     // Usually empty. A bottom insertion can make an otherwise inert leading eraser visible.
     public List<CanvasItemView>? LeadingErasers;
-    internal readonly record struct Item(int First = 0, int Count = 0, PaintLayer? Layer = null, TrackLayers? Track = null, LayerAppearance? Appearance = null);
+    internal readonly record struct Item(int Range = 0, PaintLayer? Layer = null, TrackLayers? Track = null, LayerAppearance? Appearance = null, int Input = 0);
     internal sealed record TrackLayers(CelFolderView View, Dictionary<Entity, PaintLayer> Cels);
 }
 
@@ -50,14 +37,16 @@ internal sealed class PaintPlayback
     public readonly int TargetCount;
     public int Index { get; }
     internal PaintLayer Root { get; }
-    public PaintPlayback(PaintScene scene, OnionSkin? onion, int frame, PaintLayer? root = null)
+    internal int Frame { get; }
+    public PaintPlayback(PaintScene scene, OnionSkin? onion, int frame, PaintLayer? root = null, PaintScene? inserts = null)
     {
         Root = root ?? scene.Root;
-        _keys = ExposureKeys(Root);
+        Frame = frame;
+        _keys = inserts == null ? ExposureKeys(Root) : [frame];
         Plans = new PaintPlan[_keys.Length];
         for (int i = 0; i < Plans.Length; i++)
         {
-            Plans[i] = new(scene, _keys[i], onion, Root);
+            Plans[i] = new(scene, _keys[i], onion, Root, inserts);
             TargetCount = Math.Max(TargetCount, Plans[i].TargetCount);
         }
         Index = ExposureAt(frame);
@@ -90,39 +79,41 @@ internal sealed class PaintPlayback
 
 internal sealed class PaintPlan
 {
-    private readonly int[] _draws;
     public readonly PaintStep[] Steps;
     public readonly int TargetCount, Output;
     private readonly bool _composites;
-    public PaintPlan(PaintScene scene, int frame, OnionSkin? onion, PaintLayer root)
+    public PaintPlan(PaintScene scene, int frame, OnionSkin? onion, PaintLayer root, PaintScene? inserts = null)
     {
-        var b = new Builder(scene, frame, onion);
+        var b = new Builder(scene, frame, onion, inserts);
         int output = -1;
         b.Children(root, ref output);
         Output = b.Materialize(output);
         TargetCount = b.Peak;
-        _draws = [.. b.Draws];
         Steps = [.. b.Steps];
         _composites = Steps.Any(s => s.IsComposite);
-        Resolve(Steps, scene.Edits.Initial);
+        Resolve(Steps, scene.Edits.Initial, inserts?.Edits.Initial);
     }
 
-    internal bool DependsOnChanges(PaintStep[] steps, PaintBounds[] bounds, PaintFrame next)
+    internal bool DependsOnChanges(PaintRange[] previous, PaintRange[] next, int input)
     {
-        bool commands = steps != next.Steps, boxes = _composites && bounds != next.DrawBounds;
-        if (commands || boxes)
-            foreach (int d in _draws)
-                if (d >= 0 && ((commands && steps[d] != next.Steps[d]) || (boxes && bounds[d] != next.DrawBounds[d]))) return true;
+        if (previous == next) return false;
+        foreach (ref readonly var step in Steps.AsSpan())
+        {
+            if (step.Op != PaintOp.DrawRange || step.Source != input) continue;
+            ref readonly var a = ref previous[step.Page];
+            ref readonly var b = ref next[step.Page];
+            if (a.Revision != b.Revision || (_composites && a.Bounds != b.Bounds)) return true;
+        }
         return false;
     }
 
-    internal PaintStep[] Resolve(PaintFrame edits)
+    internal PaintStep[] Resolve(PaintFrame edits, PaintFrame? inserts = null)
     {
         var steps = (PaintStep[])Steps.Clone();
-        Resolve(steps, edits);
+        Resolve(steps, edits, inserts);
         return steps;
     }
-    private void Resolve(PaintStep[] steps, PaintFrame edits)
+    private void Resolve(PaintStep[] steps, PaintFrame edits, PaintFrame? inserts)
     {
         Span<PaintBounds> bounds = TargetCount <= 128 ? stackalloc PaintBounds[TargetCount] : new PaintBounds[TargetCount];
         for (int i = 0; i < steps.Length; i++)
@@ -143,21 +134,20 @@ internal sealed class PaintPlan
             }
             else
             {
-                int draw = _draws[i];
-                s = edits.Steps[draw] with { Target = s.Target };
-                bounds[s.Target] = bounds[s.Target].Union(edits.DrawBounds[draw]);
+                var range = (s.Source == 0 ? edits : inserts!).Ranges[s.Page];
+                s = s with { Edited = range.Revision };
+                bounds[s.Target] = bounds[s.Target].Union(range.Bounds);
             }
         }
     }
 
-    private sealed class Builder(PaintScene scene, int frame, OnionSkin? onion)
+    private sealed class Builder(PaintScene scene, int frame, OnionSkin? onion, PaintScene? inserts)
     {
-        public readonly List<int> Draws = [];
         public readonly List<PaintStep> Steps = [];
         private readonly Stack<int> _free = [];
         public int Peak;
         private int Slot() => _free.TryPop(out int slot) ? slot : Peak++;
-        private void Add(PaintStep step, int draw = -1) { Steps.Add(step); Draws.Add(draw); }
+        private void Add(PaintStep step) => Steps.Add(step);
         public int Materialize(int target)
         {
             if (target >= 0) return target;
@@ -227,6 +217,7 @@ internal sealed class PaintPlan
 
         public void Children(PaintLayer parent, ref int target, bool flatten = false)
         {
+            parent = inserts?.Layers.GetValueOrDefault(parent.Entity) ?? parent;
             var items = parent.Items;
             bool isolate = parent.HasEraser;
             if (parent.View is CelFolderView)
@@ -251,13 +242,11 @@ internal sealed class PaintPlan
                 var item = items[i];
                 if (item.Layer is not { } child)
                 {
-                    for (int d = item.First; d < item.First + item.Count; d++)
-                    {
-                        var draw = scene.Draws[d];
-                        if (draw.Op == PaintOp.Erase && content < 0) continue;
-                        content = Materialize(content);
-                        Add(draw with { Target = content }, d);
-                    }
+                    var range = (item.Input == 0 ? scene : inserts!).Edits.Initial.Ranges[item.Range];
+                    int skip = content < 0 ? range.Skip : 0;
+                    if (skip == range.Count) continue;
+                    content = Materialize(content);
+                    Add(new(PaintOp.DrawRange, content, range.First + skip, range.Count - skip, item.Input, Page: item.Range));
                     continue;
                 }
                 var layer = child.View!;
@@ -292,17 +281,18 @@ internal sealed class PaintPlan
 // A viewport may skip publications or revisit an exposure after edits to other cels.
 // Keep only its plan inputs, never the old geometry or textures.
 internal enum ExposureChange { None, Resolved, Changed }
-internal sealed class ExposureSteps(PaintPlan plan, PaintFrame initial)
+internal sealed class ExposureSteps(PaintPlan plan, PaintFrame initial, PaintFrame? inserts = null)
 {
-    private PaintStep[] _inputs = initial.Steps;
-    private PaintBounds[] _bounds = initial.DrawBounds;
+    private PaintRange[] _ranges = initial.Ranges;
+    private PaintRange[]? _insertRanges = inserts?.Ranges;
     internal PaintStep[] Steps { get; private set; } = plan.Steps;
-    internal ExposureChange Update(PaintFrame next)
+    internal ExposureChange Update(PaintFrame next, PaintFrame? local = null)
     {
-        bool resolve = plan.DependsOnChanges(_inputs, _bounds, next);
-        (_inputs, _bounds) = (next.Steps, next.DrawBounds);
+        bool resolve = plan.DependsOnChanges(_ranges, next.Ranges, 0) ||
+            local != null && plan.DependsOnChanges(_insertRanges!, local.Ranges, 1);
+        (_ranges, _insertRanges) = (next.Ranges, local?.Ranges);
         if (!resolve) return ExposureChange.None;
-        var result = plan.Resolve(next);
+        var result = plan.Resolve(next, local);
         if (Steps.AsSpan().SequenceEqual(result)) return ExposureChange.Resolved;
         Steps = result;
         return ExposureChange.Changed;

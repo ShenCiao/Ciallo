@@ -22,6 +22,14 @@ internal abstract unsafe class VulkanPaintEncoder(VulkanGraphicsDevice gpu, Exte
         var info = new DescriptorSetAllocateInfo { SType = StructureType.DescriptorSetAllocateInfo, DescriptorPool = pool, DescriptorSetCount = 1, PSetLayouts = &layout };
         DescriptorSet set; Check(Api.AllocateDescriptorSets(Device, &info, &set), "allocate paint descriptor"); return set;
     }
+    protected DescriptorSet ImageSet(DescriptorPool pool, CanvasAttachment source, CanvasAttachment? backdrop, bool raw = false)
+    {
+        var set = Set(_pipelines.ImagesSet, pool);
+        BindImage(set, 0, source, raw);
+        if (backdrop != null) BindImage(set, 1, backdrop, raw);
+        BindSamplerAndCamera(set);
+        return set;
+    }
     protected void BindSamplerAndCamera(DescriptorSet set)
     {
         var sampler = new DescriptorImageInfo { Sampler = _pipelines.BrushSampler };
@@ -57,7 +65,7 @@ internal abstract unsafe class VulkanPaintEncoder(VulkanGraphicsDevice gpu, Exte
         Api.CmdPipelineBarrier2(cmd, &dependency);
     }
 
-    protected void Begin(Cmd cmd, CanvasAttachment target, AttachmentLoadOp load, Rect2D area)
+    protected void Begin(Cmd cmd, CanvasAttachment target, AttachmentLoadOp load, Rect2D area, bool secondary = false)
     {
         var previous = load == AttachmentLoadOp.Load ? ImageLayout.ShaderReadOnlyOptimal : ImageLayout.Undefined;
         // A reused layer slot may still have a fragment read pending even when its old pixels are discarded.
@@ -72,6 +80,7 @@ internal abstract unsafe class VulkanPaintEncoder(VulkanGraphicsDevice gpu, Exte
         var rendering = new RenderingInfo
         {
             SType = StructureType.RenderingInfo, RenderArea = area, LayerCount = 1,
+            Flags = secondary ? RenderingFlags.ContentsSecondaryCommandBuffersBit : 0,
             ColorAttachmentCount = 1, PColorAttachments = &color
         };
         Api.CmdBeginRendering(cmd, &rendering);

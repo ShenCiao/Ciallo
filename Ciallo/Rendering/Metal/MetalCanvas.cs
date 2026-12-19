@@ -35,7 +35,7 @@ internal static unsafe class MetalPaint
     [DllImport(Library)] internal static extern nint paintKeepOutput(nint surface);
     [DllImport(Library)] internal static extern int paintReadPixels(nint texture, nint queue, byte* rgba, out nint error);
     [DllImport(Library)] internal static extern nint paintOutput(nint surface);
-    internal readonly record struct Pass(nint State, nint Geometry, nint Steps, int Count, int Slots, int Output);
+    internal readonly record struct Pass(nint State, nint Geometry, nint InsertState, nint InsertGeometry, nint Steps, nint Draws, nint InsertDraws, int Count, int Slots, int Output);
     [DllImport(Library)] internal static extern nint paintCreatePass();
     [DllImport(Library)] internal static extern int paintEncode(nint surface, nint queue, nint* materials, in View view, in Pass content, in Pass overlay, in Pass underlay, out nint error);
     [DllImport(Library)] internal static extern void paintResetEditedBuffers(nint pass);
@@ -152,16 +152,18 @@ internal sealed unsafe class MetalCanvasTexture : CanvasTexture
         var overlay = presentation.Overlay;
         var frames = presentation.Frames;
         int index = frames.Exposure;
-        var commands = _content.Prepare(content, frames.Content, index);
+        var commands = _content.Prepare(content, frames.Content, index, frames.Inserts);
         var front = PrepareBatch(ref _overlay, overlay, frames.Overlay);
         var back = PrepareBatch(ref _underlay, presentation.Underlay, frames.Underlay);
         var (right, down) = camera.Basis;
         var view = new MetalPaint.View(Width, Height, camera.Center, camera.Zoom, viewport.Seconds ?? CanvasShaderSettings.Time, right, down, CanvasShaderSettings.FillAA ? 1u : 0u, 0);
-        fixed (PaintStep* steps = commands, guides = front, below = back) fixed (nint* materials = _gpu.PaintMaterials)
+        fixed (PaintStep* steps = commands, guides = front, below = back)
+        fixed (PaintStep* draws = frames.Content.Steps, inserted = frames.Inserts?.Steps, above = frames.Overlay?.Steps, behind = frames.Underlay?.Steps)
+        fixed (nint* materials = _gpu.PaintMaterials)
         {
-            var paint = _content.Describe(content, index, steps, commands.Length);
-            var guide = overlay == null ? default : _overlay!.Describe(overlay, 0, guides, front.Length);
-            var under = presentation.Underlay is { } u ? _underlay!.Describe(u, 0, below, back.Length) : default;
+            var paint = _content.Describe(content, index, steps, commands.Length, draws, inserted);
+            var guide = overlay == null ? default : _overlay!.Describe(overlay, 0, guides, front.Length, above);
+            var under = presentation.Underlay is { } u ? _underlay!.Describe(u, 0, below, back.Length, behind) : default;
             if (MetalPaint.paintEncode(surface, _gpu.QueueHandle, materials, view, paint, guide, under, out var error) != 1)
                 throw MetalPaint.Failure("Metal encode", error);
         }
@@ -187,21 +189,43 @@ internal sealed unsafe class MetalCanvasTexture : CanvasTexture
 [SupportedOSPlatform("macos")]
 internal sealed unsafe class MetalPaintPass(MetalGraphicsDevice gpu) : IDisposable
 {
-    private readonly nint _pass = MetalPaint.paintCreatePass();
-    private CanvasSceneVersion? _version;
-    private PaintFrame _frame = null!;
+    private readonly MetalPaintInput _document = new(gpu);
+    private MetalPaintInput? _inserts;
+    private PaintPlayback? _playback;
     private ExposureSteps[] _commands = [];
-    // Each physical buffer remembers what it contains, even if this viewport skipped publications.
-    private readonly PaintFrame?[,] _uploaded = new PaintFrame?[(int)MetalPaint.BufferKind.Count, 3];
-    public MetalPaint.Pass Describe(CanvasSceneVersion version, int index, PaintStep* steps, int length) =>
-        new(_pass, version.Metal, (nint)steps, length, version.Playback.TargetCount, version.Playback.Plans[index].Output);
-    public PaintStep[] Prepare(CanvasSceneVersion version, PaintFrame next, int index)
+
+    public MetalPaint.Pass Describe(CanvasSceneVersion version, int index, PaintStep* steps, int length, PaintStep* draws, PaintStep* inserted = null) =>
+        new(_document.State, version.Metal, _inserts?.State ?? 0, version.Inserts?.Metal ?? 0,
+            (nint)steps, (nint)draws, (nint)inserted, length, version.Playback.TargetCount, version.Playback.Plans[index].Output);
+    public PaintStep[] Prepare(CanvasSceneVersion version, PaintFrame next, int index, PaintFrame? inserts = null)
     {
-        var scene = version.Scene;
-        bool newScene = _version?.Resources != version.Resources;
-        if (_version?.Playback != version.Playback)
-            _commands = version.Playback.Plans.Select(p => new ExposureSteps(p, scene.Edits.Initial)).ToArray();
-        _version = version;
+        if (_playback != version.Playback)
+        {
+            _playback = version.Playback;
+            _commands = _playback.Plans.Select(p => new ExposureSteps(p, version.Scene.Edits.Initial, version.Inserts?.Scene.Edits.Initial)).ToArray();
+        }
+        _document.Update(version.Resources, next);
+        if (version.Inserts != null) (_inserts ??= new(gpu)).Update(version.Inserts, inserts!);
+        else if (_inserts != null) { _inserts.Dispose(); _inserts = null; }
+        _commands[index].Update(next, inserts);
+        return _commands[index].Steps;
+    }
+    public void Dispose() { _document.Dispose(); _inserts?.Dispose(); }
+}
+
+[SupportedOSPlatform("macos")]
+internal sealed unsafe class MetalPaintInput(MetalGraphicsDevice gpu) : IDisposable
+{
+    private readonly nint _pass = MetalPaint.paintCreatePass();
+    internal nint State => _pass;
+    private CanvasSceneResources? _resources;
+    private PaintFrame _frame = null!;
+    private readonly PaintFrame?[,] _uploaded = new PaintFrame?[(int)MetalPaint.BufferKind.Count, 3];
+    public void Update(CanvasSceneResources resources, PaintFrame next)
+    {
+        var scene = resources.Scene;
+        bool newScene = _resources != resources;
+        _resources = resources;
         if (newScene)
         {
             _frame = scene.Edits.Initial; Array.Clear(_uploaded);
@@ -241,8 +265,6 @@ internal sealed unsafe class MetalPaintPass(MetalGraphicsDevice gpu) : IDisposab
                 }
             _frame = next;
         }
-        _commands[index].Update(next);
-        return _commands[index].Steps;
     }
     private void UploadMaterials(PaintFrame frame) =>
         frame.Materials.CopyTo(Map<MaterialUniform>(MetalPaint.BufferKind.Materials, frame.Materials.Length, frame, out _));

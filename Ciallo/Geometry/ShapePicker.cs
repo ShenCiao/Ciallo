@@ -80,8 +80,7 @@ internal sealed class ShapePicker(
         Prepare();
         var frame = document.Get<SelectionManager>().CurrentFrame.Value;
         var mode = pickMode(test.Zoom);
-        var primary = layers[0];
-        foreach (var (layer, shapes) in PickOrder(primary))
+        foreach (var (layer, shapes) in _order)
         {
             if (!layer.IsExposedAt(frame)) continue;
             foreach (var s in shapes)
@@ -90,19 +89,6 @@ internal sealed class ShapePicker(
                 s.Submit(test, mode);
                 if (test.Done) return;
             }
-        }
-    }
-
-    private IEnumerable<(Entity Layer, Candidate[] Shapes)> PickOrder(Entity primary)
-    {
-        // A selected owner and its mask are adjacent; break that tie in favour of the primary.
-        var mask = primary.IsMask() ? Entity.Null : primary.Mask();
-        foreach (var entry in _order)
-        {
-            if (entry.Layer == mask) continue;
-            yield return entry;
-            if (entry.Layer == primary && _scope.Contains(mask))
-                yield return _order.First(item => item.Layer == mask);
         }
     }
 

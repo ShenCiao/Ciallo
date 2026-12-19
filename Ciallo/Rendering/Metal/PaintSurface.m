@@ -10,7 +10,7 @@ typedef struct { float width,height,x,y,zoom,time,rightX,rightY,downX,downY; uin
 _Static_assert(sizeof(View) == 48 && offsetof(View, fillAA) == 40, "View ABI");
 typedef struct { float opacity; uint32_t tint; float bounds[4]; } Blend;
 _Static_assert(sizeof(Step) == 52 && offsetof(Step, bounds) == 28, "PaintStep ABI");
-enum { Clear, Stroke, Erase, Fill, Composite, Image, Over, Add, DestinationIn, DestinationOut, ClipOver, ClipAdd, ClipMultiply, Present };
+enum { DrawRange = -1, Clear, Stroke, Erase, Fill, Composite, Image, Over, Add, DestinationIn, DestinationOut, ClipOver, ClipAdd, ClipMultiply, Present };
 
 @interface PaintMaterial : NSObject
 @property(nonatomic,strong) id<MTLRenderPipelineState> pipeline;
@@ -205,11 +205,13 @@ void paintEditImage(PaintPass *s, int slot, const void *draw, id<MTLTexture> rep
     memcpy(edit->parameters, draw, sizeof(edit->parameters));
     if (replacement) edit.replacement = [replacement newTextureViewWithPixelFormat:MTLPixelFormatRGBA8Unorm_sRGB];
 }
-typedef struct { void *state, *geometry; const Step *steps; int count, slots, output; } Pass;
-_Static_assert(sizeof(Pass) == 40 && offsetof(Pass, count) == 24, "Pass ABI");
+typedef struct { void *state, *geometry, *insertState, *insertGeometry; const Step *steps, *draws, *insertDraws; int count, slots, output; } Pass;
+_Static_assert(sizeof(Pass) == 72 && offsetof(Pass, count) == 56, "Pass ABI");
 static id<MTLTexture> encodePass(NSString *role, id<MTLCommandBuffer> cmd, id<MTLDevice> device, const Pass *pass, void **materials, const View *view) {
     PaintPass *s = (__bridge PaintPass *)pass->state;
+    PaintPass *input = s;
     PaintGeometry *g = (__bridge PaintGeometry *)pass->geometry;
+    int boundInput = 0;
     int slots = pass->slots;
     if (s.targets.count < slots) {
         MTLTextureDescriptor *desc = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatRGBA16Float width:(NSUInteger)view->width height:(NSUInteger)view->height mipmapped:NO];
@@ -225,68 +227,87 @@ static id<MTLTexture> encodePass(NSString *role, id<MTLCommandBuffer> cmd, id<MT
     int active = -1;
     BOOL geometryBound = NO;
     id<MTLBuffer> boundLines = nil, boundFills = nil;
-    id<MTLBuffer> styles = s->edited[Brushes] ?: g.buffers[0];
+    id<MTLBuffer> styles = input->edited[Brushes] ?: g.buffers[0];
     for (int i=0;i<pass->count;i++) {
-        Step step = pass->steps[i];
-        if (step.target != active || step.op == Clear || step.op == Composite) {
-            [enc endEncoding]; active = step.target;
-            enc = start(cmd,s.targets[active], step.op == Clear || step.op == Composite ? MTLLoadActionClear : MTLLoadActionLoad);
+        Step command = pass->steps[i];
+        if (command.target != active || command.op == Clear || command.op == Composite) {
+            [enc endEncoding]; active = command.target;
+            enc = start(cmd,s.targets[active], command.op == Clear || command.op == Composite ? MTLLoadActionClear : MTLLoadActionLoad);
             enc.label = role;
             geometryBound = NO;
         }
-        if (step.op==Clear) continue;
-        [enc setRenderPipelineState:((__bridge PaintMaterial*)materials[step.op]).pipeline];
-        if (step.op==Image) {
-            PaintImageEdit *edit = s.images[@(step.first)];
-            if (edit) {
-                [enc setVertexBytes:edit->parameters length:48 atIndex:1]; [enc setFragmentBytes:edit->parameters length:48 atIndex:1];
-            } else {
-                [enc setVertexBuffer:g.images offset:(NSUInteger)step.first*48 atIndex:1];
-                [enc setFragmentBuffer:g.images offset:(NSUInteger)step.first*48 atIndex:1];
+        if (command.op == Clear) continue;
+        const Step *items = &command;
+        int count = 1;
+        if (command.op == DrawRange) {
+            if (command.source != boundInput) {
+                boundInput = command.source;
+                input = (__bridge PaintPass *)(boundInput ? pass->insertState : pass->state);
+                g = (__bridge PaintGeometry *)(boundInput ? pass->insertGeometry : pass->geometry);
+                styles = input->edited[Brushes] ?: g.buffers[0];
+                geometryBound = NO;
             }
-            [enc setVertexBytes:view length:sizeof(View) atIndex:2]; [enc setFragmentBytes:view length:sizeof(View) atIndex:2];
-            [enc setFragmentTexture:(edit.replacement ?: g.textures[step.source]) atIndex:0];
-            [enc setFragmentSamplerState:g.sampler atIndex:3];
-            [enc drawPrimitives:MTLPrimitiveTypeTriangleStrip vertexStart:0 vertexCount:4];
-            geometryBound = NO;
-        } else if (step.op==Composite || (step.op>=Over && step.op<=ClipMultiply)) {
-            Blend blend = { step.opacity,(uint32_t)step.first };
-            if (step.bounds[2]<step.bounds[0]) continue;
-            memcpy(blend.bounds,step.bounds,sizeof(blend.bounds));
-            [enc setVertexBytes:&blend length:sizeof(blend) atIndex:0];
-            [enc setVertexBytes:view length:sizeof(View) atIndex:2];
-            [enc setFragmentBytes:&blend length:sizeof(blend) atIndex:0];
-            [enc setFragmentTexture:s.targets[step.source] atIndex:0];
-            if (step.op==Composite) [enc setFragmentTexture:s.targets[step.backdrop] atIndex:1];
-            [enc drawPrimitives:MTLPrimitiveTypeTriangleStrip vertexStart:0 vertexCount:4];
-            geometryBound = NO; // Blend replaced the geometry camera/buffer slots.
-        } else {
-            if (!step.count && !step.edited) continue;
-            id<MTLBuffer> lines = step.op == Fill ? g.lines[0] : step.edited ? s->edited[Segments] : g.lines[step.page];
-            id<MTLBuffer> fills = step.op != Fill ? g.fills[0] : step.edited ? s->edited[FillPatches] : g.fills[step.page];
-            if (!geometryBound || boundLines != lines || boundFills != fills) {
-                boundLines = lines; boundFills = fills;
-                [enc setVertexBytes:view length:sizeof(View) atIndex:0];
-                [enc setVertexBuffer:lines offset:0 atIndex:1];
-                [enc setVertexBuffer:s->edited[Materials] offset:0 atIndex:4];
-                [enc setVertexBuffer:fills offset:0 atIndex:5];
-                [enc setFragmentBuffer:lines offset:0 atIndex:1];
-                [enc setVertexBuffer:styles offset:0 atIndex:2]; [enc setFragmentBuffer:styles offset:0 atIndex:2];
-                [enc setFragmentBuffer:g.buffers[1] offset:0 atIndex:3];
-                [enc setFragmentBytes:view length:sizeof(View) atIndex:0];
-                geometryBound = YES;
-            }
-            if (step.op==Stroke || step.op==Erase) {
-                const int *pair = (const int *)g.brushPairs.bytes + step.source*2;
-                [enc setFragmentTexture:g.rawTextures[pair[0]] atIndex:0]; [enc setFragmentTexture:g.rawTextures[pair[1]] atIndex:1];
+            items = (boundInput ? pass->insertDraws : pass->draws) + command.first;
+            count = command.count;
+        }
+        for (int j = 0; j < count; j++) {
+            Step step = items[j];
+            [enc setRenderPipelineState:((__bridge PaintMaterial*)materials[step.op]).pipeline];
+            if (step.op==Image) {
+                PaintImageEdit *edit = input.images[@(step.first)];
+                if (edit) {
+                    [enc setVertexBytes:edit->parameters length:48 atIndex:1]; [enc setFragmentBytes:edit->parameters length:48 atIndex:1];
+                } else {
+                    [enc setVertexBuffer:g.images offset:(NSUInteger)step.first*48 atIndex:1];
+                    [enc setFragmentBuffer:g.images offset:(NSUInteger)step.first*48 atIndex:1];
+                }
+                [enc setVertexBytes:view length:sizeof(View) atIndex:2]; [enc setFragmentBytes:view length:sizeof(View) atIndex:2];
+                [enc setFragmentTexture:(edit.replacement ?: g.textures[step.source]) atIndex:0];
                 [enc setFragmentSamplerState:g.sampler atIndex:3];
+                [enc drawPrimitives:MTLPrimitiveTypeTriangleStrip vertexStart:0 vertexCount:4];
+                geometryBound = NO;
+            } else if (step.op==Composite || (step.op>=Over && step.op<=ClipMultiply)) {
+                Blend blend = { step.opacity,(uint32_t)step.first };
+                if (step.bounds[2]<step.bounds[0]) continue;
+                memcpy(blend.bounds,step.bounds,sizeof(blend.bounds));
+                [enc setVertexBytes:&blend length:sizeof(blend) atIndex:0];
+                [enc setVertexBytes:view length:sizeof(View) atIndex:2];
+                [enc setFragmentBytes:&blend length:sizeof(blend) atIndex:0];
+                [enc setFragmentTexture:s.targets[step.source] atIndex:0];
+                if (step.op==Composite) [enc setFragmentTexture:s.targets[step.backdrop] atIndex:1];
+                [enc drawPrimitives:MTLPrimitiveTypeTriangleStrip vertexStart:0 vertexCount:4];
+                geometryBound = NO; // Blend replaced the geometry camera/buffer slots.
+            } else {
+                if (!step.count && !step.edited) continue;
+                id<MTLBuffer> lines = step.op == Fill ? g.lines[0] : step.edited ? input->edited[Segments] : g.lines[step.page];
+                id<MTLBuffer> fills = step.op != Fill ? g.fills[0] : step.edited ? input->edited[FillPatches] : g.fills[step.page];
+                if (!geometryBound || boundLines != lines || boundFills != fills) {
+                    boundLines = lines; boundFills = fills;
+                    [enc setVertexBytes:view length:sizeof(View) atIndex:0];
+                    [enc setVertexBuffer:lines offset:0 atIndex:1];
+                    [enc setVertexBuffer:input->edited[Materials] offset:0 atIndex:4];
+                    [enc setVertexBuffer:fills offset:0 atIndex:5];
+                    [enc setFragmentBuffer:lines offset:0 atIndex:1];
+                    [enc setVertexBuffer:styles offset:0 atIndex:2]; [enc setFragmentBuffer:styles offset:0 atIndex:2];
+                    [enc setFragmentBuffer:g.buffers[1] offset:0 atIndex:3];
+                    [enc setFragmentBytes:view length:sizeof(View) atIndex:0];
+                    geometryBound = YES;
+                }
+                if (step.op==Stroke || step.op==Erase) {
+                    const int *pair = (const int *)g.brushPairs.bytes + step.source*2;
+                    [enc setFragmentTexture:g.rawTextures[pair[0]] atIndex:0]; [enc setFragmentTexture:g.rawTextures[pair[1]] atIndex:1];
+                    [enc setFragmentSamplerState:g.sampler atIndex:3];
+                }
+                if (step.edited) [enc drawPrimitives:MTLPrimitiveTypeTriangleStrip indirectBuffer:input->edited[Ranges] indirectBufferOffset:(NSUInteger)(step.edited-1)*sizeof(MTLDrawPrimitivesIndirectArguments)];
+                else [enc drawPrimitives:MTLPrimitiveTypeTriangleStrip vertexStart:0 vertexCount:4 instanceCount:step.count baseInstance:step.first];
             }
-            if (step.edited) [enc drawPrimitives:MTLPrimitiveTypeTriangleStrip indirectBuffer:s->edited[Ranges] indirectBufferOffset:(NSUInteger)(step.edited-1)*sizeof(MTLDrawPrimitivesIndirectArguments)];
-            else [enc drawPrimitives:MTLPrimitiveTypeTriangleStrip vertexStart:0 vertexCount:4 instanceCount:step.count baseInstance:step.first];
         }
     }
     [enc endEncoding];
-    for (int k=0; k<EditBufferCount; k++) if (s->edited[k]) s->readers[k][s->activeBuffer[k]] = cmd;
+    for (int i = 0; i < (pass->insertState ? 2 : 1); i++) {
+        PaintPass *state = (__bridge PaintPass *)(i ? pass->insertState : pass->state);
+        for (int k=0; k<EditBufferCount; k++) if (state->edited[k]) state->readers[k][state->activeBuffer[k]] = cmd;
+    }
     return s.targets[pass->output];
 }
 int paintEncode(PaintSurface *s, id<MTLCommandQueue> queue, void **materials, const View *view,

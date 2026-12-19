@@ -23,7 +23,8 @@ public sealed class DocumentPersistenceTests
     [InlineData("ALTER TABLE component_DocumentSetting ALTER Name TYPE INTEGER USING 42;")]
     [InlineData("UPDATE component_LayerTreeNode SET Children = [NULL] WHERE entity_id = 0;")]
     [InlineData("DROP TABLE component_ColorManager;")]
-    [InlineData("ALTER TABLE component_CommonLayerSetting ADD UnexpectedColumn INTEGER;")]
+    [InlineData("ALTER TABLE component_CommonLayerSetting DROP COLUMN Opacity;")]
+    [InlineData("CREATE TABLE component_Unknown (entity_id INTEGER);")]
     public void OpeningAnInvalidFilePreservesUnsavedWorkAndLeavesTheFileUntouched(string mutation)
     {
         using var files = new ProjectFiles();
@@ -40,6 +41,38 @@ public sealed class DocumentPersistenceTests
             Assert.Equal(originalBytes, File.ReadAllBytes(files.Path));
         }
         finally { AppDocumentManager.Close(); }
+    }
+
+    [Fact]
+    public void ExtraComponentColumnsAreIgnoredOnOpenAndOmittedOnSaveAs()
+    {
+        using var files = new ProjectFiles();
+        using var data = CreateDocument();
+        DuckDbProjectSerializer.Save(data, files.Path);
+        using (var db = Open(files.Path))
+            Sql(db, """
+                ALTER TABLE component_FolderLayerSetting ADD ObsoleteNames VARCHAR[];
+                UPDATE component_FolderLayerSetting SET ObsoleteNames = ['Ink', 'Color'];
+                ALTER TABLE component_CommonLayerSetting ADD ExtraValue INTEGER DEFAULT 42;
+                """);
+        var original = File.ReadAllBytes(files.Path);
+        var copy = Path.Combine(files.Directory, "copy.ciallo");
+        try
+        {
+            AppDocumentManager.Open(files.Path);
+            AppDocumentManager.SaveAs(copy);
+            var reopened = AppDocumentManager.Reload();
+            var track = reopened.Node().Children.Single(e => e.LayerName() == "Animation");
+            Assert.Equal("Ink", track.Exposed(0).Node().Children[0].LayerName());
+            Assert.Equal(track, track.Exposed(12));
+        }
+        finally { AppDocumentManager.Close(); }
+
+        Assert.Equal(original, File.ReadAllBytes(files.Path));
+        using var saved = Open(copy);
+        using var command = saved.CreateCommand();
+        command.CommandText = "SELECT count(*) FROM information_schema.columns WHERE column_name IN ('ObsoleteNames', 'ExtraValue');";
+        Assert.Equal(0L, command.ExecuteScalar());
     }
 
     [Fact]

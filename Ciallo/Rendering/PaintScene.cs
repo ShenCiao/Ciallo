@@ -6,9 +6,10 @@ using Frent;
 
 namespace Ciallo.Rendering;
 
-internal enum PaintOp { Clear, Stroke, Erase, Fill, Composite, Image, Over, Add, DestinationIn, DestinationOut, ClipOver, ClipAdd, ClipMultiply }
-// Shared with the Metal command encoder in PaintSurface.m. Edited is zero for a resident draw,
-// otherwise its one-based indirect draw slot (the current instance range lives in the viewport).
+internal enum PaintOp { DrawRange = -1, Clear, Stroke, Erase, Fill, Composite, Image, Over, Add, DestinationIn, DestinationOut, ClipOver, ClipAdd, ClipMultiply }
+// Shared with PaintSurface.m. For a primitive, Edited is its one-based indirect slot or zero.
+// A DrawRange references [First, First + Count) in Source's draw table; Page identifies
+// the layer range and Edited its command revision, including for cached pass comparisons.
 [StructLayout(LayoutKind.Sequential, Pack = 4)]
 internal readonly record struct PaintStep(PaintOp Op, int Target, int First = 0, int Count = 0,
     int Source = 0, int Backdrop = 0, float Opacity = 1, PaintBounds Bounds = default, int Edited = 0, int Page = 0)
@@ -53,7 +54,7 @@ internal readonly record struct FillPatch
 /// <summary>Immutable document-space draws. No viewport, camera, or per-view GPU resources.</summary>
 internal sealed class PaintScene
 {
-    private readonly int CurveCount;
+    internal readonly Dictionary<Entity, PaintLayer> Layers;
     public readonly Segment[][] LinePages;
     public readonly BrushUniform[] Brushes;
     public readonly float[] Curves;
@@ -68,15 +69,15 @@ internal sealed class PaintScene
     internal readonly PaintLayer Root;
 
     internal PaintScene(Entity document, Action<RenderResource>? observe, DocumentGeometry? geometry)
-        : this(new Builder(null, observe, geometry),
+        : this(new Builder(observe, geometry),
             builder => builder.Layer(document, null)) { }
 
     internal static PaintScene FromViews(IEnumerable<CanvasItemView> views, Action<RenderResource> observe) =>
-        new(new Builder(null, observe), builder => builder.Items(views, live: true));
+        new(new Builder(observe), builder => builder.Items(views, live: true));
 
     private PaintScene(Builder builder, Func<Builder, PaintLayer> buildRoot)
     {
-        Root = buildRoot(builder); CurveCount = builder.MaterialCount;
+        Root = buildRoot(builder); Layers = builder.Layers;
         BrushTextures = [.. builder.BrushTextures];
         Brushes = [.. builder.Brushes];
         Curves = [.. builder.Curves];
@@ -92,25 +93,13 @@ internal sealed class PaintScene
             if (builder.LiveBounds.Contains(i)) DrawBounds[i] = PaintBounds.Viewport;
             else if (Draws[i].Op == PaintOp.Image) DrawBounds[i] = Images[Draws[i].First].Bounds;
         }
-        Edits = new(this, builder.Lines, builder.Fills, builder.ImageSlots, builder.Styles, builder.Shared, builder.LiveBounds);
+        Edits = new(this, builder.Lines, builder.Fills, builder.ImageSlots, builder.Styles, builder.Shared, builder.LiveBounds, builder.Ranges);
     }
 
-    // Resident draw numbers and brush slots remain valid. Only the new draws get editable
-    // geometry; their layer items splice into the playback order, not the resident buffers.
-    internal PaintScene(PaintScene resident, CanvasScene placements, Action<RenderResource> observe)
-    {
-        var b = new Builder(placements, observe);
-        LinePages = resident.LinePages; FillPages = resident.FillPages;
-        Root = b.Insert(resident, placements.PlacementPaths());
-        Draws = [.. resident.Draws, .. b.Steps];
-        Brushes = [.. resident.Brushes, .. b.Brushes]; Curves = [.. resident.Curves, .. b.Curves];
-        Images = [.. resident.Images, .. b.Images]; Textures = [.. resident.Textures, .. b.Textures];
-        BrushTextures = [.. resident.BrushTextures, .. b.BrushTextures];
-        DrawBounds = [.. resident.DrawBounds, .. Enumerable.Repeat(PaintBounds.Viewport, b.Steps.Count)];
-        Edits = new(this, b.Lines, b.Fills, b.ImageSlots, b.Styles, b.Shared, b.LiveBounds, resident.Edits);
-    }
+    internal static PaintScene FromPlacements(PaintScene document, CanvasScene placements, Action<RenderResource> observe) =>
+        new(new Builder(observe), builder => builder.Insert(document, placements));
 
-    private sealed class Builder(CanvasScene? placements, Action<RenderResource>? observe, DocumentGeometry? geometry = null)
+    private sealed class Builder(Action<RenderResource>? observe, DocumentGeometry? geometry = null)
     {
         public readonly DocumentGeometry Geometry = geometry ?? new();
         public readonly List<PagePart> LineParts = [], FillParts = [];
@@ -126,14 +115,13 @@ internal sealed class PaintScene
         public readonly Dictionary<BrushPrimitiveView, int> Styles = [];
         // Slot zero is always visible: tool guides, missing brushes and library samples.
         public readonly Dictionary<MaterialState, int> Shared = [];
-        private PaintEditIndex? _resident;
+        internal readonly Dictionary<Entity, PaintLayer> Layers = [];
         private int SharedSlot(BrushMaterial? material)
         {
             if (material?.Shared is not { } state) return 0;
             if (Shared.TryGetValue(state, out int slot)) return slot;
-            if (_resident != null && _resident.TryGetMaterialSlot(state, out slot)) return slot;
             observe?.Invoke(state);
-            Shared.Add(state, slot = (_resident?.Initial.Materials.Length ?? 1) + Shared.Count);
+            Shared.Add(state, slot = 1 + Shared.Count);
             return slot;
         }
         private readonly Dictionary<StrokeMaterial, (uint Curve, int Pair)> _materials = [];
@@ -141,46 +129,53 @@ internal sealed class PaintScene
         public readonly List<BrushTexturePair> BrushTextures = [];
         private readonly Dictionary<BrushTexturePair, int> _pairs = [];
         private readonly List<int> _brushPairs = [];
-        private int _batchStart, _drawBase, _brushBase, _textureBase, _pairBase, _curveBase, _imageBase;
-        private bool _inserting;
-        internal PaintLayer Insert(PaintScene resident, HashSet<Entity> paths)
+        private int _batchStart;
+        internal readonly List<PaintRange> Ranges = [];
+        private void FinishRange(PaintLayer layer, int first, int input = 0)
         {
-            _inserting = true; _drawBase = resident.Draws.Length; _brushBase = resident.Brushes.Length;
-            _textureBase = resident.Textures.Length; _pairBase = resident.BrushTextures.Length;
-            _resident = resident.Edits;
-            _curveBase = resident.CurveCount; _imageBase = resident.Images.Length;
-            return Visit(resident.Root);
-            PaintLayer Visit(PaintLayer old)
-            {
-                if (!paths.Contains(old.Entity)) return old;
-                var layer = new PaintLayer(old.View, old.Entity) { HasEraser = old.HasEraser };
-                if (old.Coverage is { } input)
-                    layer.Coverage = Visit(input);
-                bool source = false;
-                void Append(CanvasItemView v)
-                {
-                    if (IsEraser(v)) { if (!source) return; layer.HasEraser = true; }
-                    int first = Steps.Count;
-                    Draw(v, true); source = true;
-                    layer.Items.Add(new(_drawBase + first, Steps.Count - first));
-                }
-                foreach (var v in placements!.At(old.Entity, ScenePosition.Bottom)) Append(v);
-                if (source && old.LeadingErasers != null) foreach (var v in old.LeadingErasers) Append(v);
-                foreach (var item in old.Items)
-                    layer.Items.Add(item.Layer != null ? item with { Layer = Visit(item.Layer) } : item.Track is { } t
-                        ? item with { Track = new(t.View, t.Cels.ToDictionary(x => x.Key, x => Visit(x.Value))) } : item);
-                source |= old.HasSource;
-                foreach (var v in placements.At(old.Entity, ScenePosition.Top)) Append(v);
-                return layer;
-            }
+            if (first == Steps.Count) return;
+            int start = first;
+            while (start < Steps.Count && Steps[start].Op == PaintOp.Erase) start++;
+            layer.Items.Add(new(Range: Ranges.Count, Input: input));
+            Ranges.Add(new(first, Steps.Count - first, start - first, PaintBounds.Empty));
         }
-        internal int MaterialCount => _materials.Count;
+
+        // Only replace the target's item list. Its ancestors, siblings and track dictionaries stay resident.
+        internal PaintLayer Insert(PaintScene document, CanvasScene placements)
+        {
+            foreach (var id in placements.Targets)
+            {
+                if (!document.Layers.TryGetValue(id, out var original)) continue; // Target removed during a gesture.
+                var layer = new PaintLayer(original.View, id) { HasEraser = original.HasEraser };
+                Layers.Add(id, layer);
+                bool source = false;
+                void Append(CanvasItemView view)
+                {
+                    if (IsEraser(view))
+                    {
+                        if (!source) return;
+                        layer.HasEraser = true;
+                    }
+                    int first = Steps.Count;
+                    Draw(view, live: true);
+                    source = true;
+                    FinishRange(layer, first, 1);
+                }
+                foreach (var v in placements.At(id, ScenePosition.Bottom)) Append(v);
+                if (source && original.LeadingErasers != null)
+                    foreach (var v in original.LeadingErasers) Append(v);
+                layer.Items.AddRange(original.Items);
+                source |= original.HasSource;
+                foreach (var v in placements.At(id, ScenePosition.Top)) Append(v);
+            }
+            return new(null);
+        }
 
         public PaintLayer Items(IEnumerable<CanvasItemView> items, bool live = false)
         {
             var layer = new PaintLayer(null);
             foreach (var item in items) Draw(item, live);
-            layer.Items.Add(new(0,Steps.Count));
+            FinishRange(layer, 0);
             return layer;
         }
 
@@ -188,6 +183,7 @@ internal sealed class PaintScene
         {
             if (view != null) observe?.Invoke(view); // The document root is not a layer.
             var layer = new PaintLayer(view, parent);
+            Layers.Add(parent, layer);
             if (parent.Has<CommonLayerSetting>() && !parent.Mask().IsNull)
             {
                 var mask = parent.Mask();
@@ -196,10 +192,7 @@ internal sealed class PaintScene
             int first = Steps.Count;
             _batchStart = first;
             bool hasSource = false;
-            void Flush()
-            {
-                if (Steps.Count != first) layer.Items.Add(new(first, Steps.Count - first));
-            }
+            void Flush() => FinishRange(layer, first);
             void Drawable(CanvasItemView item, bool live)
             {
                 if (IsEraser(item))
@@ -260,20 +253,19 @@ internal sealed class PaintScene
                 var pair = new BrushTexturePair(Texture(textures.Stamp ?? ImagePrimitive.White), Texture(textures.Mask ?? ImagePrimitive.White));
                 if (!_pairs.TryGetValue(pair, out int pairIndex))
                 {
-                    _pairs.Add(pair, pairIndex = _pairBase + BrushTextures.Count);
+                    _pairs.Add(pair, pairIndex = BrushTextures.Count);
                     BrushTextures.Add(pair);
                 }
-                resources = ((uint)(_curveBase + _materials.Count), pairIndex);
+                resources = ((uint)(_materials.Count), pairIndex);
                 _materials.Add(material, resources);
                 material.WriteCurves(Curves);
             }
-            index = geometry == null ? _brushBase + Brushes.Count : Geometry.BrushSlot(primitive);
+            index = geometry == null ? Brushes.Count : Geometry.BrushSlot(primitive);
             if (observe == null) _staticStyles.Add(key, index);
             else Styles.Add(primitive, index);
-            int local = index - _brushBase;
-            if (local >= Brushes.Count) { CollectionsMarshal.SetCount(Brushes,local+1); CollectionsMarshal.SetCount(_brushPairs,local+1); }
-            _brushPairs[local] = resources.Pair;
-            Brushes[local] = parameters with { CurveIndex = resources.Curve, MaterialIndex = (uint)SharedSlot(material) };
+            if (index >= Brushes.Count) { CollectionsMarshal.SetCount(Brushes,index+1); CollectionsMarshal.SetCount(_brushPairs,index+1); }
+            _brushPairs[index] = resources.Pair;
+            Brushes[index] = parameters with { CurveIndex = resources.Curve, MaterialIndex = (uint)SharedSlot(material) };
             return index;
         }
 
@@ -284,13 +276,12 @@ internal sealed class PaintScene
             {
                 if (primitive.Material == null) return;
                 int brush = Material(primitive);
-                int pair = _brushPairs[brush - _brushBase];
-                var op = Brushes[brush - _brushBase].Erase != 0 ? PaintOp.Erase : PaintOp.Stroke;
+                int pair = _brushPairs[brush];
+                var op = Brushes[brush].Erase != 0 ? PaintOp.Erase : PaintOp.Stroke;
                 observe?.Invoke(primitive.Mesh);
                 AddDraw(op, pair, live);
-                int draw = _drawBase + Steps.Count - 1;
-                if (_inserting) Lines.Add(new(primitive.Mesh, draw, 0, 0, brush, PaintBounds.Empty));
-                else LineParts.Add(new(layer,primitive.Mesh,draw,brush));
+                int draw = Steps.Count - 1;
+                LineParts.Add(new(layer,primitive.Mesh,draw,brush));
             }
             else if (view is IImagePrimitives images)
             {
@@ -298,9 +289,9 @@ internal sealed class PaintScene
                 {
                     var image = images.ReadImage(slot);
                     if (image.Texture == null && observe == null) continue;
-                    if (observe != null) ImageSlots.Add(new(images, slot, _drawBase + Steps.Count, _imageBase + Images.Count));
-                    if (live) LiveBounds.Add(_drawBase + Steps.Count);
-                    Steps.Add(new(PaintOp.Image, 0, _imageBase + Images.Count, 1, Source: Texture(image.Texture ?? ImagePrimitive.White)));
+                    if (observe != null) ImageSlots.Add(new(images, slot, Steps.Count, Images.Count));
+                    if (live) LiveBounds.Add(Steps.Count);
+                    Steps.Add(new(PaintOp.Image, 0, Images.Count, 1, Source: Texture(image.Texture ?? ImagePrimitive.White)));
                     Images.Add(image);
                 }
             }
@@ -308,9 +299,8 @@ internal sealed class PaintScene
             {
                 int slot = SharedSlot(polygon.Material);
                 AddDraw(PaintOp.Fill, 0, live);
-                int draw = _drawBase + Steps.Count - 1;
-                if (_inserting) Fills.Add(new(view,draw,0,0,slot,PaintBounds.Empty));
-                else FillParts.Add(new(layer,view,draw,slot));
+                int draw = Steps.Count - 1;
+                FillParts.Add(new(layer,view,draw,slot));
             }
             else throw new NotSupportedException($"No drawing primitive for {view.GetType().Name}.");
         }
@@ -319,7 +309,7 @@ internal sealed class PaintScene
         {
             if (!_textureIndices.TryGetValue(texture, out int index))
             {
-                _textureIndices.Add(texture, index = _textureBase + Textures.Count);
+                _textureIndices.Add(texture, index = Textures.Count);
                 Textures.Add(texture);
             }
             return index;
@@ -329,7 +319,7 @@ internal sealed class PaintScene
             // The layer pages supply First/Count after all consecutively batchable items are known.
             if (live || Steps.Count == _batchStart || Steps[^1].Op != op || Steps[^1].Source != pair)
                 Steps.Add(new(op, 0, Source: pair));
-            if (live) { LiveBounds.Add(_drawBase + Steps.Count - 1); _batchStart = Steps.Count; }
+            if (live) { LiveBounds.Add(Steps.Count - 1); _batchStart = Steps.Count; }
         }
     }
 }

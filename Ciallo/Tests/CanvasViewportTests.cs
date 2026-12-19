@@ -539,6 +539,57 @@ public sealed class CanvasViewportTests
     }
 
     [AvaloniaFact(Skip = "Requires a Vulkan desktop device", SkipUnless = nameof(RunGpu))]
+    public void PreviewReusesUnrelatedLayerCommandsAcrossInsertionAndCancellation()
+    {
+        using var data = DataWorld.CreateEmpty();
+        var doc = data.Document;
+        using var history = new CommandManager(doc); doc.Add(history);
+        var cmd = CommandBuffer.Begin(doc, "Layer with many batches").AddShapeLayer(out var other, doc)
+            .AddShapeLayer(out var layer, doc).AddStrokeBrush(out var pen).AddStrokeBrush(out var eraser);
+        for (int i = 0; i < 128; i++)
+        {
+            int x = i % 2 == 0 ? -8 : -14;
+            cmd.AddStroke(out var stroke, other, i % 2 == 0 ? pen : eraser)
+                .SetSamples(stroke, [new(x,-6), new(x,6)], [3,3]);
+        }
+        cmd.Commit();
+        eraser.Get<StrokeBrushSetting>().BlendMode.Value = BlendMode.Erase;
+        using var document = new DocumentView(doc);
+        using var canvas = new CanvasScene(); canvas.Add(document);
+        using var editor = new CanvasViewport(canvas);
+        using var gpu = VulkanGraphicsDevice.Create();
+        var original = editor.Presentation;
+        using var resident = new VulkanPaintScene(gpu, original.Content.Scene);
+        using var target = new Target(gpu, resident, 32, original.Content.Playback);
+        target.SetCamera(new(default, 1));
+        var before = target.Draw(original.Frames);
+        const int left = (16 * 32 + 8) * 4 + 3, right = (16 * 32 + 24) * 4 + 3;
+        Assert.NotEqual(0, before[left]);
+        Assert.Equal(0, before[right]);
+        int recordings = target.RecordedRanges;
+        Assert.True(recordings > 0);
+        using var preview = new StrokeView(pen.Get<StrokeMaterial>());
+        preview.SetGeometry([new(8,-6), new(8,6)], [3,3], [1,1]);
+        foreach (var at in new[] { ScenePosition.Bottom, ScenePosition.Top })
+        {
+            using (canvas.Add(preview, layer, at))
+            {
+                var live = editor.Presentation;
+                Assert.Same(original.Content.Resources, live.Content.Resources);
+                using var local = new VulkanPaintScene(gpu, live.Content.Inserts!.Scene);
+                target.SetDrawing(new(resident, live.Content.Playback, local));
+                var painted = target.Draw(live.Frames);
+                Assert.Equal(before[left], painted[left]);
+                Assert.NotEqual(0, painted[right]);
+            }
+            var restored = editor.Presentation;
+            target.SetDrawing(new(resident, restored.Content.Playback));
+            Assert.Equal(before, target.Draw(restored.Frames));
+            Assert.Equal(recordings, target.RecordedRanges);
+        }
+    }
+
+    [AvaloniaFact(Skip = "Requires a Vulkan desktop device", SkipUnless = nameof(RunGpu))]
     public void LiveStrokeAtLayerBottomMatchesCommitUndoAndRedo()
     {
         using var data = DataWorld.CreateEmpty();
@@ -559,16 +610,26 @@ public sealed class CanvasViewportTests
         using var document = new DocumentView(doc); using var editorScene = new CanvasScene(); editorScene.Add(document);
         using var editor = new CanvasViewport(editorScene) { Update = ViewportUpdate.Always };
         var canvas = editor.Scene;
-        using var placement = canvas.Add(preview, layer, ScenePosition.Bottom);
-        Dispatcher.UIThread.RunJobs(); var plan = editor.Presentation.Content.Scene;
-        using var scene = new VulkanPaintScene(gpu, plan);
-        using var viewport = new Target(gpu, scene, 64);
+        var resident = editor.Presentation.Content;
+        using var scene = new VulkanPaintScene(gpu, resident.Scene);
+        using var viewport = new Target(gpu, scene, 64, resident.Playback);
         viewport.SetCamera(new(Vector2.Zero, 1));
         Assert.Equal(original, viewport.Draw());
+        using var placement = canvas.Add(preview, layer, ScenePosition.Bottom);
+        var live = editor.Presentation;
+        Assert.Same(resident.Resources, live.Content.Resources);
+        using var inserts = new VulkanPaintScene(gpu, live.Content.Inserts!.Scene);
+        viewport.SetDrawing(new(scene, live.Content.Playback, inserts));
+        Assert.Equal(original, viewport.Draw(live.Frames));
         ImmutableArray<Vector2> positions = [new(-16, 0), new(16, 0)];
         ImmutableArray<float> radii = [5, 5], pressures = [1, 1];
         using (CanvasUpdates.DeferScenePublication()) preview.SetGeometry(positions, radii, pressures);
-        byte[] painted = viewport.Draw();
+        byte[] painted = viewport.Draw(editor.Presentation.Frames);
+        viewport.SetDrawing(new(scene, resident.Playback));
+        Assert.Equal(original, viewport.Draw());
+        Assert.Equal(1, viewport.ResourceBindings);
+        viewport.SetDrawing(new(scene, live.Content.Playback, inserts));
+        Assert.Equal(painted, viewport.Draw(editor.Presentation.Frames));
         Assert.True(painted[(32 * 64 + 20) * 4] > 200);
         Assert.True(painted[(32 * 64 + 32) * 4 + 1] > 240);
         Assert.Equal(original, Render(DocumentView.CompileScene(doc)));
@@ -873,7 +934,9 @@ public sealed class CanvasViewportTests
         var version = editor.Presentation; var left = version.Frames;
         using var gpu = VulkanGraphicsDevice.Create(); using var geometry = new VulkanPaintScene(gpu, version.Content.Scene);
         using var front = new VulkanPaintScene(gpu, version.Overlay!.Scene);
-        using var target = new Target(gpu,geometry,64,overlay:front); target.SetCamera(new(default,1));
+        using var inserts = new VulkanPaintScene(gpu, version.Content.Inserts!.Scene);
+        using var target = new Target(gpu, geometry, 64, version.Content.Playback, front, inserts);
+        target.SetCamera(new(default,1));
         Move(0); var middle = editor.Presentation.Frames;
         Move(8); Move(16); // Render thread skips an input and still consumes only the requested complete frames.
         Check(left,-16); Check(middle,0); Check(editor.Presentation.Frames,16);
@@ -1045,6 +1108,22 @@ public sealed class CanvasViewportTests
         var picture = still.Render();
         Assert.Equal(5, doc.Get<SelectionManager>().CurrentFrame.Value);
         Assert.InRange((int)picture.Pixels[(16*32+16)*4+3], 250, 255);
+
+        using var stroke = new StrokeView(StrokeMaterial.Wireframe);
+        stroke.SetGeometry([new(-10,5),new(-6,5)], [2,2], [1,1]);
+        using var placement = editorScene.Add(stroke, track.Node().Children.First());
+        var live = still.Presentation;
+        Assert.Single(live.Content.Playback.Plans);
+        Assert.Single(editor.Presentation.Content.Playback.Plans);
+        Assert.Same(version.Resources, live.Content.Resources);
+        Assert.Same(live.Content.Inserts, editor.Presentation.Content.Inserts);
+        const int mark = (26 * 32 + 16) * 4 + 3;
+        var frozen = still.Render();
+        still.Frame = 9;
+        Assert.Equal(0, still.Render().Pixels[mark]);
+        Assert.NotEqual(0, frozen.Pixels[mark]);
+        still.Frame = 1;
+        Assert.Equal(frozen.Pixels.ToArray(), still.Render().Pixels.ToArray());
     }
 
     [AvaloniaFact(Skip = "Requires a Vulkan desktop device", SkipUnless = nameof(RunGpu))]
@@ -1089,11 +1168,11 @@ public sealed class CanvasViewportTests
         private readonly CanvasBuffer _pixels;
         private readonly int _size;
         private readonly VulkanGraphicsDevice _gpu;
-        public Target(VulkanGraphicsDevice gpu, VulkanPaintScene scene, int size, PaintPlayback? playback = null, VulkanPaintScene? overlay = null)
+        public Target(VulkanGraphicsDevice gpu, VulkanPaintScene scene, int size, PaintPlayback? playback = null, VulkanPaintScene? overlay = null, VulkanPaintScene? inserts = null)
         {
             _size = size; _gpu = gpu;
             var extent = new Extent2D((uint)size,(uint)size);
-            _viewport = new(gpu, new(scene, playback ?? new PaintPlayback(scene.Scene, null, 1)), extent,
+            _viewport = new(gpu, new(scene, playback ?? new PaintPlayback(scene.Scene, null, 1), inserts), extent,
                 Format.R8G8B8A8Unorm, ImageLayout.TransferSrcOptimal,
                 overlay == null ? null : new VulkanDrawing(overlay, new(overlay.Scene, null, 0)));
             _image = new(gpu, extent, Format.R8G8B8A8Unorm);
@@ -1111,6 +1190,7 @@ public sealed class CanvasViewportTests
         }
         public void SetCamera(CanvasCamera camera, float seconds = 0) => _viewport.SetCamera(camera, _viewport.Extent, seconds: seconds);
         public int ResourceBindings => _viewport.ResourceBindings;
+        public int RecordedRanges => _viewport.RecordedRanges;
         public void SetDrawing(VulkanDrawing drawing) { if (_viewport.SetScene(drawing)) Record(); }
         public (int Resolved, int Changed, int Recorded, long RecordTicks) EditStats => _viewport.EditStats;
         public void Submit(CanvasFrames? frames = null, Silk.NET.Vulkan.Queue? queue = null)

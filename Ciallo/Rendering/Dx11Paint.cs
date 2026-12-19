@@ -218,7 +218,7 @@ internal sealed class Dx11Paint(ID3D11Device device) : IDisposable
         public PaintFrame? Frame;
         private PaintScene? _scene;
         public PaintPlan? Plan;
-        public PaintStep[] Steps = [];
+        public ExposureSteps? Commands;
         public BrushUniform[] Brushes = [];
         public Segment[] Lines = [];
         public FillPatch[] Fills = [];
@@ -252,9 +252,9 @@ internal sealed class Dx11Paint(ID3D11Device device) : IDisposable
             _materials?.Dispose();
         }
 
-        public void Set(PaintScene scene, PaintPlan plan, PaintFrame frame)
+        public void Set(PaintScene scene, PaintFrame frame)
         {
-            if (Plan == plan && Frame == frame)
+            if (_scene == scene && ReferenceEquals(Frame, frame))
                 return;
             if (Frame?.Styles != frame.Styles || _scene != scene)
             {
@@ -274,135 +274,153 @@ internal sealed class Dx11Paint(ID3D11Device device) : IDisposable
                 Fills = new FillPatch[frame.Fills.Capacity];
                 frame.Fills.Upload(GeometryFrame<FillPatch>.Empty, Fills, true);
             }
-            if (Plan != plan || plan.DependsOnChanges(Frame!.Steps, Frame.DrawBounds, frame))
-                Steps = plan.Resolve(frame);
             _scene = scene;
-            Plan = plan;
             Frame = frame;
         }
     }
 
     private readonly PassCache[] _passes = [new(), new(), new()];
+    private PassCache? _inserts;
 
     private Target Pass(
         int group,
         CanvasSceneVersion version,
         PaintFrame frame,
         int exposure,
-        PixelSize size
+        PixelSize size,
+        PaintFrame? inserts = null
     )
     {
         var plan = version.Playback.Plans[exposure];
-        var scene = version.Scene;
-        var cache = _passes[group];
-        cache.BindMaterials(device, Context, frame.Materials);
-        cache.Set(scene, plan, frame);
-        foreach (var s in cache.Steps)
+        var pass = _passes[group];
+        if (pass.Plan != plan)
+        {
+            pass.Plan = plan;
+            pass.Commands = new(plan, version.Scene.Edits.Initial, version.Inserts?.Scene.Edits.Initial);
+        }
+        pass.Commands!.Update(frame, inserts);
+        if (group == 1 && inserts == null && _inserts != null) { _inserts.Dispose(); _inserts = null; }
+        int bound = -1;
+        foreach (var step in pass.Commands.Steps)
         {
             // Explicitly unbind sampled targets before they become render targets again.
             Resource(0, null);
             Resource(1, null);
-            var target = Surface(group, s.Target, size);
+            var target = Surface(group, step.Target, size);
             Context.OMSetRenderTargets(target.Rtv);
-            if (s.Op is PaintOp.Clear or PaintOp.Composite)
+            if (step.Op is PaintOp.Clear or PaintOp.Composite)
                 Context.ClearRenderTargetView(target.Rtv, new Color4(0, 0, 0, 0));
-            if (s.Op == PaintOp.Clear)
+            if (step.Op == PaintOp.Clear)
                 continue;
-            Context.OMSetBlendState(BlendState(s.Op));
             Context.IASetInputLayout(null!);
-            if (s.IsComposite)
+            if (step.IsComposite)
             {
-                if (s.Bounds.IsEmpty)
+                if (step.Bounds.IsEmpty)
                     continue;
-                Program("composite", s.InPlace ? "sourceMain" : "fragmentMain");
-                Constant(5, new LayerParams(s.Opacity, (uint)s.First, s.Bounds));
-                Resource(0, Surface(group, s.Source, size).Srv);
-                if (!s.InPlace)
-                    Resource(1, Surface(group, s.Backdrop, size).Srv);
+                Context.OMSetBlendState(BlendState(step.Op));
+                Program("composite", step.InPlace ? "sourceMain" : "fragmentMain");
+                Constant(5, new LayerParams(step.Opacity, (uint)step.First, step.Bounds));
+                Resource(0, Surface(group, step.Source, size).Srv);
+                if (!step.InPlace)
+                    Resource(1, Surface(group, step.Backdrop, size).Srv);
                 Context.Draw(4, 0);
                 continue;
             }
-            if (s.Op == PaintOp.Image)
+            var scene = step.Source == 0 ? version.Scene : version.Inserts!.Scene;
+            var current = step.Source == 0 ? frame : inserts!;
+            var cache = step.Source == 0 ? pass : (_inserts ??= new());
+            if (bound != step.Source)
             {
-                var im = frame.Images.GetValueOrDefault(s.First, scene.Images[s.First]);
-                Program("image");
-                Constant(1, im.Draw);
-                Resource(0, Texture(im.Texture ?? ImagePrimitive.White, false));
-                Context.Draw(4, 0);
-                continue;
+                cache.BindMaterials(device, Context, current.Materials);
+                cache.Set(scene, current);
+                bound = step.Source;
             }
-            bool fill = s.Op == PaintOp.Fill;
-            int first = s.First,
-                count = s.Count;
-            if (s.Edited != 0)
+            foreach (ref readonly var s in current.Steps.AsSpan(step.First, step.Count))
             {
-                (first, count) = fill
-                    ? (
-                        frame.Fills.Batches[s.Edited - 1].First,
-                        frame.Fills.Batches[s.Edited - 1].Count
-                    )
-                    : (
-                        frame.Lines.Batches[s.Edited - 1].First,
-                        frame.Lines.Batches[s.Edited - 1].Count
-                    );
-            }
-            if (count == 0)
-                continue;
-            if (fill)
-            {
-                Program("fill");
-                _fillLayout ??= device.CreateInputLayout(
-                    FillPatch
-                        .Layout.Select(
-                            (a, i) =>
-                                new InputElementDescription(
-                                    "TEXCOORD",
-                                    (uint)i,
-                                    a.Format switch
-                                    {
-                                        FillFormat.Float2 => PixelFormat.R32G32_Float,
-                                        FillFormat.Float3 => PixelFormat.R32G32B32_Float,
-                                        FillFormat.Float4 => PixelFormat.R32G32B32A32_Float,
-                                        _ => PixelFormat.R32_UInt,
-                                    },
-                                    (uint)a.Offset,
-                                    0,
-                                    InputClassification.PerInstanceData,
-                                    1
-                                )
+                Context.OMSetBlendState(BlendState(s.Op));
+                Context.IASetInputLayout(null!);
+                if (s.Op == PaintOp.Image)
+                {
+                    var im = current.Images.GetValueOrDefault(s.First, scene.Images[s.First]);
+                    Program("image");
+                    Constant(1, im.Draw);
+                    Resource(0, Texture(im.Texture ?? ImagePrimitive.White, false));
+                    Context.Draw(4, 0);
+                    continue;
+                }
+                bool fill = s.Op == PaintOp.Fill;
+                int first = s.First,
+                    count = s.Count;
+                if (s.Edited != 0)
+                {
+                    (first, count) = fill
+                        ? (
+                            current.Fills.Batches[s.Edited - 1].First,
+                            current.Fills.Batches[s.Edited - 1].Count
                         )
-                        .ToArray(),
-                    Code("fill", "vertexMain")
-                );
-                Context.IASetInputLayout(_fillLayout);
-                var b = (Buffer)Geometry(
-                    s.Edited != 0 ? cache.Fills : scene.FillPages[s.Page],
-                    true
-                );
-                Context.IASetVertexBuffer(
-                    0,
-                    b,
-                    (uint)Unsafe.SizeOf<FillPatch>(),
-                    (uint)(first * Unsafe.SizeOf<FillPatch>())
-                );
+                        : (
+                            current.Lines.Batches[s.Edited - 1].First,
+                            current.Lines.Batches[s.Edited - 1].Count
+                        );
+                }
+                if (count == 0)
+                    continue;
+                if (fill)
+                {
+                    Program("fill");
+                    _fillLayout ??= device.CreateInputLayout(
+                        FillPatch
+                            .Layout.Select(
+                                (a, i) =>
+                                    new InputElementDescription(
+                                        "TEXCOORD",
+                                        (uint)i,
+                                        a.Format switch
+                                        {
+                                            FillFormat.Float2 => PixelFormat.R32G32_Float,
+                                            FillFormat.Float3 => PixelFormat.R32G32B32_Float,
+                                            FillFormat.Float4 => PixelFormat.R32G32B32A32_Float,
+                                            _ => PixelFormat.R32_UInt,
+                                        },
+                                        (uint)a.Offset,
+                                        0,
+                                        InputClassification.PerInstanceData,
+                                        1
+                                    )
+                            )
+                            .ToArray(),
+                        Code("fill", "vertexMain")
+                    );
+                    Context.IASetInputLayout(_fillLayout);
+                    var b = (Buffer)Geometry(
+                        s.Edited != 0 ? cache.Fills : scene.FillPages[s.Page],
+                        true
+                    );
+                    Context.IASetVertexBuffer(
+                        0,
+                        b,
+                        (uint)Unsafe.SizeOf<FillPatch>(),
+                        (uint)(first * Unsafe.SizeOf<FillPatch>())
+                    );
+                }
+                else
+                {
+                    Program("stroke");
+                    Constant(6, (uint)first);
+                    Resource(
+                        1,
+                        (ID3D11ShaderResourceView)Geometry(
+                            s.Edited != 0 ? cache.Lines : scene.LinePages[s.Page]
+                        )
+                    );
+                    Resource(2, (ID3D11ShaderResourceView)Geometry(cache.Brushes));
+                    Resource(3, (ID3D11ShaderResourceView)Geometry(scene.Curves));
+                    var pair = scene.BrushTextures[s.Source];
+                    Context.PSSetShaderResource(4, Texture(scene.Textures[pair.Stamp], true));
+                    Resource(5, Texture(scene.Textures[pair.Mask], true));
+                }
+                Context.DrawInstanced(4, (uint)count, 0, 0);
             }
-            else
-            {
-                Program("stroke");
-                Constant(6, (uint)first);
-                Resource(
-                    1,
-                    (ID3D11ShaderResourceView)Geometry(
-                        s.Edited != 0 ? cache.Lines : scene.LinePages[s.Page]
-                    )
-                );
-                Resource(2, (ID3D11ShaderResourceView)Geometry(cache.Brushes));
-                Resource(3, (ID3D11ShaderResourceView)Geometry(scene.Curves));
-                var pair = scene.BrushTextures[s.Source];
-                Context.PSSetShaderResource(4, Texture(scene.Textures[pair.Stamp], true));
-                Resource(5, Texture(scene.Textures[pair.Mask], true));
-            }
-            Context.DrawInstanced(4, (uint)count, 0, 0);
         }
         Context.OMSetRenderTargets((ID3D11RenderTargetView)null!);
         return Surface(group, plan.Output, size);
@@ -451,7 +469,7 @@ internal sealed class Dx11Paint(ID3D11Device device) : IDisposable
         Constant(2, view);
         var under =
             scene.Underlay == null ? null : Pass(0, scene.Underlay, sample.Underlay!, 0, size);
-        var art = Pass(1, scene.Content, sample.Content, sample.Exposure, size);
+        var art = Pass(1, scene.Content, sample.Content, sample.Exposure, size, sample.Inserts);
         var over = scene.Overlay == null ? null : Pass(2, scene.Overlay, sample.Overlay!, 0, size);
         return new(art, over, under);
     }
@@ -537,6 +555,7 @@ internal sealed class Dx11Paint(ID3D11Device device) : IDisposable
     public void Dispose()
     {
         foreach (var pass in _passes) pass.Dispose();
+        _inserts?.Dispose();
         foreach (var d in _geometry.Values)
             d.Dispose();
         foreach (var d in _textures.Values)

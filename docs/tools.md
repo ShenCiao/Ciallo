@@ -76,6 +76,8 @@ Choose **Actual coverage** to pick painted strokes and filled polygon interiors 
 
 A document brush's eye applies to all layers, frames, canvases and exported artwork. It does not change stroke topology, including the boundaries of vector fills. New brushes and library imports start visible. Painting with a hidden brush reveals it during the gesture; committing records the reveal and the artwork together, and cancelling leaves the document unchanged.
 
+When a layer and its mask are both selected, which one wins a point hit where their shapes overlap is intentionally unspecified.
+
 Point and marquee queries skip shapes using hidden brushes. Hiding a brush preserves the selection and does not lock shapes against editing. Selection by brush still includes them. The immediate refresh of existing hover highlights, handles and marker guides when visibility changes is intentionally unspecified.
 
 When the Selection tool replaces a brush in a mixed selection, it applies the chosen brush to compatible shapes. How it handles shapes of an incompatible type is intentionally unspecified.

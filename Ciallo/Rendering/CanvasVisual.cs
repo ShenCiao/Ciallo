@@ -78,7 +78,7 @@ internal abstract class CanvasTexture(int width, int height) : IDisposable
 }
 
 // Immutable sample for one GPU submission. Passes stay separate but cannot consume different edits.
-internal sealed record CanvasFrames(PaintFrame Content, PaintFrame? Overlay, int Exposure, PaintFrame? Underlay = null)
+internal sealed record CanvasFrames(PaintFrame Content, PaintFrame? Overlay, int Exposure, PaintFrame? Underlay = null, PaintFrame? Inserts = null)
 {
     private static long _sequence;
     internal long Publication { get; } = Interlocked.Increment(ref _sequence);
@@ -90,7 +90,7 @@ internal sealed class CanvasPresentation(CanvasSceneVersion content, CanvasScene
     public CanvasSceneVersion Content { get; } = content;
     public CanvasSceneVersion? Overlay { get; } = overlay;
     public CanvasSceneVersion? Underlay { get; } = underlay;
-    private CanvasFrames _frames = new(content.Scene.Edits.Current, overlay?.Scene.Edits.Current, content.Playback.Index, underlay?.Scene.Edits.Current);
+    private CanvasFrames _frames = new(content.Scene.Edits.Current, overlay?.Scene.Edits.Current, content.Playback.Index, underlay?.Scene.Edits.Current, content.Inserts?.Scene.Edits.Current);
     public CanvasFrames Frames => Volatile.Read(ref _frames);
     internal CanvasPresentation Freeze(bool standalone, Dictionary<CanvasSceneVersion, CanvasSceneVersion>? copies = null)
     {
@@ -104,15 +104,16 @@ internal sealed class CanvasPresentation(CanvasSceneVersion content, CanvasScene
         return new(Copy(Content), Overlay == null ? null : Copy(Overlay), Underlay == null ? null : Copy(Underlay)) { _frames = Frames, Origin = Origin };
     }
 
-    internal void Publish(int frame, PaintFrame paint, PaintFrame? guides, PaintFrame? back)
+    internal void Publish(int frame, PaintFrame paint, PaintFrame? guides, PaintFrame? back, PaintFrame? inserts = null)
     {
         int exposure = Content.Playback.ExposureAt(frame);
-        if (ReferenceEquals(_frames.Content, paint) && ReferenceEquals(_frames.Overlay, guides) && ReferenceEquals(_frames.Underlay, back) && _frames.Exposure == exposure) return;
-        Volatile.Write(ref _frames, new(paint, guides, exposure, back));
+        if (ReferenceEquals(_frames.Content, paint) && ReferenceEquals(_frames.Overlay, guides) && ReferenceEquals(_frames.Underlay, back) && ReferenceEquals(_frames.Inserts, inserts) && _frames.Exposure == exposure) return;
+        Volatile.Write(ref _frames, new(paint, guides, exposure, back, inserts));
     }
     public void Retain(SharedGraphicsDevice device, CanvasPresentation? previous)
     {
         if (Underlay?.Resources != previous?.Underlay?.Resources) Underlay?.Resources.Retain(device);
+        if (Content.Inserts != previous?.Content.Inserts) Content.Inserts?.Retain(device);
         if (Content.Resources != previous?.Content.Resources) Content.Resources.Retain(device);
         if (Overlay?.Resources != previous?.Overlay?.Resources) Overlay?.Resources.Retain(device);
     }
@@ -120,27 +121,29 @@ internal sealed class CanvasPresentation(CanvasSceneVersion content, CanvasScene
     {
         if (Underlay?.Resources != next?.Underlay?.Resources) Underlay?.Resources.Release();
         if (Overlay?.Resources != next?.Overlay?.Resources) Overlay?.Resources.Release();
+        if (Content.Inserts != next?.Content.Inserts) Content.Inserts?.Release();
         if (Content.Resources != next?.Content.Resources) Content.Resources.Release();
     }
 }
 
 // A presentation pins its compiled plan. Different plans can use the same device resources.
-internal sealed class CanvasSceneVersion(CanvasSceneResources resources, PaintPlayback playback)
+internal sealed class CanvasSceneVersion(CanvasSceneResources resources, PaintPlayback playback, CanvasSceneResources? inserts = null)
 {
     internal readonly CanvasSceneResources Resources = resources;
     internal readonly PaintPlayback Playback = playback;
+    internal readonly CanvasSceneResources? Inserts = inserts;
     internal PaintScene Scene => Resources.Scene;
-    internal VulkanDrawing Vulkan => new(Resources.Vulkan, Playback);
+    internal VulkanDrawing Vulkan => new(Resources.Vulkan, Playback, Inserts?.Vulkan);
     internal nint Metal => Resources.Metal;
 
     internal CanvasSceneVersion(PaintScene scene, int frame = 0, bool documentOwned = false)
         : this(new CanvasSceneResources(scene, documentOwned), new PaintPlayback(scene, null, frame)) { }
 
-    internal CanvasSceneVersion WithOnion(OnionSkin onion, int frame) =>
-        new(Resources, new PaintPlayback(Scene, onion, frame, Playback.Root));
+    internal CanvasSceneVersion ForView(OnionSkin? onion, int frame) =>
+        new(Resources, new PaintPlayback(Scene, onion, frame, Playback.Root, Inserts?.Scene), Inserts);
 
     // A standalone job must not borrow native buffers resident on the desktop device.
-    internal CanvasSceneVersion ForAnotherDevice() => new(new CanvasSceneResources(Scene), Playback);
+    internal CanvasSceneVersion ForAnotherDevice() => new(new CanvasSceneResources(Scene), Playback, Inserts == null ? null : new(Inserts.Scene));
 }
 
 // Retained until both the document and the last GPU submission let go of the drawing.

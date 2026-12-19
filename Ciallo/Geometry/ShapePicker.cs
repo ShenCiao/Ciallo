@@ -58,14 +58,12 @@ internal sealed class ShapePicker(
 
     private void Prepare()
     {
-        _tree ??= document.Node().ObserveMutation(true).Subscribe(_ => _dirty = true);
+        _tree ??= document.Node().ObserveMutation(true).Merge(document.Get<DocumentSetting>().MaskEdits).Subscribe(_ => _dirty = true);
         if (!_dirty)
             return;
         _order =
         [
-            .. document
-                .LayerOrder()
-                .Where(_scope.Contains)
+            .. SelectedContainers()
                 .Reverse()
                 .Select(l =>
                     (l, l.Node().Children.Reverse().Select(e => new Candidate(e)).ToArray())
@@ -74,12 +72,16 @@ internal sealed class ShapePicker(
         _dirty = false;
     }
 
+    private IEnumerable<Entity> SelectedContainers() =>
+        layers.Length == 1 ? layers : document.LayerOrderWithMasks().Where(_scope.Contains);
+
     public void Submit(HitTest test)
     {
         Prepare();
         var frame = document.Get<SelectionManager>().CurrentFrame.Value;
         var mode = pickMode(test.Zoom);
-        foreach (var (layer, shapes) in _order)
+        var primary = layers[0];
+        foreach (var (layer, shapes) in PickOrder(primary))
         {
             if (!layer.IsExposedAt(frame)) continue;
             foreach (var s in shapes)
@@ -88,6 +90,19 @@ internal sealed class ShapePicker(
                 s.Submit(test, mode);
                 if (test.Done) return;
             }
+        }
+    }
+
+    private IEnumerable<(Entity Layer, Candidate[] Shapes)> PickOrder(Entity primary)
+    {
+        // A selected owner and its mask are adjacent; break that tie in favour of the primary.
+        var mask = primary.IsMask() ? Entity.Null : primary.Mask();
+        foreach (var entry in _order)
+        {
+            if (entry.Layer == mask) continue;
+            yield return entry;
+            if (entry.Layer == primary && _scope.Contains(mask))
+                yield return _order.First(item => item.Layer == mask);
         }
     }
 

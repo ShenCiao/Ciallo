@@ -163,14 +163,16 @@ public static class LayerEdits
         var selection = document.Get<SelectionManager>();
         if (rememberCelNames && !layers.IsEmpty)
         {
-            var cel = layers[0].Get<LayerTreeNode>().ParentValue;
-            var track = cel.Get<LayerTreeNode>().ParentValue;
-            if (!track.IsNull && IsCelFolder(track))
+            var owner = layers[0].OwnerOrSelf();
+            var track = owner.Track();
+            if (!track.IsNull)
             {
-                var preference = track.Get<FolderLayerSetting>().PreferredNamesForCelSelection;
-                var names = layers.Where(e => e.Get<LayerTreeNode>().ParentValue == cel)
-                    .Select(e => e.Get<CommonLayerSetting>().Name.Value).Distinct().ToImmutableArray();
-                if (!preference.Value.SequenceEqual(names)) steps.Set(preference, names);
+                var setting = track.Get<FolderLayerSetting>();
+                var picks = track.CelPicks(layers);
+                if (!setting.CelSelection.Value.SequenceEqual(picks)) steps.Set(setting.CelSelection, picks);
+                var names = picks.Where(p => p.Kind is CelPickKind.Mask or CelPickKind.Layer).Select(p => p.Name).Distinct().ToImmutableArray();
+                if (names.Length != 0 && !setting.PreferredNamesForCelSelection.Value.SequenceEqual(names))
+                    steps.Set(setting.PreferredNamesForCelSelection, names);
             }
         }
         if (!selection.SelectedLayers.Value.SequenceEqual(layers)) steps.Set(selection.SelectedLayers, layers);
@@ -179,18 +181,31 @@ public static class LayerEdits
 
     internal static void DeleteNodes(CommandBuffer steps, Entity document, IReadOnlyList<Entity> targets)
     {
-        var firstLayer = targets.FirstOrDefault(e => e.Has<CommonLayerSetting>());
+        var firstLayer = targets.FirstOrDefault(e => e.Has<CommonLayerSetting>() || e.IsMask());
         if (firstLayer.IsNull)
         {
             foreach (var shape in targets) steps.Detach(shape).Decommission(shape);
             return;
         }
 
-        var roots = Outermost(targets);
-        var nodes = roots.SelectMany(Subtree).ToArray();
+        // A layer and its separately selected mask still own only one copy of each shape.
+        var selected = targets.ToHashSet();
+        var roots = targets.Where(node =>
+        {
+            for (var p = node.IsMask() ? node.OwnerOrSelf() : node.ParentLayer(); !p.IsNull;
+                 p = p.IsMask() ? p.OwnerOrSelf() : p.ParentLayer())
+                if (selected.Contains(p)) return false;
+            return true;
+        }).ToArray();
+        var nodes = roots.SelectMany(LayerOwnership.OwnedSubtree).ToArray();
         RemoveLayerReferences(steps, document, firstLayer, nodes.ToHashSet());
         foreach (var root in roots)
         {
+            if (root.IsMask())
+            {
+                steps.Set(root.OwnerOrSelf().Get<CommonLayerSetting>().Mask, Entity.Null);
+                continue;
+            }
             var parent = root.Get<LayerTreeNode>().ParentValue;
             if (parent.TryGet<FolderLayerSetting>(out var folder) && folder.Value.Exposures is { } exposures)
                 foreach (var (frame, cel) in exposures)
@@ -205,7 +220,9 @@ public static class LayerEdits
     {
         var selection = document.Get<SelectionManager>();
         var survivors = selection.SelectedLayers.Value.Where(e => !deleted.Contains(e)).ToImmutableArray();
-        if (survivors.IsEmpty)
+        if (survivors.IsEmpty && firstLayer.IsMask() && !deleted.Contains(firstLayer.OwnerOrSelf()))
+            survivors = [firstLayer.OwnerOrSelf()];
+        if (survivors.IsEmpty && !firstLayer.IsMask())
         {
             var parent = firstLayer.Get<LayerTreeNode>().ParentValue;
             if (parent != document && !deleted.Contains(parent))
@@ -216,7 +233,7 @@ public static class LayerEdits
                 survivors = [next.IsNull ? parent : next];
             }
         }
-        steps.SelectLayers(survivors);
+        steps.SelectLayers(survivors, rememberCelNames: firstLayer.IsMask());
         foreach (var layer in document.World.CreateQuery().With<VectorFillLayerSetting>().Tagged<ToSerializeTag>().Build().EnumerateWithEntities())
             if (!deleted.Contains(layer))
             {
@@ -266,20 +283,8 @@ public static class LayerEdits
             parent.Has<VectorFillLayerSetting>() && child.Has<VectorFillMarkerSetting>();
         if (!allowed) throw new InvalidOperationException("The parent does not accept this node type.");
         if (child.Has<FolderLayerSetting>() && (IsCelFolder(parent) || parent.Get<LayerTreeNode>().EnumerateAncestors().Any(IsCelFolder))
-            && Subtree(child).Any(IsCelFolder)) throw new InvalidOperationException("Cel folders cannot be nested.");
+            && child.LayerOrder().Prepend(child).Any(IsCelFolder)) throw new InvalidOperationException("Cel folders cannot be nested.");
     }
 
     private static bool IsCelFolder(Entity node) => node.TryGet<FolderLayerSetting>(out var folder) && folder.Value.IsCelFolder;
-
-    private static IEnumerable<Entity> Subtree(Entity root)
-    {
-        var pending = new Stack<Entity>();
-        pending.Push(root);
-        while (pending.TryPop(out var node))
-        {
-            yield return node;
-            var children = node.Get<LayerTreeNode>().Children;
-            for (int i = children.Count - 1; i >= 0; i--) pending.Push(children[i]);
-        }
-    }
 }

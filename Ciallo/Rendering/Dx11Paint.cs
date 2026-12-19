@@ -192,7 +192,7 @@ internal sealed class Dx11Paint(ID3D11Device device) : IDisposable
         b.BlendEnable = op != PaintOp.Composite;
         b.SourceBlend = op switch
         {
-            PaintOp.Erase => Blend.Zero,
+            PaintOp.Erase or PaintOp.DestinationOut => Blend.Zero,
             PaintOp.ClipOver or PaintOp.ClipAdd => Blend.DestinationAlpha,
             PaintOp.ClipMultiply => Blend.DestinationColor,
             _ => Blend.One,
@@ -200,7 +200,7 @@ internal sealed class Dx11Paint(ID3D11Device device) : IDisposable
         b.DestinationBlend = op is PaintOp.Add or PaintOp.ClipAdd
             ? Blend.One
             : Blend.InverseSourceAlpha;
-        b.SourceBlendAlpha = op == PaintOp.Erase ? Blend.Zero : Blend.One;
+        b.SourceBlendAlpha = op is PaintOp.Erase or PaintOp.DestinationOut ? Blend.Zero : Blend.One;
         b.DestinationBlendAlpha = Blend.InverseSourceAlpha;
         if (op == PaintOp.DestinationIn)
         {

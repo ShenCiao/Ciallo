@@ -26,6 +26,18 @@ internal sealed class LayerPresentation : IDestroyable
         Watch(common.IsVisible);
         Watch(common.Opacity);
         Watch(common.ClippingMask);
+        var controls = new SerialDisposable();
+        controls.AddTo(_bindings);
+        common.Mask.Subscribe(mask =>
+        {
+            controls.Disposable = null;
+            if (!mask.IsNull)
+            {
+                var settings = mask.Get<LayerMaskSetting>();
+                controls.Disposable = settings.Enabled.Merge(settings.Invert).Subscribe(_ => panels.Schedule());
+            }
+            panels.Schedule();
+        }).AddTo(_bindings);
         Watch(common.MarkColor);
         Watch(common.BlendMode);
         if (layer.TryGet<FolderLayerSetting>(out var folder))

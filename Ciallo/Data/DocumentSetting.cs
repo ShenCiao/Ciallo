@@ -16,6 +16,9 @@ public sealed partial class DocumentSetting
     [DataMember] public BindableReactiveProperty<Vector4> BackgroundColor { get; } = new(Vector4.One);
     public string FilePath { get; internal set; } = "";
 
+    internal Subject<TreeMutationEvent> MaskEdits { get; } = new();
+    partial void DisposeRuntime() => MaskEdits.Dispose();
+
     internal void CopyFrom(DocumentSetting source)
     {
         DocumentId.Value = source.DocumentId.Value;

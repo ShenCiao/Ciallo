@@ -20,6 +20,22 @@ internal sealed class PaintLayer(LayerView? view, Entity entity = default)
     public readonly List<Item> Items = [];
     public readonly Entity Entity = entity;
     public bool Isolate, HasSource;
+    internal readonly record struct AlphaInput(PaintLayer Layer, bool Enabled, bool Invert);
+    internal AlphaInput? Coverage;
+
+    internal PaintLayer? Find(Entity id)
+    {
+        if (Entity == id) return this;
+        if (Coverage is { } input && input.Layer.Entity == id) return input.Layer;
+        foreach (var item in Items)
+        {
+            if (item.Layer?.Find(id) is { } child) return child;
+            if (item.Track is { } track)
+                foreach (var cel in track.Cels.Values)
+                    if (cel.Find(id) is { } found) return found;
+        }
+        return null;
+    }
     // Usually empty. A bottom insertion can make an otherwise inert leading eraser visible.
     public List<CanvasItemView>? LeadingErasers;
     internal readonly record struct Item(int First = 0, int Count = 0, PaintLayer? Layer = null, TrackLayers? Track = null, LayerAppearance? Appearance = null);
@@ -33,13 +49,15 @@ internal sealed class PaintPlayback
     public readonly PaintPlan[] Plans;
     public readonly int TargetCount;
     public int Index { get; }
-    public PaintPlayback(PaintScene scene, OnionSkin? onion, int frame)
+    internal PaintLayer Root { get; }
+    public PaintPlayback(PaintScene scene, OnionSkin? onion, int frame, PaintLayer? root = null)
     {
         _keys = scene.ExposureKeys;
+        Root = root ?? scene.Root;
         Plans = new PaintPlan[_keys.Length];
         for (int i = 0; i < Plans.Length; i++)
         {
-            Plans[i] = new(scene, _keys[i], onion);
+            Plans[i] = new(scene, _keys[i], onion, Root);
             TargetCount = Math.Max(TargetCount, Plans[i].TargetCount);
         }
         Index = ExposureAt(frame);
@@ -58,11 +76,11 @@ internal sealed class PaintPlan
     public readonly PaintStep[] Steps;
     public readonly int TargetCount, Output;
     private readonly bool _composites;
-    public PaintPlan(PaintScene scene, int frame, OnionSkin? onion)
+    public PaintPlan(PaintScene scene, int frame, OnionSkin? onion, PaintLayer root)
     {
         var b = new Builder(scene, frame, onion);
         int output = -1;
-        b.Children(scene.Root, ref output);
+        b.Children(root, ref output);
         Output = b.Materialize(output);
         TargetCount = b.Peak;
         _draws = [.. b.Draws];
@@ -101,7 +119,7 @@ internal sealed class PaintPlan
                     s = s with { Bounds = bounds[s.Backdrop] };
                     continue;
                 }
-                var box = s.Op is >= PaintOp.ClipOver and <= PaintOp.ClipMultiply ? bounds[s.Backdrop] : bounds[s.Backdrop].Union(bounds[s.Source]);
+                var box = s.Op is >= PaintOp.DestinationOut and <= PaintOp.ClipMultiply ? bounds[s.Backdrop] : bounds[s.Backdrop].Union(bounds[s.Source]);
                 s = s with { Bounds = s.InPlace ? bounds[s.Source] : box };
                 bounds[s.Target] = box;
             }
@@ -156,14 +174,36 @@ internal sealed class PaintPlan
             {
                 var clip = items[j].Layer!;
                 if (!clip.View!.Visible || clip.View.Opacity == 0) continue;
-                int front = -1; Children(clip, ref front);
+                int front = Source(clip);
                 group = Composite(front, group, clip.View.Opacity, clip.View.BlendMode, clip: layer.Visible);
             }
             if (layer.Visible) return group;
-            if (group >= 0)
-                Add(new(PaintOp.DestinationIn, group, Source: basis, Backdrop: group, Opacity: layer.Opacity));
-            _free.Push(basis);
-            return group;
+            return ApplyAlpha(group, basis, false, layer.Opacity);
+        }
+
+        private int ApplyAlpha(int target, int source, bool invert, float opacity = 1)
+        {
+            if (source < 0)
+            {
+                if (invert || target < 0) return target;
+                _free.Push(target);
+                return -1;
+            }
+            if (target >= 0)
+                Add(new(invert ? PaintOp.DestinationOut : PaintOp.DestinationIn, target,
+                    Source: source, Backdrop: target, Opacity: opacity));
+            _free.Push(source);
+            return target;
+        }
+
+        private int Source(PaintLayer layer)
+        {
+            int result = -1;
+            Children(layer, ref result);
+            if (result < 0 || layer.Coverage is not { Enabled: true } input) return result;
+            int alpha = -1;
+            Children(input.Layer, ref alpha);
+            return ApplyAlpha(result, alpha, input.Invert);
         }
 
         public void Children(PaintLayer parent, ref int target, bool flatten = false)
@@ -204,7 +244,7 @@ internal sealed class PaintPlan
                 if (item.Appearance is { } style)
                 {
                     if (!layer.Visible || layer.Opacity == 0) continue;
-                    int source = -1; Children(child, ref source);
+                    int source = Source(child);
                     content = Composite(source, content, layer.Opacity * style.Opacity, LayerBlendMode.Normal, tint: style.Tint);
                     continue;
                 }
@@ -214,10 +254,10 @@ internal sealed class PaintPlan
                 bool clipping = end > i + 1;
                 if ((layer.Visible || clipping) && layer.Opacity > 0)
                 {
-                    if (!clipping && layer.Opacity == 1 && layer.BlendMode == LayerBlendMode.Normal) Children(child, ref content, true);
+                    if (!clipping && child.Coverage is not { Enabled: true } && layer.Opacity == 1 && layer.BlendMode == LayerBlendMode.Normal) Children(child, ref content, true);
                     else
                     {
-                        int source = -1; Children(child, ref source);
+                        int source = Source(child);
                         if (clipping && source >= 0) source = ClipStack(source, layer, items, i + 1, end);
                         content = Composite(source, content, clipping ? 1 : layer.Opacity, layer.BlendMode);
                     }

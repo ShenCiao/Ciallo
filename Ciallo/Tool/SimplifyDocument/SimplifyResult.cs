@@ -25,7 +25,8 @@ internal sealed record SimplifyResult(SimplifyStatistics Statistics, SimplifyRes
         int frame = selection.CurrentFrame.Value;
         var layers = scope == SimplifyScope.SelectedLayers
             ? document.OperationRoots(selection.SelectedLayers.Value).SelectMany(root => root.LayerOrder().Prepend(root))
-            : document.LayerOrder();
+                .Concat(selection.SelectedLayers.Value.Where(LayerOwnership.IsMask))
+            : document.LayerOrderWithMasks();
         var inputs = new List<Input>();
         foreach (var layer in layers)
         {
@@ -41,6 +42,8 @@ internal sealed record SimplifyResult(SimplifyStatistics Statistics, SimplifyRes
 
     private static bool IsVisible(Entity layer, Entity document)
     {
+        if (layer.IsMask() && !layer.Get<LayerMaskSetting>().Enabled.Value) return false;
+        layer = layer.OwnerOrSelf();
         for (; layer != document; layer = layer.ParentLayer())
         {
             var settings = layer.Get<CommonLayerSetting>();

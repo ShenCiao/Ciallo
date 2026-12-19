@@ -45,6 +45,14 @@ internal sealed class LayerRow : Grid
             else
                 Actions.Visible(Actions.Context(Layer), value);
         };
+        KeyModifiers maskModifiers = KeyModifiers.None;
+        _block.Mask.AddHandler(PointerPressedEvent, (_, e) => maskModifiers = e.KeyModifiers,
+            Avalonia.Interactivity.RoutingStrategies.Tunnel);
+        _block.Mask.Click += (_, _) =>
+        {
+            tree.Select(this, true, maskModifiers);
+            maskModifiers = KeyModifiers.None;
+        };
         _block.Working.Click += (_, _) => Select(true);
         _block.Fold.Click += (_, _) =>
         {
@@ -88,6 +96,12 @@ internal sealed class LayerRow : Grid
         Children.Add(_primaryHighlight);
     }
 
+    internal Entity SelectionTarget(bool mask)
+    {
+        var layer = Archetype == null ? Layer : Layer.Exposed(Actions.Frame).Matches([Archetype]).FirstOrDefault();
+        return !mask || layer.IsNull ? layer : layer.Mask();
+    }
+
     internal void Select(bool toggle)
     {
         if (_batch != null)
@@ -118,6 +132,10 @@ internal sealed class LayerRow : Grid
             selected = Actions.Selection.SelectedLayers.Value.Contains(Layer);
             primary = Actions.Selection.PrimaryLayer == Layer;
         }
+        var mask = SelectionTarget(true);
+        _block.Mask.IsVisible = !mask.IsNull;
+        _block.Mask.Classes.Set("chosen", !mask.IsNull && Actions.Selection.SelectedLayers.Value.Contains(mask));
+        _block.Mask.Opacity = mask.IsNull || mask.Get<LayerMaskSetting>().Enabled.Value ? 1 : .45;
         _primaryHighlight.IsVisible = _tree.IsTimeline ? _lane != null && Layer == Actions.ActiveTrack : primary;
         _block.Classes.Set("selected", selected);
         ((AppIcon)_block.Working.Content!).Glyph = primary ? "brush"
@@ -211,7 +229,11 @@ internal sealed class LayerMenuActions(LayerActions actions, Entity layer, Arche
     public bool ShowNewTrack => !AllCels && timeline;
     public bool ShowRenameCels => !AllCels && _groups[0].All(e => e.IsTrack());
     public bool FoldersOnly => _groups.All(group => group.All(e => e.Has<FolderLayerSetting>()));
-    public bool ShapesOnly => _groups.All(group => group.All(e => e.Has<ShapeLayerSetting>()));
+    public bool ShapesOnly => _groups.All(group => group.All(e => e.Has<ShapeLayerSetting>() && !e.IsMask()));
+    public bool CanSplit => ShapesOnly && _groups.All(group => group.All(e => e.Mask().IsNull));
+    public bool CanUngroup => FoldersOnly && _groups.All(group => group.All(e => e.Mask().IsNull));
+    public bool CanMoveMaskHere => CanAddMask && actions.Selection.SelectedLayers.Value is [var mask] && mask.IsMask();
+    public bool CanAddMask => !AllCels && layer.Mask().IsNull;
     public bool ShowSplit => AllCels || ShapesOnly;
     public bool ShowMerge => AllCels || _groups[0].Length > 1;
     public bool CanGroup => _groups.All(actions.CanGroup);
@@ -224,6 +246,8 @@ internal sealed class LayerMenuActions(LayerActions actions, Entity layer, Arche
         if (batch != null) { batch.Run(operation, _groups); return; }
         switch (operation)
         {
+            case "Move mask here": actions.MoveMaskHere(layer); break;
+            case "Add layer mask": actions.AddMask(layer); break;
             case "New Paint Layer": actions.Add(layer); break;
             case "New Folder Layer": actions.Add(layer, folder: true); break;
             case "New Cel Folder Layer": actions.Add(layer, track: true); break;

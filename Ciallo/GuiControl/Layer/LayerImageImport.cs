@@ -16,7 +16,7 @@ internal sealed partial class LayerActions
 
     internal ImageSlot? SelectedImageSlot()
     {
-        var target = Selection.PrimaryLayer;
+        var target = Selection.PrimaryLayer.OwnerOrSelf();
         return target.IsNull || target.Has<FolderLayerSetting>()
             ? ImagePosition(target.IsNull ? Document : target, LayerDropZone.Inside, append: true)
             : ImagePosition(target, LayerDropZone.Above);

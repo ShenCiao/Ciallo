@@ -453,4 +453,11 @@ Ciallo의 독특한 기술은 개발자 Shen Ciao가 연구하고 개발했습�
   <data name="Shared cel warning" xml:space="preserve"><value>공유 셀을 편집하면 이 셀을 사용하는 다른 프레임도 변경됩니다.</value></data>
   <data name="ToggleBrushVisibility" xml:space="preserve"><value>문서에서 이 브러시를 사용하는 모든 도형 표시 또는 숨기기</value></data>
   <data name="ShowAllBrushes" xml:space="preserve"><value>문서의 모든 브러시 표시</value></data>
+  <data name="Add layer mask" xml:space="preserve"><value>레이어 마스크 추가</value></data>
+  <data name="Move mask here" xml:space="preserve"><value>마스크를 여기로 이동</value></data>
+  <data name="Duplicate Animation Cel" xml:space="preserve"><value>셀 복제</value></data>
+  <data name="Edit layer mask" xml:space="preserve"><value>레이어 마스크 편집</value></data>
+  <data name="Enable mask" xml:space="preserve"><value>마스크 사용</value></data>
+  <data name="Invert mask" xml:space="preserve"><value>마스크 반전</value></data>
+  <data name="Solo mask" xml:space="preserve"><value>마스크만 표시</value></data>
 </root>

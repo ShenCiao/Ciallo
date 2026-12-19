@@ -32,6 +32,7 @@ public abstract class EntityPrefab
         void Restore(Entity entity)
         {
             ForNode(entity).CreateRuntime(entity, document);
+            if (entity.Has<CommonLayerSetting>() && !entity.Mask().IsNull) Restore(entity.Mask());
             var children = entity.Node().Children;
             if (children.Count != 0 && entity.Has<VectorFillLayerSetting>())
                 entity.Get<Ciallo.Geometry.LayerStrokeTopology>().PrepareSnapshot();
@@ -47,6 +48,7 @@ public abstract class EntityPrefab
     {
         if (node.Has<StrokeSetting>()) return new StrokePrefab();
         if (node.Has<FolderLayerSetting>()) return new FolderLayerPrefab();
+        if (node.IsMask()) return new LayerMaskPrefab();
         if (node.Has<ShapeLayerSetting>()) return new ShapeLayerPrefab();
         if (node.Has<ImageLayerSetting>()) return new ImageLayerPrefab();
         if (node.Has<VectorFillLayerSetting>()) return new VectorFillLayerPrefab();

@@ -29,6 +29,12 @@ internal sealed class CanvasScene : IDisposable
     private bool _dirtyContent, _queued, _closed;
     public event Action? Changed;
 
+    public Entity ContentRoot
+    {
+        get;
+        set { if (field != value) { field = value; DocumentChanged(true); } }
+    }
+
     public CanvasScene()
     {
         Fields = new(Schedule);
@@ -57,6 +63,7 @@ internal sealed class CanvasScene : IDisposable
                 doc.ResourceChanged -= ResourceChanged;
                 doc.Published -= DocumentChanged;
                 _documentNode = null;
+                ContentRoot = Entity.Null;
                 _layers = []; Fields.Clear();
                 _dirtyContent = _before.Structure = _after.Structure = true;
             }
@@ -146,6 +153,8 @@ internal sealed class CanvasScene : IDisposable
         if (_dirtyContent || (_localEdits.HasChanges && !_localEdits.TryPublish(_content!.Scene)))
         {
             _content = HasLayerEdits ? new(Document!.Version, this, _localEdits.Read, Document.Frame) : Document?.Version;
+            if (!ContentRoot.IsNull && _content!.Scene.Root.Find(ContentRoot) is { } root)
+                _content = new(_content, root, Document!.Frame);
             _localEdits.Finish(); _dirtyContent = false;
         }
         _before.Refresh(_documentNode == null ? null : _roots.First, _documentNode);

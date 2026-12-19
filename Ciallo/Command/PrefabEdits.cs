@@ -40,6 +40,45 @@ public static class PrefabEdits
     public static CommandBuffer AddFolderLayer(this CommandBuffer buffer, out Entity layer, Entity parent = default, bool isCelFolder = false, int at = -1, Entity copy = default) =>
         buffer.CreateFolderLayer(out layer, isCelFolder, copy).PlaceAt(parent, layer, at);
 
+    public static CommandBuffer AddLayerMask(this CommandBuffer buffer, out Entity mask, Entity owner, Entity copy = default)
+    {
+        buffer.CreateEntity(out mask, new LayerMaskPrefab(), copy);
+        var created = mask;
+        return buffer.Record(recording => recording.Activate(created)).Set(owner.Get<CommonLayerSetting>().Mask, created);
+    }
+
+    public static CommandBuffer MoveLayerMask(this CommandBuffer buffer, Entity source, Entity destination) =>
+        buffer.Set(source.Get<CommonLayerSetting>().Mask, Entity.Null)
+            .Set(destination.Get<CommonLayerSetting>().Mask, source.Mask());
+
+    internal static Entity DuplicateLayer(this CommandBuffer buffer, Entity source, Entity parent)
+    {
+        var copies = new Dictionary<Entity, Entity>();
+        foreach (var node in source.OwnedSubtree())
+        {
+            Entity copy;
+            if (node.IsMask())
+                buffer.AddLayerMask(out copy, copies[node.OwnerOrSelf()], node);
+            else
+            {
+                buffer.CreateEntity(out copy, EntityPrefab.ForNode(node), node);
+                buffer.Place(node == source ? parent : copies[node.ParentLayer()], copy);
+            }
+            copies.Add(node, copy);
+        }
+
+        foreach (var (node, copy) in copies)
+        {
+            if (node.Has<VectorFillLayerSetting>())
+                foreach (var reference in node.Get<VectorFillLayerSetting>().ReferenceLayers)
+                    buffer.Include(copy.Get<VectorFillLayerSetting>().ReferenceLayers, copies.GetValueOrDefault(reference, reference));
+            if (node.IsTrack())
+                foreach (var (key, cel) in node.Get<FolderLayerSetting>().Exposures!)
+                    buffer.Put(copy.Get<FolderLayerSetting>().Exposures!, key, copies[cel]);
+        }
+        return copies[source];
+    }
+
     public static CommandBuffer CreateShapeLayer(this CommandBuffer buffer, out Entity layer, Entity copy = default) =>
         buffer.CreateEntity(out layer, new ShapeLayerPrefab(), copy);
 

@@ -26,7 +26,7 @@ internal sealed class DocumentView : CanvasItemView
         var playhead = document.Get<SelectionManager>().CurrentFrame;
         Frame = playhead.Value;
         playhead.Skip(1).Subscribe(_ => Schedule()).AddTo(Bindings);
-        document.Node().ObserveMutation(true).Subscribe(change =>
+        document.Node().ObserveMutation(true).Merge(document.Get<DocumentSetting>().MaskEdits).Subscribe(change =>
         {
             _geometry.InvalidateChildren(change.OldParent);
             _geometry.InvalidateChildren(change.NewParent);
@@ -35,14 +35,15 @@ internal sealed class DocumentView : CanvasItemView
     }
     internal void RequireLayer(Entity layer)
     {
-        var root = layer;
+        var root = layer.OwnerOrSelf();
         while (root.Node().ParentValue is var parent && !parent.IsNull) root = parent;
         if (root != Document || (layer != root && !layer.Has<LayerView>()))
             throw new ArgumentException("Target is not a layer in this document.", nameof(layer));
     }
     internal static void IncludeLayerPath(Entity layer, HashSet<Entity> paths)
     {
-        for (var n = layer; !n.IsNull && paths.Add(n); n = n.Node().ParentValue) { }
+        if (layer.IsMask()) paths.Add(layer);
+        for (var n = layer.OwnerOrSelf(); !n.IsNull && paths.Add(n); n = n.Node().ParentValue) { }
     }
 
     internal void FlushPending()

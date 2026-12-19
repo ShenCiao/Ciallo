@@ -15,6 +15,9 @@ public sealed class SettingsGenerator : IIncrementalGenerator
     private static readonly DiagnosticDescriptor DuplicateName = new("CIALLO012", "Duplicate settings key",
         "{0} already has a setting named '{1}'", "Persistence", DiagnosticSeverity.Error, true);
 
+    private static readonly DiagnosticDescriptor EntityCopy = new("CIALLO013", "Explicit entity copy required",
+        "Mark '{0}' with [IgnoreSettingsCopy] and copy its entity relationship explicitly", "Persistence", DiagnosticSeverity.Error, true);
+
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
         var models = context.SyntaxProvider.ForAttributeWithMetadataName("Ciallo.GenerateSettingsAttribute",
@@ -42,6 +45,12 @@ public sealed class SettingsGenerator : IIncrementalGenerator
                 return;
             }
             var value = member is IFieldSymbol field ? field.Type : ((IPropertySymbol)member).Type;
+            code.CopyMember = !member.GetAttributes().Any(a => a.AttributeClass?.ToDisplayString() == "Ciallo.IgnoreSettingsCopyAttribute");
+            if (code.CopyMember && ContainsEntity(value))
+            {
+                ctx.ReportDiagnostic(Diagnostic.Create(EntityCopy, member.Locations[0], member.Name));
+                return;
+            }
             var access = SyntaxFacts.GetKeywordKind(member.Name) == SyntaxKind.None ? member.Name : "@" + member.Name;
             if (value is INamedTypeSymbol generic)
             {
@@ -61,9 +70,16 @@ public sealed class SettingsGenerator : IIncrementalGenerator
             else
                 code.Value(key, access, value);
         }
+        code.CopyMember = true;
         foreach (var group in generatedGroups) code.Group(group, group);
         code.Emit(ctx, type.ContainingNamespace.ToDisplayString(), type.Name, copyOnly, requireAll);
     }
+    private static bool ContainsEntity(ITypeSymbol type) => type switch
+    {
+        IArrayTypeSymbol a => ContainsEntity(a.ElementType),
+        INamedTypeSymbol n => n.ToDisplayString() == "Frent.Entity" || n.TypeArguments.Any(ContainsEntity),
+        _ => false
+    };
 }
 
 // Emit direct access to the model, not a DTO that System.Text.Json's generator cannot see.
@@ -71,6 +87,7 @@ internal sealed class SettingsCode
 {
     private readonly StringBuilder _write = new();
     private readonly StringBuilder _read = new();
+    internal bool CopyMember { get; set; } = true;
     private readonly StringBuilder _copy = new();
 
     // Referencing AppJson's generated properties makes missing value codecs a build error.
@@ -88,7 +105,7 @@ internal sealed class SettingsCode
         _write.AppendLine($"        writer.WritePropertyName({literal});").AppendLine($"        {write}");
         _read.AppendLine($"        if (settings.TryGet({literal}, out value{(nullable ? ", allowNull: true" : "")}))")
             .AppendLine($"            {read}");
-        _copy.AppendLine($"        {copy}");
+        if (CopyMember) _copy.AppendLine($"        {copy}");
     }
 
     internal void Value(string key, string access, ITypeSymbol type)

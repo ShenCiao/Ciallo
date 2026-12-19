@@ -13,8 +13,14 @@ internal class LayerView : CanvasItemView
     public float Opacity { get; private set; } = 1;
     public LayerBlendMode BlendMode { get; private set; }
     public bool ClippingMask { get; private set; }
+    internal void BindCoverage(LayerMaskSetting coverage)
+    {
+        Watch(coverage.Enabled);
+        Watch(coverage.Invert);
+    }
     internal void BindLayer(CommonLayerSetting layer)
     {
+        Watch(layer.Mask);
         layer.IsVisible.Subscribe(v => { Visible = v; Change(); }).AddTo(Bindings);
         layer.Opacity.Subscribe(v => { Opacity = v; Change(); }).AddTo(Bindings);
         layer.BlendMode.Subscribe(v => { BlendMode = v; Change(); }).AddTo(Bindings);

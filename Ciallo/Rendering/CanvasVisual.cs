@@ -132,7 +132,9 @@ internal sealed class CanvasSceneVersion
     private readonly CanvasSceneVersion? _owner;
     public CanvasSceneVersion(PaintScene scene, bool documentOwned = false) => (Scene, Playback, _documentOwned) = (scene, scene.Playback, documentOwned);
     public CanvasSceneVersion(CanvasSceneVersion owner, OnionSkin onion, int frame)
-        => (_owner, Scene, Playback) = (owner, owner.Scene, new(owner.Scene, onion, frame));
+        => (_owner, Scene, Playback) = (owner, owner.Scene, new(owner.Scene, onion, frame, owner.Playback.Root));
+    internal CanvasSceneVersion(CanvasSceneVersion owner, PaintLayer root, int frame)
+        => (_owner, Scene, Playback) = (owner, owner.Scene, new(owner.Scene, null, frame, root));
 
     internal CanvasSceneVersion(CanvasSceneVersion document, CanvasScene placements, Action<RenderResource> observe, int frame)
         : this(new PaintScene(document.Scene, placements, observe, frame)) { }

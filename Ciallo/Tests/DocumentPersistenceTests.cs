@@ -1,3 +1,4 @@
+using Ciallo.Command;
 using Ciallo.Editor;
 using Ciallo.Geometry;
 using System.Buffers;
@@ -37,6 +38,68 @@ public sealed class DocumentPersistenceTests
             Assert.Equal(current, AppDocumentManager.WorkingDocument.CurrentValue);
             Assert.True(current.IsAlive);
             Assert.Equal(originalBytes, File.ReadAllBytes(files.Path));
+        }
+        finally { AppDocumentManager.Close(); }
+    }
+
+    [Fact]
+    public void ReopenedMaskSelectionSkipsMissingMasksAndFindsTheNextCel()
+    {
+        using var files = new ProjectFiles();
+        using var data = DataWorld.CreateEmpty();
+        var doc = data.Document;
+        using var history = new CommandManager(doc);
+        doc.Add(history);
+        var setup = Ciallo.Command.CommandBuffer.Begin(doc, "Track").AddFolderLayer(out var track, doc, true);
+        for (int frame = 1; frame <= 3; ++frame)
+        {
+            setup.AddFolderLayer(out var cel, track).AddShapeLayer(out var ink, cel)
+                .Set(ink.Get<CommonLayerSetting>().Name, "Ink")
+                .Put(track.Get<FolderLayerSetting>().Exposures!, frame, cel);
+            if (frame == 2) continue;
+            setup.AddLayerMask(out var mask, ink);
+            if (frame == 1) setup.SelectLayers([mask], true);
+        }
+        setup.Commit();
+        DuckDbProjectSerializer.Save(data, files.Path);
+        try
+        {
+            AppDocumentManager.Open(files.Path);
+            var timeline = new Ciallo.GuiControl.LayerActions(AppDocumentManager.WorkingDocument.CurrentValue);
+            var active = timeline.ActiveTrack;
+            timeline.Navigate(2);
+            Assert.Equal(active, timeline.Selection.PrimaryLayer);
+            timeline.Navigate(3);
+            Assert.Equal(active.Exposed(3).Node().Children.Single().Mask(), timeline.Selection.PrimaryLayer);
+        }
+        finally { AppDocumentManager.Close(); }
+    }
+
+    [Fact]
+    public void MaskOwnershipAndSelectionRoundTripAcrossWorlds()
+    {
+        using var files = new ProjectFiles();
+        using var data = DataWorld.CreateEmpty();
+        var doc = data.Document;
+        using var history = new CommandManager(doc);
+        doc.Add(history);
+        Ciallo.Command.CommandBuffer.Begin(doc, "Mask").AddImageLayer(out var layer, doc)
+            .AddLayerMask(out var mask, layer).AddStroke(out var stroke, mask)
+            .SetSamples(stroke, [new(0,0),new(2,3)], [1,1], [1,1])
+            .Set(mask.Get<LayerMaskSetting>().Invert, true).SelectLayers([mask]).Commit();
+        DuckDbProjectSerializer.Save(data, files.Path);
+        try
+        {
+            AppDocumentManager.Open(files.Path);
+            var document = AppDocumentManager.WorkingDocument.CurrentValue;
+            var copy = document.LayerOrder().Single();
+            var copiedMask = copy.Mask();
+            Assert.True(copiedMask.ParentLayer().IsNull);
+            Assert.Equal(copy, copiedMask.OwnerOrSelf());
+            Assert.Equal(copiedMask, document.Get<SelectionManager>().PrimaryLayer);
+            Assert.True(copiedMask.Get<LayerMaskSetting>().Invert.Value);
+            Assert.Equal(copiedMask, copiedMask.Node().Children.Single().ParentLayer());
+            Assert.True(copy.Get<CommonLayerSetting>().CopySettings().Mask.Value.IsNull);
         }
         finally { AppDocumentManager.Close(); }
     }

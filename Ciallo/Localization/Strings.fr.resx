@@ -453,4 +453,11 @@ Le fait qu’il s’affine ou s’éclaircisse dépend des réglages de pression
   <data name="Shared cel warning" xml:space="preserve"><value>Modifier un cellulo partagé affecte aussi les autres images qui l’utilisent.</value></data>
   <data name="ToggleBrushVisibility" xml:space="preserve"><value>Afficher ou masquer toutes les formes du document qui utilisent ce pinceau</value></data>
   <data name="ShowAllBrushes" xml:space="preserve"><value>Afficher tous les pinceaux du document</value></data>
+  <data name="Add layer mask" xml:space="preserve"><value>Ajouter un masque de calque</value></data>
+  <data name="Move mask here" xml:space="preserve"><value>Déplacer le masque ici</value></data>
+  <data name="Duplicate Animation Cel" xml:space="preserve"><value>Dupliquer le cellulo</value></data>
+  <data name="Edit layer mask" xml:space="preserve"><value>Modifier le masque de calque</value></data>
+  <data name="Enable mask" xml:space="preserve"><value>Activer le masque</value></data>
+  <data name="Invert mask" xml:space="preserve"><value>Inverser le masque</value></data>
+  <data name="Solo mask" xml:space="preserve"><value>Masque seul</value></data>
 </root>

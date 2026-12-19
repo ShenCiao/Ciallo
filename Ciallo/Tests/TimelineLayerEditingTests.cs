@@ -24,6 +24,141 @@ public sealed class TimelineLayerEditingTests : IDisposable
     public void Dispose() => AppDocumentManager.Close();
 
     [AvaloniaFact]
+    public void LayerPanelChoosesActualMaskAndExtendsSelectionDownTheClickedColumn()
+    {
+        using var panels = new DocumentPanels(_document);
+        var actions = panels.Actions;
+        actions.Begin("Layers").AddShapeLayer(out var bottom, _document).AddLayerMask(out var a, bottom)
+            .AddShapeLayer(out var middle, _document).AddShapeLayer(out var top, _document)
+            .AddLayerMask(out var b, top).Commit();
+        var window = new Window { Width = 310, Height = 650, Content = panels.LayerPanel };
+        try
+        {
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            var blocks = panels.Layers.GetVisualDescendants().OfType<LayerRow>()
+                .ToDictionary(r => r.Layer, r => r.Children.OfType<LayerBlock>().Single());
+            void Click(Control control, RawInputModifiers modifiers = RawInputModifiers.None)
+            {
+                var point = control.TranslatePoint(new Point(control.Bounds.Width / 2, control.Bounds.Height / 2), window)!.Value;
+                window.MouseDown(point, MouseButton.Left, modifiers);
+                window.MouseUp(point, MouseButton.Left, modifiers);
+                Dispatcher.UIThread.RunJobs();
+            }
+            Click(blocks[top].NameArea);
+            Click(blocks[bottom].NameArea, RawInputModifiers.Shift);
+            Assert.Equal([top, middle, bottom], actions.Selection.SelectedLayers.Value);
+            Click(blocks[top].Mask);
+            Assert.Equal([b], actions.Selection.SelectedLayers.Value);
+            Click(blocks[top].NameArea, RawInputModifiers.Control);
+            Assert.Equal([b, top], actions.Selection.SelectedLayers.Value);
+            Click(blocks[bottom].Mask, RawInputModifiers.Shift);
+            Assert.Equal([b, a], actions.Selection.SelectedLayers.Value);
+            Click(panels.LayerPanel.MaskInvert);
+            Assert.True(a.Get<LayerMaskSetting>().Invert.Value && b.Get<LayerMaskSetting>().Invert.Value);
+            actions.History.Undo();
+            Dispatcher.UIThread.RunJobs();
+            Assert.False(panels.LayerPanel.MaskInvert.IsChecked);
+            Assert.True(actions.History.HasRedo);
+            Click(blocks[top].Mask, RawInputModifiers.Control);
+            Assert.Equal([a], actions.Selection.SelectedLayers.Value);
+            Click(panels.LayerPanel.MaskSolo);
+            Assert.True(actions.Selection.Solo.Value);
+            Click(panels.LayerPanel.MaskEnabled);
+            Assert.False(a.Get<LayerMaskSetting>().Enabled.Value);
+            Assert.True(b.Get<LayerMaskSetting>().Enabled.Value);
+        }
+        finally { window.Close(); }
+    }
+
+    [AvaloniaFact]
+    public void DuplicateCelCopiesOwnedPaintAndRemapsFillReferences()
+    {
+        var actions = new LayerActions(_document);
+        actions.Begin("Setup").AddFolderLayer(out var track, _document, true).AddFolderLayer(out var cel, track)
+            .AddShapeLayer(out var ink, cel).AddVectorFillLayer(out var fill, cel)
+            .Include(fill.Get<VectorFillLayerSetting>().ReferenceLayers, ink)
+            .AddLayerMask(out var mask, ink).AddStroke(out var stroke, mask)
+            .SetSamples(stroke, [new(0, 0), new(1, 1)], [1, 1])
+            .Put(track.Get<FolderLayerSetting>().Exposures!, 1, cel).SelectLayers([mask], true).Commit();
+        actions.DuplicateCel(track, 1);
+        var copy = track.Exposed(actions.Frame);
+        var copiedInk = copy.Node().Children[0];
+        var copiedFill = copy.Node().Children[1];
+        var copiedMask = copiedInk.Mask();
+        Assert.Equal([copiedInk], copiedFill.Get<VectorFillLayerSetting>().ReferenceLayers);
+        Assert.NotEqual(stroke, copiedMask.Node().Children.Single());
+        Assert.Equal(copiedMask, actions.Selection.PrimaryLayer);
+        actions.History.Undo();
+        Assert.Equal([cel], track.Node().Children);
+        Assert.Equal(mask, actions.Selection.PrimaryLayer);
+        actions.History.Redo();
+        actions.SetMask(true, true);
+        Assert.True(copiedMask.Get<LayerMaskSetting>().Invert.Value);
+        Assert.False(mask.Get<LayerMaskSetting>().Invert.Value);
+    }
+
+    [AvaloniaFact]
+    public void MovingSelectedMaskRebindsTheToolScopeOncePerTransfer()
+    {
+        var actions = new LayerActions(_document);
+        actions.Begin("Setup").AddImageLayer(out var source, _document).AddFolderLayer(out var target, _document)
+            .AddLayerMask(out var mask, source).AddStroke(out var stroke, mask)
+            .SetSamples(stroke, [new(0, 0), new(3, 0)], [1, 1]).SelectLayers([mask]).SelectShapes(stroke).Commit();
+        var owners = new List<Entity>();
+        actions.Selection.LayerScopeChanged += () => owners.Add(actions.Selection.PrimaryLayer.OwnerOrSelf());
+        actions.MoveMaskHere(target);
+        Assert.True(source.Mask().IsNull);
+        Assert.Equal(mask, target.Mask());
+        actions.History.Undo();
+        Assert.True(target.Mask().IsNull);
+        Assert.Equal(mask, source.Mask());
+        actions.History.Redo();
+        Assert.Equal([target, source, target], owners);
+        Assert.Equal([stroke], actions.Selection.SelectedShapes.Value);
+        Assert.Equal([mask], actions.Selection.SelectedLayers.Value);
+    }
+
+    [AvaloniaFact]
+    public void MaskFollowsCelSelectionAndSurvivesMergeAndDeletionUndo()
+    {
+        var actions = new LayerActions(_document);
+        actions.Begin("Setup").AddFolderLayer(out var track, _document, true)
+            .AddFolderLayer(out var cel, track).AddShapeLayer(out var layer, cel)
+            .Put(track.Get<FolderLayerSetting>().Exposures!, 1, cel)
+            .Set(layer.Get<CommonLayerSetting>().Name, "Ink")
+            .AddLayerMask(out var mask, layer).AddStroke(out var stroke, mask)
+            .SetSamples(stroke, [new(0,0),new(2,3)], [2,2]).SelectLayers([mask, layer], true).Commit();
+        actions.SetMask(true, true);
+        actions.NewCel(track, 5);
+        var next = track.Exposed(5).Node().Children.Single();
+        Assert.NotEqual(mask, next.Mask());
+        Assert.Equal([next.Mask(), next], actions.Selection.SelectedLayers.Value);
+        Assert.Empty(next.Mask().Node().Children);
+        Assert.True(next.Mask().Get<LayerMaskSetting>().Invert.Value);
+        actions.Navigate(1);
+        Assert.Equal([mask, layer], actions.Selection.SelectedLayers.Value);
+        actions.Begin("Add").AddShapeLayer(out var other, cel).Commit();
+        actions.Structure("Merge Layers", [other, layer]);
+        Assert.Equal(other, mask.OwnerOrSelf());
+        Assert.Equal(mask, other.Mask());
+        actions.History.Undo();
+        Assert.Equal(layer, mask.OwnerOrSelf());
+        Assert.True(other.Mask().IsNull);
+        actions.Begin("Remove mask").Delete(mask).Commit();
+        Assert.True(layer.Mask().IsNull);
+        Assert.True(layer.Tagged<ToSerializeTag>());
+        Assert.False(stroke.Tagged<ToSerializeTag>());
+        actions.History.Undo();
+        Assert.Equal(mask, layer.Mask());
+        actions.Begin("Remove both").Delete(layer, mask).Commit();
+        Assert.False(stroke.Tagged<ToSerializeTag>());
+        actions.History.Undo();
+        Assert.Equal(layer, mask.OwnerOrSelf());
+        Assert.Equal(stroke, mask.Node().Children.Single());
+    }
+
+    [AvaloniaFact]
     public void LayerPanelCanScrollPastTheLastLayerAndDropAtTheDocumentRoot()
     {
         using var panels = new DocumentPanels(_document);

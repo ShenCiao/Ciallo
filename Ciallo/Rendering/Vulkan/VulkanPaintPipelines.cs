@@ -40,7 +40,7 @@ internal sealed unsafe class VulkanPaintPipelines : IDisposable
             Erase = MakePipeline("stroke", GeometryLayout, WorkingFormat, PaintOp.Erase);
             Fill = MakePipeline("fill", GeometryLayout, WorkingFormat, PaintOp.Fill);
             Image = MakePipeline("image", ImageDrawLayout, WorkingFormat, PaintOp.Image);
-            foreach (var op in new[] { PaintOp.Composite, PaintOp.Over, PaintOp.Add, PaintOp.DestinationIn, PaintOp.ClipOver, PaintOp.ClipAdd, PaintOp.ClipMultiply })
+            foreach (var op in new[] { PaintOp.Composite, PaintOp.Over, PaintOp.Add, PaintOp.DestinationIn, PaintOp.DestinationOut, PaintOp.ClipOver, PaintOp.ClipAdd, PaintOp.ClipMultiply })
                 _composites[(int)op] = MakePipeline("composite", ImagesPipelineLayout, WorkingFormat, op);
         }
         catch { Dispose(); throw; }
@@ -106,9 +106,9 @@ internal sealed unsafe class VulkanPaintPipelines : IDisposable
             {
                 ColorWriteMask = ColorComponentFlags.RBit | ColorComponentFlags.GBit | ColorComponentFlags.BBit | ColorComponentFlags.ABit,
                 BlendEnable = mode != PaintOp.Composite,
-                SrcColorBlendFactor = mode switch { PaintOp.Erase => BlendFactor.Zero, PaintOp.ClipOver or PaintOp.ClipAdd => BlendFactor.DstAlpha,
+                SrcColorBlendFactor = mode switch { PaintOp.Erase or PaintOp.DestinationOut => BlendFactor.Zero, PaintOp.ClipOver or PaintOp.ClipAdd => BlendFactor.DstAlpha,
                     PaintOp.ClipMultiply => BlendFactor.DstColor, _ => BlendFactor.One },
-                SrcAlphaBlendFactor = mode == PaintOp.Erase ? BlendFactor.Zero : BlendFactor.One,
+                SrcAlphaBlendFactor = mode is PaintOp.Erase or PaintOp.DestinationOut ? BlendFactor.Zero : BlendFactor.One,
                 DstColorBlendFactor = mode is PaintOp.Add or PaintOp.ClipAdd ? BlendFactor.One : BlendFactor.OneMinusSrcAlpha,
                 DstAlphaBlendFactor = BlendFactor.OneMinusSrcAlpha
             };

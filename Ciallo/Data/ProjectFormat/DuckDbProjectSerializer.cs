@@ -6,7 +6,7 @@ namespace Ciallo.Data;
 
 public static class DuckDbProjectSerializer
 {
-    public const int FormatVersion = 4;
+    public const int FormatVersion = 5;
     private const string FormatName = "ciallo-project-duckdb";
 
     internal static ImmutableArray<Vector4> ReadSwatches(string filePath)
@@ -181,6 +181,7 @@ public static class DuckDbProjectSerializer
         var unsupported = found.Keys.Except(expected).ToArray();
         if (version == 1)
             expected.ExceptWith(["component_ColorManager", "component_ShapeSetting"]);
+        if (version < 5) expected.Remove("component_LayerMaskSetting");
         if (version < 4) expected.Remove("component_CommonBrushSetting");
         if (unsupported.Length != 0 || !expected.IsSubsetOf(found.Keys))
             throw new InvalidDataException($"Project tables differ. Missing: {string.Join(", ", expected.Except(found.Keys))}; unsupported: {string.Join(", ", unsupported)}.");
@@ -196,6 +197,8 @@ public static class DuckDbProjectSerializer
         bool hasOverrideColor = context.Version == 1 && component.Name == nameof(StrokeSetting) &&
             !tables.ContainsKey("component_ShapeSetting") && actual.Contains("OverrideColor");
         var expected = columns.Append("entity_id").ToHashSet(StringComparer.Ordinal);
+        bool legacyLayer = context.Version < 5 && component.Name == nameof(CommonLayerSetting) && !actual.Contains(nameof(CommonLayerSetting.Mask));
+        if (legacyLayer) expected.Remove(nameof(CommonLayerSetting.Mask));
         if (legacyPaper) { expected.Remove(nameof(DocumentSetting.ArtboardBounds)); expected.Add("ReferenceSize"); }
         if (hasOverrideColor) expected.Add("OverrideColor");
         var missing = expected.Except(actual).Where(c => context.Version != 1 || VersionOneFieldDefault(component.Name, c) is null).ToArray();
@@ -204,7 +207,8 @@ public static class DuckDbProjectSerializer
         if (missing.Length != 0 || unsupported.Length != 0)
             throw new InvalidDataException($"Fields differ in {component.TableName}. Missing: {string.Join(", ", missing)}; unsupported: {string.Join(", ", unsupported)}.");
 
-        var projection = columns.Select(c => legacyPaper && c == nameof(DocumentSetting.ArtboardBounds)
+        var projection = columns.Select(c => legacyLayer && c == nameof(CommonLayerSetting.Mask) ? "NULL::INTEGER" :
+            legacyPaper && c == nameof(DocumentSetting.ArtboardBounds)
             ? "{x0: -ReferenceSize.x/2, y0: -ReferenceSize.y/2, x1: ReferenceSize.x/2, y1: ReferenceSize.y/2}::" + ProjectCodecs.Bounds.SqlType
             : actual.Contains(c) ? Quote(c) : VersionOneFieldDefault(component.Name, c)!);
         var sql = $"SELECT {string.Join(", ", projection.Prepend("entity_id"))} FROM {Quote(component.TableName)};";

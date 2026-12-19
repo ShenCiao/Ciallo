@@ -39,18 +39,17 @@ public static partial class AppDocumentManager
         }
 
         // Preorder preserves sibling order and prepares each parent before its children.
-        var pending = new Stack<Entity>();
-        PushChildren(source);
-        while (pending.TryPop(out var node))
+        foreach (var node in source.OwnedSubtree().Skip(1))
         {
-            var parent = map[node.Get<LayerTreeNode>().ParentValue];
+            var parent = remap(node.ParentLayer());
             map.Add(node, AddObject(target, EntityPrefab.ForNode(node), parent, node, remap));
-            PushChildren(node);
         }
 
         // Some references point forward or across branches; all their targets now exist.
         foreach (var (from, to) in map)
         {
+            if (from.Has<CommonLayerSetting>() && !from.Mask().IsNull)
+                to.Get<CommonLayerSetting>().Mask.Value = remap(from.Mask());
             if (from.Has<FolderLayerSetting>() && from.Get<FolderLayerSetting>().IsCelFolder)
                 FolderLayerPrefab.CopyExposures(to, from, remap);
             if (from.Has<VectorFillLayerSetting>()) VectorFillLayerPrefab.CopyReferenceLayers(to, from, remap);
@@ -59,14 +58,11 @@ public static partial class AppDocumentManager
         var selection = source.Get<SelectionManager>();
         var newSelection = target.Get<SelectionManager>();
         newSelection.SelectedLayers.Value = [.. selection.SelectedLayers.Value.Select(remap)];
+        var activeTrack = newSelection.PrimaryLayer.Track();
+        if (!activeTrack.IsNull)
+            activeTrack.Get<FolderLayerSetting>().CelSelection.Value = activeTrack.CelPicks(newSelection.SelectedLayers.Value);
         newSelection.WorkingStrokeBrush.Value = remap(selection.WorkingStrokeBrush.Value);
         newSelection.WorkingFillBrush.Value = remap(selection.WorkingFillBrush.Value);
         newSelection.CurrentFrame.Value = selection.CurrentFrame.Value;
-
-        void PushChildren(Entity parent)
-        {
-            var children = parent.Get<LayerTreeNode>().Children;
-            for (var i = children.Count - 1; i >= 0; --i) pending.Push(children[i]);
-        }
     }
 }

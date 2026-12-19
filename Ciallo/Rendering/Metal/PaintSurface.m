@@ -10,7 +10,7 @@ typedef struct { float width,height,x,y,zoom,time,rightX,rightY,downX,downY; uin
 _Static_assert(sizeof(View) == 48 && offsetof(View, fillAA) == 40, "View ABI");
 typedef struct { float opacity; uint32_t tint; float bounds[4]; } Blend;
 _Static_assert(sizeof(Step) == 52 && offsetof(Step, bounds) == 28, "PaintStep ABI");
-enum { Clear, Stroke, Erase, Fill, Composite, Image, Over, Add, DestinationIn, ClipOver, ClipAdd, ClipMultiply, Present };
+enum { Clear, Stroke, Erase, Fill, Composite, Image, Over, Add, DestinationIn, DestinationOut, ClipOver, ClipAdd, ClipMultiply, Present };
 
 @interface PaintMaterial : NSObject
 @property(nonatomic,strong) id<MTLRenderPipelineState> pipeline;
@@ -85,7 +85,7 @@ void *paintMaterial(id<MTLDevice> device, id<MTLFunction> vs, id<MTLFunction> fs
         MTLRenderPipelineColorAttachmentDescriptor *color = p.colorAttachments[0];
         color.pixelFormat = op == Present ? MTLPixelFormatRGBA8Unorm : MTLPixelFormatRGBA16Float;
         color.blendingEnabled = op != Composite && op != Present;
-        color.sourceRGBBlendFactor = color.sourceAlphaBlendFactor = op == Erase ? MTLBlendFactorZero : MTLBlendFactorOne;
+        color.sourceRGBBlendFactor = color.sourceAlphaBlendFactor = (op == Erase || op == DestinationOut) ? MTLBlendFactorZero : MTLBlendFactorOne;
         color.destinationRGBBlendFactor = color.destinationAlphaBlendFactor = MTLBlendFactorOneMinusSourceAlpha;
         if (op == DestinationIn) {
             color.sourceRGBBlendFactor = color.sourceAlphaBlendFactor = MTLBlendFactorZero;

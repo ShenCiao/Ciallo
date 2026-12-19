@@ -45,7 +45,17 @@ internal static class DocumentDataValidation
             bool isImageLayer = entity.Has<ImageLayerSetting>();
             int layers = Count(isFolder, isShapeLayer, isFillLayer, isImageLayer);
             int shapes = Count(entity.Has<StrokeSetting>(), entity.Has<FilledPolygonSetting>(), entity.Has<VectorFillMarkerSetting>());
-            Require((entity == root && layers == 1 && shapes == 0) || (layers == 1 && shapes == 0 && entity.Has<CommonLayerSetting>()) ||
+            bool isMask = entity.IsMask();
+            Require(entity.Has<CommonLayerSetting>() == (entity != root && layers == 1 && !isMask),
+                "Only ordinary layers have common layer settings.");
+            if (isMask)
+                Require(isShapeLayer && !entity.Has<CommonLayerSetting>() && node.ParentValue.IsNull, "Invalid layer mask.");
+            if (entity.Has<CommonLayerSetting>() && !entity.Mask().IsNull)
+            {
+                Reference<LayerMaskSetting>(entity.Mask());
+                pending.Push((entity.Mask(), entry.InCelFolder));
+            }
+            Require((layers == 1 && shapes == 0) ||
                 (layers == 0 && shapes == 1 && entity.Has<ShapeSetting>() && entity.Has<SampledPolyline>()),
                 "A layer, stroke, fill, or fill marker has missing or conflicting data.");
             bool isCelFolder = isFolder && entity.Get<FolderLayerSetting>().IsCelFolder;
@@ -59,7 +69,10 @@ internal static class DocumentDataValidation
             }
             if (isFillLayer)
                 foreach (var reference in entity.Get<VectorFillLayerSetting>().ReferenceLayers)
+                {
                     Reference<ShapeLayerSetting>(reference);
+                    Require(!reference.IsMask(), "A vector fill cannot reference a mask.");
+                }
             if (entity.Has<StrokeSetting>()) { ++strokes; OptionalBrush<StrokeBrushSetting>(entity.Get<StrokeSetting>().Brush.Value); }
             if (entity.Has<FilledPolygonSetting>()) { ++fills; OptionalBrush<FillBrushSetting>(entity.Get<FilledPolygonSetting>().BrushE.Value); }
             if (entity.Has<VectorFillMarkerSetting>()) { ++markers; OptionalBrush<FillBrushSetting>(entity.Get<VectorFillMarkerSetting>().BrushE.Value); }
@@ -80,7 +93,7 @@ internal static class DocumentDataValidation
             Require(visited.Contains(entity) != brushEntities.Contains(entity), "Persisted entity is orphaned or is both a brush and a tree node.");
             Require(brushEntities.Contains(entity)
                 ? entity.Has<CommonBrushSetting>() && Count(entity.Has<StrokeBrushSetting>(), entity.Has<FillBrushSetting>()) == 1 &&
-                    !entity.Has<LayerTreeNode>() && !entity.Has<CommonLayerSetting>() && !entity.Has<ShapeSetting>() &&
+                    !entity.Has<LayerTreeNode>() && !entity.Has<LayerMaskSetting>() && !entity.Has<CommonLayerSetting>() && !entity.Has<ShapeSetting>() &&
                     !entity.Has<StrokeSetting>() && !entity.Has<FilledPolygonSetting>() && !entity.Has<VectorFillMarkerSetting>()
                 : !entity.Has<CommonBrushSetting>() && !entity.Has<StrokeBrushSetting>() && !entity.Has<FillBrushSetting>(), "Invalid brush component combination.");
             Require(entity == root || !(entity.Has<DocumentSetting>() || entity.Has<SelectionManager>() ||
@@ -99,7 +112,8 @@ internal static class DocumentDataValidation
         var selected = new HashSet<Entity>();
         foreach (var layer in selection.SelectedLayers.Value)
         {
-            Reference<CommonLayerSetting>(layer);
+            Reference<LayerTreeNode>(layer);
+            Require(layer.Has<CommonLayerSetting>() || layer.IsMask(), "Invalid selected layer.");
             Require(visited.Contains(layer) && selected.Add(layer), "Invalid or repeated selected layer.");
         }
         OptionalBrush<StrokeBrushSetting>(selection.WorkingStrokeBrush.Value);

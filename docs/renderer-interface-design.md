@@ -25,6 +25,12 @@ transform.Dispose();
 
 笔画使用 `stroke.Geometry.In(scene)`；多边形使用 `polygon.Geometry.In(scene)`，仿射移动复用原网格。新画笔画、桶填充和辅助线则有真正的新内容：开始时 `Add`，移动时改同一 View，结束时释放位置句柄和工具拥有的 View。用 `CanvasUpdates.DeferScenePublication()` 包住应一起呈现的修改。实时窗口在最外层批次结束时收到完整画面；批次不推迟显式取图，也不限制谁能修改 View。
 
+## 合成输入和局部显示
+
+图层蒙版使用普通绘画输入，颜色和橡皮遵循相同的画笔规则。先合成所属层的完整内容，再用输入的 Alpha 做 `DestinationIn`（保留 A）或 `DestinationOut`（保留 1 − A），最后参与剪贴和父层混合。空输入在正常模式下隐藏整层，反转时保留整层。禁用时跳过这次合成。线框独立于这个结果。
+
+`CanvasScene.ContentRoot` 指定本场景从哪个容器开始回放，包含该容器内的临时绘制。单独查看蒙版时显示其原始颜色，不套用所属层的合成规则。导航器和导出使用各自的场景，仍以完整文档为根。
+
 ## 出图与呈现
 
 ```csharp

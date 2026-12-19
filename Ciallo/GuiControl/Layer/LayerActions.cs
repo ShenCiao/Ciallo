@@ -33,8 +33,6 @@ internal sealed partial class LayerActions(Entity document)
         var selected = Selection.SelectedLayers.Value;
         if (toggle && !selected.IsEmpty)
         {
-            if (selected[0] == layer)
-                return;
             Begin("Select Layers")
                 .SelectLayers(
                     selected.Contains(layer) ? selected.Remove(layer) : selected.Add(layer),
@@ -49,6 +47,40 @@ internal sealed partial class LayerActions(Entity document)
                 .Commit(CommitPolicy.Latest);
     }
 
+    internal void AddMask(Entity layer)
+    {
+        using var cmd = Begin("Add Layer Mask");
+        cmd.AddLayerMask(out var mask, layer).SelectLayers([mask], true).Commit();
+    }
+
+    internal void MoveMaskHere(Entity destination)
+    {
+        var mask = Selection.PrimaryLayer;
+        Begin("Move Layer Mask")
+            .MoveLayerMask(mask.OwnerOrSelf(), destination)
+            .Set(Selection.CurrentFrame, destination.FrameForLayer(Frame))
+            .SelectLayers([mask], true)
+            .Commit();
+    }
+
+    internal void SetMask(bool invert, bool value)
+    {
+        using var cmd = Begin(invert ? "Invert Layer Mask" : "Enable Layer Mask");
+        foreach (var layer in Selection.SelectedLayers.Value.Where(LayerOwnership.IsMask))
+        {
+            var mask = layer.Get<LayerMaskSetting>();
+            cmd.Set(invert ? mask.Invert : mask.Enabled, value);
+        }
+        cmd.Commit();
+    }
+
+    internal void Solo(Entity mask)
+    {
+        bool enter = !Selection.Solo.Value || Selection.PrimaryLayer != mask;
+        Select(mask, false);
+        Selection.Solo.Value = enter;
+    }
+
     internal void Edit<T>(
         string name,
         IEnumerable<Entity> layers,
@@ -58,7 +90,7 @@ internal sealed partial class LayerActions(Entity document)
     )
     {
         var cmd = Begin(name);
-        foreach (var layer in layers)
+        foreach (var layer in layers.Where(e => !e.IsMask()))
             cmd.Set(property(layer.Get<CommonLayerSetting>()), value);
         cmd.Commit(policy);
     }
@@ -66,7 +98,7 @@ internal sealed partial class LayerActions(Entity document)
     internal void SetMarkEnabled(Vector4? color)
     {
         using var cmd = Begin("Layer Mark Color");
-        foreach (var layer in Selection.SelectedLayers.Value)
+        foreach (var layer in Selection.SelectedLayers.Value.Where(e => !e.IsMask()))
         {
             var mark = layer.Get<CommonLayerSetting>().MarkColor;
             cmd.Set(mark, color.HasValue ? mark.Value ?? color : null);
@@ -112,6 +144,7 @@ internal sealed partial class LayerActions(Entity document)
         bool toolbar = false
     )
     {
+        target = target.OwnerOrSelf();
         var (parent, at) = Position(target);
         using var cmd = Begin(
             track ? "New Cel Folder"
@@ -168,6 +201,7 @@ internal sealed partial class LayerActions(Entity document)
 
     internal bool CanGroup(ImmutableArray<Entity> layers)
     {
+        if (layers.Any(LayerOwnership.IsMask)) return false;
         var roots = document.OperationRoots(layers);
         return roots.Length == 1
             || roots.Length > 1
@@ -177,6 +211,8 @@ internal sealed partial class LayerActions(Entity document)
 
     internal static bool CanMerge(ImmutableArray<Entity> layers) =>
         layers.Length >= 2
+        && layers.All(e => !e.IsMask())
+        && layers.Count(e => !e.Mask().IsNull) <= 1
         && layers.All(e =>
             e.Has<ShapeLayerSetting>()
             && e.ParentLayer() == layers[0].ParentLayer()
@@ -228,6 +264,8 @@ internal sealed partial class LayerActions(Entity document)
             .OrderBy(e => e.LayerIndex())
             .SelectMany(e => e.Node().Children)
             .ToArray();
+        var masked = layers.FirstOrDefault(e => !e.Mask().IsNull);
+        if (!masked.IsNull && masked != primary) cmd.MoveLayerMask(masked, primary);
         cmd.Place(primary, shapes).SelectLayers([primary]).Delete(layers.Skip(1));
         return primary;
     }

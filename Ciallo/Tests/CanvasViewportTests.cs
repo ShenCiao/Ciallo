@@ -321,6 +321,86 @@ public sealed class CanvasViewportTests
         }
     }
 
+    [AvaloniaFact(Skip = "Requires a Vulkan desktop device", SkipUnless = nameof(RunGpu))]
+    public void MaskCoverageIsIsolatedAndSoloReadsLiveColorEvenWhenDisabled()
+    {
+        using var data = DataWorld.CreateEmpty();
+        var doc = data.Document;
+        using var history = new CommandManager(doc);
+        doc.Add(history);
+        CommandBuffer.Begin(doc, "Masked folder").AddFolderLayer(out var folder, doc)
+            .AddShapeLayer(out var paint, folder).AddFillBrush(out var brush)
+            .Set(brush.Get<FillBrushSetting>().ActiveBrushFlags, FillBrushFlags.UseShapeRgb | FillBrushFlags.UseShapeAlpha)
+            .AddFilledPolygon(out var background, paint, brush, new(1,0,0,1))
+            .SetSamples(background, [new(-12,-12),new(12,-12),new(12,12),new(-12,12)])
+            .AddLayerMask(out var mask, folder).Commit();
+        using var view = new DocumentView(doc);
+        using var gpu = VulkanGraphicsDevice.Create();
+        using var scene = new CanvasScene();
+        scene.Add(view);
+        using var viewport = new CanvasViewport(scene, gpu) { Size = new(32,32), Camera = new(Vector2.Zero, 1) };
+        const int inside = (16 * 32 + 16) * 4, outside = (16 * 32 + 25) * 4;
+        byte[] Pixels() => viewport.Render().Pixels.ToArray();
+        Assert.Equal(0, Pixels()[inside + 3]);
+        CommandBuffer.Begin(doc, "Paint mask").AddFilledPolygon(out var shape, mask, brush, new(0,1,0,.5f))
+            .SetSamples(shape, [new(-5,-5),new(5,-5),new(5,5),new(-5,5)]).Commit();
+        var masked = Pixels();
+        Assert.InRange((int)masked[inside + 3], 126, 129);
+        Assert.Equal(0, masked[outside + 3]);
+        history.Undo();
+        Assert.Equal(0, Pixels()[inside + 3]);
+        history.Redo();
+        Assert.Equal(masked, Pixels());
+        var settings = mask.Get<LayerMaskSetting>();
+        CommandBuffer.Begin(doc, "Invert").Set(settings.Invert, true).Commit();
+        Assert.Equal(255, Pixels()[outside + 3]);
+        Assert.InRange((int)Pixels()[inside + 3], 126, 129);
+        CommandBuffer.Begin(doc, "Disable").Set(settings.Enabled, false).Commit();
+        Assert.Equal(255, Pixels()[inside + 3]);
+        scene.ContentRoot = mask;
+        Assert.Equal(255, Pixels()[inside + 1]);
+        Assert.Equal(0, Pixels()[outside + 3]);
+
+        CommandBuffer.Begin(doc, "Eraser").AddStrokeBrush(out var eraser).Commit();
+        var pen = eraser.Get<StrokeBrushSetting>();
+        pen.RenderingType.Value = BrushRenderingType.Airbrush;
+        pen.BlendMode.Value = BlendMode.Erase;
+        pen.AlphaDensity.Value = 10;
+        using var preview = new StrokeView(eraser.Get<StrokeMaterial>());
+        ImmutableArray<Vector2> points = [new(-8, 0), new(8, 0)];
+        ImmutableArray<float> radii = [4, 4], pressure = [1, 1];
+        preview.SetGeometry(points, radii, pressure);
+        var before = Pixels();
+        scene.ContentRoot = Frent.Entity.Null;
+        CommandBuffer.Begin(doc, "Enable").Set(settings.Enabled, true).Set(settings.Invert, false).Commit();
+        using var export = new CanvasScene();
+        export.Add(view);
+        using var separate = new CanvasViewport(export, gpu) { Size = viewport.Size, Camera = viewport.Camera };
+        using (scene.Add(preview, mask, ScenePosition.Top))
+        {
+            Assert.InRange((int)Pixels()[inside + 3], 0, 10);
+            Assert.Equal(masked, separate.Render().Pixels.ToArray());
+        }
+        history.Undo();
+        scene.ContentRoot = mask;
+        byte[] erased;
+        using (scene.Add(preview, mask, ScenePosition.Top))
+        {
+            erased = Pixels();
+            Assert.InRange((int)erased[inside + 3], 0, 10);
+            Assert.Single(mask.Node().Children);
+        }
+        CommandBuffer.Begin(doc, "Erase").AddStroke(out var stroke, mask, eraser)
+            .SetSamples(stroke, points, radii, pressure).Commit();
+        Assert.Equal(erased, Pixels());
+        history.Undo();
+        Assert.Equal(before, Pixels());
+        history.Redo();
+        Assert.Equal(erased, Pixels());
+        scene.ContentRoot = Frent.Entity.Null;
+        Assert.Equal(255, Pixels()[inside + 3]);
+    }
+
     [Fact(Skip = "Requires a Vulkan desktop device", SkipUnless = nameof(RunGpu))]
     public void ClippedPaintUsesOnlyItsBaseLayerAlphaOverAnEmptyBackdrop()
     {

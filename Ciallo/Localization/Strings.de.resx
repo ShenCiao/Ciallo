@@ -453,4 +453,11 @@ Ob sie dünner oder blasser wird, hängt von den Druckeinstellungen des Pinsels 
   <data name="Shared cel warning" xml:space="preserve"><value>Änderungen an einem mehrfach verwendeten Cel wirken sich auf alle Bilder aus, die es verwenden.</value></data>
   <data name="ToggleBrushVisibility" xml:space="preserve"><value>Alle Formen im Dokument mit diesem Pinsel ein- oder ausblenden</value></data>
   <data name="ShowAllBrushes" xml:space="preserve"><value>Alle Pinsel im Dokument einblenden</value></data>
+  <data name="Add layer mask" xml:space="preserve"><value>Ebenenmaske hinzufügen</value></data>
+  <data name="Move mask here" xml:space="preserve"><value>Maske hierher verschieben</value></data>
+  <data name="Duplicate Animation Cel" xml:space="preserve"><value>Cel duplizieren</value></data>
+  <data name="Edit layer mask" xml:space="preserve"><value>Ebenenmaske bearbeiten</value></data>
+  <data name="Enable mask" xml:space="preserve"><value>Maske aktivieren</value></data>
+  <data name="Invert mask" xml:space="preserve"><value>Maske umkehren</value></data>
+  <data name="Solo mask" xml:space="preserve"><value>Nur Maske</value></data>
 </root>

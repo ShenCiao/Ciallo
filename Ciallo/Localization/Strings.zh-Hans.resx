@@ -453,4 +453,11 @@ Ciallo特有的技术由开发者Shen Ciao研发 - 因爱而生，靠您的捐�
   <data name="Shared cel warning" xml:space="preserve"><value>修改共用的赛璐珞也会影响使用它的其他帧。</value></data>
   <data name="ToggleBrushVisibility" xml:space="preserve"><value>显示或隐藏整份文档中使用这支笔刷的所有形状</value></data>
   <data name="ShowAllBrushes" xml:space="preserve"><value>显示文档中的全部笔刷</value></data>
+  <data name="Add layer mask" xml:space="preserve"><value>添加图层蒙版</value></data>
+  <data name="Move mask here" xml:space="preserve"><value>将蒙版移到此处</value></data>
+  <data name="Duplicate Animation Cel" xml:space="preserve"><value>复制赛璐珞</value></data>
+  <data name="Edit layer mask" xml:space="preserve"><value>编辑图层蒙版</value></data>
+  <data name="Enable mask" xml:space="preserve"><value>启用蒙版</value></data>
+  <data name="Invert mask" xml:space="preserve"><value>反转蒙版</value></data>
+  <data name="Solo mask" xml:space="preserve"><value>单独显示蒙版</value></data>
 </root>

@@ -15,6 +15,7 @@ public sealed partial class SelectionManager
     [DataMember(Name = "WorkingVectorFillBrush")] public BindableReactiveProperty<Entity> WorkingFillBrush { get; } = new(Entity.Null);
     public BindableReactiveProperty<ImmutableArray<Entity>> SelectedShapes { get; } = new([]);
 
+    internal BindableReactiveProperty<bool> Solo { get; } = new(false);
     internal BindableReactiveProperty<bool> IsPlayingOrScrubbing { get; } = new(false);
     internal event Action? LeavingLayerScope, LayerScopeChanged;
 
@@ -24,8 +25,12 @@ public sealed partial class SelectionManager
         IsPlayingOrScrubbing.Skip(1).Subscribe(_ => ChangeLayerScope());
     }
 
+    private (Entity Mask, Entity Owner)[] _selectedMasks = [];
+
     private void ChangeLayerScope()
     {
+        _selectedMasks = [.. SelectedLayers.Value.Where(LayerOwnership.IsMask).Select(mask => (mask, mask.OwnerOrSelf()))];
+        if (Solo.Value && (SelectedLayers.Value.Length != 1 || !PrimaryLayer.IsMask())) Solo.Value = false;
         // An outgoing marquee can restore its press selection. Finish all exits before pruning or entering any viewport.
         LeavingLayerScope?.Invoke();
         if (!IsPlayingOrScrubbing.Value)
@@ -50,6 +55,9 @@ public sealed partial class SelectionManager
         if (!WorkingStrokeBrush.Value.IsNull && Detached(WorkingStrokeBrush.Value)) WorkingStrokeBrush.Value = Entity.Null;
         if (!WorkingFillBrush.Value.IsNull && Detached(WorkingFillBrush.Value)) WorkingFillBrush.Value = Entity.Null;
         if (SelectedLayers.Value.Any(Detached)) SelectedLayers.Value = [.. SelectedLayers.Value.Where(e => !Detached(e))];
+        // Transfers detach and reattach in separate atoms. Only re-enter tools after both have run.
+        if (!IsPlayingOrScrubbing.Value && _selectedMasks.Any(pair => pair.Mask.OwnerOrSelf() != pair.Owner))
+            SelectedLayers.ForceNotify();
         // A command can reparent a selected shape without changing the layer selection.
         SelectedShapes.Value = IsPlayingOrScrubbing.Value
             ? SelectedShapes.Value.RemoveAll(Detached)

@@ -62,6 +62,18 @@ internal sealed partial class LayerActions
         cmd.Commit();
     }
 
+    internal void DuplicateCel(Entity track, int key)
+    {
+        var map = track.Get<FolderLayerSetting>().Exposures!;
+        int frame = FindRhythmicUnoccupiedFrame(map, key);
+        string name = GetNewAnimationCelName(map, frame, track.Node().Children.Select(CelLayers.LayerName).ToHashSet());
+        using var cmd = Begin("Duplicate Animation Cel");
+        var copy = cmd.DuplicateLayer(map[key], track);
+        cmd.Set(copy.Get<CommonLayerSetting>().Name, name)
+            .Put(map, frame, copy).Set(Selection.CurrentFrame, frame)
+            .Then(b => b.SelectLayers(track.SelectionAt(frame))).Commit();
+    }
+
     internal void NewCel(Entity track, int frame, bool replaceBlank = false)
     {
         var setting = track.Get<FolderLayerSetting>();
@@ -80,6 +92,9 @@ internal sealed partial class LayerActions
             .OrderBy(e => e.LayerIndex());
         using var cmd = Begin("New Animation Cel");
         cmd.AddFolderLayer(out var cel, track).Set(cel.Get<CommonLayerSetting>().Name, name);
+        var template = track.Exposed(Frame);
+        if (!template.IsNull && template != track && !template.Mask().IsNull)
+            cmd.AddLayerMask(out _, cel, template.Mask());
         var copies = new Dictionary<string, Entity>();
         var fills = new List<(Entity Source, Entity Copy)>();
         foreach (var source in representatives)
@@ -96,6 +111,7 @@ internal sealed partial class LayerActions
                 cmd.AddVectorFillLayer(out copy, cel, copy: source);
                 fills.Add((source, copy));
             }
+            if (!source.Mask().IsNull) cmd.AddLayerMask(out _, copy, source.Mask());
             copies.Add(source.LayerName(), copy);
         }
         foreach (var (source, copy) in fills)
@@ -109,19 +125,15 @@ internal sealed partial class LayerActions
             }
             cmd.Include(copy.Get<VectorFillLayerSetting>().ReferenceLayers, reference);
         }
-        if (groups.Count == 0)
+        cmd.Put(map, frame, cel).Set(Selection.CurrentFrame, frame);
+        if (groups.Count == 0 && setting.CelSelection.Value.IsEmpty)
             cmd.AddShapeLayer(out var ink, cel).SelectLayers([ink], true);
-        else if (copies.Count != 0)
+        else
         {
-            ImmutableArray<Entity> selected =
-            [
-                .. setting
-                    .PreferredNamesForCelSelection.Value.Where(copies.ContainsKey)
-                    .Select(n => copies[n]),
-            ];
-            cmd.SelectLayers(selected.IsEmpty ? [track] : selected);
+            if (groups.Count == 0) cmd.AddShapeLayer(cel);
+            cmd.Then(b => b.SelectLayers(track.SelectionAt(frame)));
         }
-        cmd.Put(map, frame, cel).Set(Selection.CurrentFrame, frame).Commit();
+        cmd.Commit();
     }
 
     internal static int FindRhythmicUnoccupiedFrame(

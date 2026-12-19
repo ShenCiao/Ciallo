@@ -10,6 +10,12 @@ A archetype block stores no value. Its display binds to one representative membe
 
 An earlier design cloned values onto the archetype, creating a second source of truth that undo/redo did not touch: toggling an archetype then undoing left the members reverted but the archetype still showing the old value, and the drift compounded on the next batch edit. Binding the display straight to a member makes the layers the single ground truth — undo reverts members, the representative's property fires, the display follows, and the block can never disagree with reality.
 
+## Mask ownership and selection
+
+A mask belongs to a layer, not to its archetype. Creating a cel inherits an empty mask with its enabled and inverted flags from the current cel or a child representative. Duplicating a cel copies its complete drawing, including masks, and remaps internal fill references. Reusing an exposure points at the original cel.
+
+On a frame change, the selection remembers whether each name refers to the layer or its mask. A missing mask never implicitly selects its owner. If no match remains, the track is selected until a matching exposure is reached. The exact representative and tie-breaking among ambiguous same-name members are intentionally unspecified; ownership, valid selection and undo still apply.
+
 ## New cels replicate the archetype schema
 
 A new cel is not a bare folder with one blank layer; it replicates the archetype schema. For each archetype name it creates one same-named child, cloned from that name's representative (the same first-member representative the archetype block binds to). The entire build — folder, children, reference remap, working-layer pick, exposure, playhead — is one undoable command in `TimelineAction.NewCelFromArchetype`, shared by both entry points (toolbar button and cel right-click menu, which differ only in how they pick frame and name).

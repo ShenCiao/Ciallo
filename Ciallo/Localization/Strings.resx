@@ -453,4 +453,11 @@ Whether it gets thinner or lighter depends on the brush's pressure settings.</va
   <data name="Shared cel warning" xml:space="preserve"><value>Editing a shared cel also changes other frames that use it.</value></data>
   <data name="ToggleBrushVisibility" xml:space="preserve"><value>Show or hide all shapes that use this brush in the document</value></data>
   <data name="ShowAllBrushes" xml:space="preserve"><value>Show all brushes in this document</value></data>
+  <data name="Add layer mask" xml:space="preserve"><value>Add layer mask</value></data>
+  <data name="Move mask here" xml:space="preserve"><value>Move mask here</value></data>
+  <data name="Duplicate Animation Cel" xml:space="preserve"><value>Duplicate Cel</value></data>
+  <data name="Edit layer mask" xml:space="preserve"><value>Edit layer mask</value></data>
+  <data name="Enable mask" xml:space="preserve"><value>Enable mask</value></data>
+  <data name="Invert mask" xml:space="preserve"><value>Invert mask</value></data>
+  <data name="Solo mask" xml:space="preserve"><value>Solo mask</value></data>
 </root>

@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Threading;
 using Ciallo.Data;
+using Ciallo.Command;
 using Ciallo.Input;
 using Frent;
 
@@ -20,6 +21,7 @@ internal sealed partial class LayerTree : ScrollViewer
     };
     private const double DropHintThickness = 2;
     private LayerRow? _pressed;
+    private KeyModifiers _modifiers;
     private Point _origin,
         _last;
     private IPointer? _pointer;
@@ -117,10 +119,37 @@ internal sealed partial class LayerTree : ScrollViewer
                 row.SyncSelection();
     }
 
+    internal void Select(LayerRow row, bool mask, KeyModifiers modifiers)
+    {
+        var actions = Panels.Actions;
+        bool toggle = modifiers.HasFlag(KeyModifiers.Control);
+        var clicked = row.SelectionTarget(mask);
+        if (mask && modifiers.HasFlag(KeyModifiers.Alt)) { actions.Solo(clicked); return; }
+        var selected = actions.Selection.SelectedLayers.Value;
+        if (modifiers.HasFlag(KeyModifiers.Shift) && !selected.IsEmpty && selected[0].IsMask() == mask)
+        {
+            var rows = Rows.Children.Cast<LayerRow>().ToArray();
+            int start = Array.FindIndex(rows, r => r.SelectionTarget(mask) == selected[0]);
+            int end = Array.IndexOf(rows, row);
+            if (start >= 0 && !clicked.IsNull)
+            {
+                var range = Enumerable.Range(0, Math.Abs(end - start) + 1)
+                    .Select(i => rows[start + i * Math.Sign(end - start)].SelectionTarget(mask))
+                    .Where(e => !e.IsNull);
+                if (toggle) range = selected.Concat(range);
+                actions.Begin("Select Layers").SelectLayers([.. range.Distinct()], true).Commit(CommitPolicy.Latest);
+                return;
+            }
+        }
+        if (mask) actions.Select(clicked, toggle);
+        else row.Select(toggle);
+    }
+
     internal void Press(LayerRow row, PointerPressedEventArgs e)
     {
         Focus();
         _pressed = row;
+        _modifiers = e.KeyModifiers;
         row.Classes.Add("pressed");
         _origin = _last = e.GetPosition(this);
         _pointer = e.Pointer;
@@ -249,7 +278,7 @@ internal sealed partial class LayerTree : ScrollViewer
         var drop = _drop;
         CancelDrag();
         if (!drag)
-            row.Select(false);
+            Select(row, false, _modifiers);
         else if (drop is { } d)
             Panels.Actions.Move(roots, d.Target, d.Zone);
         e.Handled = true;

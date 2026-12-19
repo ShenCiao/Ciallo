@@ -6,7 +6,7 @@ using Frent;
 
 namespace Ciallo.Rendering;
 
-internal enum PaintOp { Clear, Stroke, Erase, Fill, Composite, Image, Over, Add, DestinationIn, ClipOver, ClipAdd, ClipMultiply }
+internal enum PaintOp { Clear, Stroke, Erase, Fill, Composite, Image, Over, Add, DestinationIn, DestinationOut, ClipOver, ClipAdd, ClipMultiply }
 // Shared with the Metal command encoder in PaintSurface.m. Edited is zero for a resident draw,
 // otherwise its one-based indirect draw slot (the current instance range lives in the viewport).
 [StructLayout(LayoutKind.Sequential, Pack = 4)]
@@ -161,6 +161,8 @@ internal sealed class PaintScene
             {
                 if (!paths.Contains(old.Entity)) return old;
                 var layer = new PaintLayer(old.View, old.Entity) { Isolate = old.Isolate };
+                if (old.Coverage is { } input)
+                    layer.Coverage = input with { Layer = Visit(input.Layer) };
                 bool source = false;
                 void Append(CanvasItemView v)
                 {
@@ -193,6 +195,13 @@ internal sealed class PaintScene
         {
             if (view != null) observe?.Invoke(view); // The document root is not a layer.
             var layer = new PaintLayer(view, parent);
+            if (parent.Has<CommonLayerSetting>() && !parent.Mask().IsNull)
+            {
+                var mask = parent.Mask();
+                var setting = mask.Get<LayerMaskSetting>();
+                var input = Layer(mask, mask.Get<LayerView>());
+                layer.Coverage = new(input, setting.Enabled.Value, setting.Invert.Value);
+            }
             int first = Steps.Count;
             _batchStart = first;
             bool hasSource = false;

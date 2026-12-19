@@ -14,6 +14,8 @@ public sealed partial class FolderLayerSetting
     // entity as a value denotes explicit blank exposure. Durations end at the next key.
     [DataMember] public ObservableSortedList<int, Entity>? Exposures;
     [DataMember] public BindableReactiveProperty<ImmutableArray<string>> PreferredNamesForCelSelection { get; } = new([]);
+    // Names remain a disposable file hint. Roles only describe the current editing session.
+    internal BindableReactiveProperty<ImmutableArray<CelPick>> CelSelection { get; } = new([]);
     public bool IsCelFolder
     {
         get => Exposures is not null;

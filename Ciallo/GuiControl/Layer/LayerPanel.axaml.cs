@@ -20,6 +20,10 @@ public sealed partial class LayerPanel : UserControl
     {
         InitializeComponent();
         PreviewDocument.Attach(this, doc => new DocumentPanels(doc, layerPanel: this), () => _panels is null);
+        AddMask.Click += (_, _) => Actions.AddMask(Actions.Selection.PrimaryLayer);
+        MaskEnabled.IsCheckedChanged += (_, _) => { if (!_sync) Actions.SetMask(false, MaskEnabled.IsChecked == true); };
+        MaskInvert.IsCheckedChanged += (_, _) => { if (!_sync) Actions.SetMask(true, MaskInvert.IsChecked == true); };
+        MaskSolo.IsCheckedChanged += (_, _) => { if (!_sync) Actions.Selection.Solo.Value = MaskSolo.IsChecked == true; };
         NewShape.Click += (_, _) => Actions.Add(Actions.Selection.PrimaryLayer);
         NewFolder.Click += (_, _) => Actions.Add(Actions.Selection.PrimaryLayer, folder: true);
         Import.Click += async (_, _) => await ImportImage();
@@ -74,7 +78,7 @@ public sealed partial class LayerPanel : UserControl
         {
             if (_sync) return;
             var selection = Actions.Selection;
-            if (selection.PrimaryLayer.Get<CommonLayerSetting>().MarkColor.Value.HasValue != color.HasValue)
+            if (selection.SelectedLayers.Value.First(e => !e.IsMask()).Get<CommonLayerSetting>().MarkColor.Value.HasValue != color.HasValue)
                 Actions.SetMarkEnabled(color);
             else
                 Actions.Edit("Layer Mark Color", selection.SelectedLayers.Value, s => s.MarkColor, color, CommitPolicy.Coalesce(Mark));
@@ -109,14 +113,29 @@ public sealed partial class LayerPanel : UserControl
         var primary = Actions.Selection.PrimaryLayer;
         _sync = true;
         Import.IsEnabled = Actions.SelectedImageSlot().HasValue;
-        var hasLayer = !primary.IsNull;
+        var layers = Actions.Selection.SelectedLayers.Value;
+        var host = layers.FirstOrDefault(e => !e.IsMask());
+        var mask = layers.FirstOrDefault(LayerOwnership.IsMask);
+        bool hasLayer = !host.IsNull;
+        AddMask.IsEnabled = !primary.IsNull && !primary.IsMask() && primary.Mask().IsNull;
+        DeleteLayers.IsEnabled = !primary.IsNull;
+        MaskProperties.IsVisible = !mask.IsNull;
+        Properties.IsVisible = mask.IsNull || hasLayer;
+        if (!mask.IsNull)
+        {
+            var options = mask.Get<LayerMaskSetting>();
+            MaskEnabled.IsChecked = options.Enabled.Value;
+            MaskInvert.IsChecked = options.Invert.Value;
+            MaskSolo.IsEnabled = layers.Length == 1;
+            MaskSolo.IsChecked = Actions.Selection.Solo.Value;
+        }
         Properties.IsEnabled = ClippingMask.IsEnabled = hasLayer;
-        var settings = hasLayer ? primary.Get<CommonLayerSetting>() : null;
+        var settings = hasLayer ? host.Get<CommonLayerSetting>() : null;
         OpacitySlider.Value = settings?.Opacity.Value ?? 0;
         Mark.Value = settings?.MarkColor.Value;
         ClippingMask.IsChecked = settings?.ClippingMask.Value ?? false;
         var mode = settings?.BlendMode.Value;
-        Blend.SelectedValue = Actions.Selection.SelectedLayers.Value.All(layer => layer.Get<CommonLayerSetting>().BlendMode.Value == mode)
+        Blend.SelectedValue = Actions.Selection.SelectedLayers.Value.All(layer => layer.IsMask() || layer.Get<CommonLayerSetting>().BlendMode.Value == mode)
             ? mode : null;
         _sync = false;
     }

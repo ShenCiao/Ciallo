@@ -16,5 +16,5 @@ internal sealed partial class VectorFillLayerCreationTool : InteractionScope, IL
     internal override bool IsValid => Enum.IsDefined(Strategy.Value);
 
     public static bool CanHandleLayers(ImmutableArray<Entity> layers) =>
-        layers[0].Has<ShapeLayerSetting>();
+        layers[0].Has<ShapeLayerSetting>() && !layers[0].IsMask();
 }

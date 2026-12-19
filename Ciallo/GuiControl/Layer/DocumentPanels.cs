@@ -33,6 +33,7 @@ internal sealed class DocumentPanels : IDisposable
             .Where(m => m.Target.Has<CommonLayerSetting>())
             .Subscribe(_ => Schedule(true))
             .AddTo(_bindings);
+        Actions.Selection.Solo.Subscribe(_ => Schedule()).AddTo(_bindings);
         Actions.Selection.SelectedLayers.Subscribe(_ => Schedule()).AddTo(_bindings);
         Actions.Selection.CurrentFrame.Subscribe(_ =>
         {

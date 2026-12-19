@@ -18,6 +18,7 @@
     <DataTemplate x:Key="ExposureMenu" x:DataType="local:ExposureMenuActions">
       <ContextMenu>
         <MenuItem Header="{loc:Tr New Animation Cel}" Command="{Binding NewCel}"/>
+        <MenuItem Header="{loc:Tr Duplicate Animation Cel}" IsVisible="{Binding HasCel}" Command="{Binding DuplicateCel}"/>
         <MenuItem Header="{loc:Tr Rename Cel}" IsVisible="{Binding HasCel}" Command="{Binding Rename}"/>
         <MenuItem Header="{Binding DeleteLabel}" IsVisible="{Binding Exists}" Command="{Binding Remove}"/>
         <MenuItem Header="{Binding InsertLabel}" IsEnabled="False"/>

@@ -441,6 +441,7 @@ internal sealed class ExposureMenuActions(LayerActions actions, Entity track, in
     public bool HasCel => Exists && _original != track;
     public string DeleteLabel => Localizer.Current[HasCel ? "Delete Cel" : "Delete Blank"];
     public string InsertLabel => Localizer.Current[Exists ? "Replace Cel:" : "Insert Cel:"];
+    public void DuplicateCel() => actions.DuplicateCel(track, key);
     public void NewCel() => actions.NewCel(track, key, true);
     public void Rename() => Dispatcher.UIThread.Post(rename);
     public void Remove() => actions.Begin("Remove Exposure").RemoveKey(exposures, key).Commit();

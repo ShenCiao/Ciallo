@@ -41,7 +41,16 @@ internal sealed partial class DocumentCanvas : CanvasHost, IDisposable
         void UpdateOnion() => Viewport.OnionSkin = ReadOnionSkin(document);
         timeline.OnionSkinEnabled.Subscribe(_ => UpdateOnion()).AddTo(_lifetime);
         timeline.OnionSkinOffsets.Skip(1).Subscribe(_ => UpdateOnion()).AddTo(_lifetime);
-        document.Get<SelectionManager>().SelectedLayers.Skip(1).Subscribe(_ => UpdateOnion()).AddTo(_lifetime);
+        var selection = document.Get<SelectionManager>();
+        void UpdateContent()
+        {
+            Scene.ContentRoot = selection.Solo.Value && !selection.IsPlayingOrScrubbing.Value
+                ? selection.PrimaryLayer : Entity.Null;
+            UpdateOnion();
+        }
+        selection.LayerScopeChanged += UpdateContent;
+        Disposable.Create(() => selection.LayerScopeChanged -= UpdateContent).AddTo(_lifetime);
+        selection.Solo.Subscribe(_ => UpdateContent()).AddTo(_lifetime);
         Picking = new(() => Camera.Zoom);
         AppPreference.PenPressureRemapCurve.Subscribe(points => _pressure = new(points)).AddTo(_lifetime);
         var layers = new LayerActions(document);

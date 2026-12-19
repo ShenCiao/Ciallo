@@ -36,12 +36,20 @@ internal sealed class ArchetypeActions(LayerActions actions, Entity folder, stri
         if (toggle && actions.ActiveTrack == folder)
         {
             var cel = folder.Exposed(actions.Frame);
-            if (cel.Matches([clicked]).Contains(actions.Selection.PrimaryLayer)) return;
+            var matches = cel.Matches([clicked]);
+            if (!matches.IsEmpty && actions.Selection.SelectedLayers.Value.Any(LayerOwnership.IsMask))
+            {
+                var layers = actions.Selection.SelectedLayers.Value;
+                var next = layers.Any(matches.Contains) ? layers.RemoveAll(matches.Contains) : layers.AddRange(matches);
+                actions.Begin("Select Layers").SelectLayers(next, true).Commit(CommitPolicy.Latest);
+                return;
+            }
             var selected = SelectedNames(cel);
             names = selected.Contains(clicked) ? selected.Remove(clicked) : selected.Add(clicked);
         }
         actions
             .Begin("Select Cel Child Archetypes")
+            .Set(_setting.CelSelection, [])
             .Set(_setting.PreferredNamesForCelSelection, names)
             .Then(b => b.SelectLayers(folder.SelectionAt(actions.Frame)))
             .Commit(CommitPolicy.Latest);
@@ -52,7 +60,8 @@ internal sealed class ArchetypeActions(LayerActions actions, Entity folder, stri
         var cmd = actions.Begin("Rename Cel Child Archetype");
         foreach (var member in folder.Archetypes()[clicked])
             cmd.Set(member.Get<CommonLayerSetting>().Name, name);
-        cmd.Set(
+        cmd.Set(_setting.CelSelection, [.. _setting.CelSelection.Value.Select(p => p.Name == clicked ? p with { Name = name } : p)])
+            .Set(
                 _setting.PreferredNamesForCelSelection,
                 [.. RememberedNames.Select(n => n == clicked ? name : n).Distinct()]
             )
@@ -140,7 +149,7 @@ internal sealed class ArchetypeActions(LayerActions actions, Entity folder, stri
                     });
                 break;
         }
-        cmd.Set(_setting.PreferredNamesForCelSelection, names);
+        cmd.Set(_setting.CelSelection, []).Set(_setting.PreferredNamesForCelSelection, names);
         if (follow)
             cmd.Then(b =>
                 b.SelectLayers(results.IsDefault ? folder.SelectionAt(actions.Frame) : results)

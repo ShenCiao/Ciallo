@@ -13,6 +13,9 @@
           <ToggleButton Classes="iconOnly" x:Name="ClippingMask" ToolTip.Tip="{loc:Tr Layer clipping mask}" AutomationProperties.Name="{loc:Tr Layer clipping mask}">
             <w:AppIcon Glyph="clipping-mask" />
           </ToggleButton>
+          <Button Classes="iconOnly" x:Name="AddMask" ToolTip.Tip="{loc:Tr Add layer mask}" AutomationProperties.Name="{loc:Tr Add layer mask}">
+            <w:AppIcon Glyph="layer-mask" />
+          </Button>
           <Button Classes="iconOnly" x:Name="NewShape" ToolTip.Tip="{loc:Tr New Paint Layer}" AutomationProperties.Name="{loc:Tr New Paint Layer}">
             <w:AppIcon Glyph="layers-plus" />
           </Button>
@@ -25,6 +28,11 @@
           <Button Classes="iconOnly" x:Name="Import" ToolTip.Tip="{loc:Tr Import image layer}" AutomationProperties.Name="{loc:Tr Import image layer}">
             <w:AppIcon Glyph="file-image-plus-outline" />
           </Button>
+        </WrapPanel>
+        <WrapPanel x:Name="MaskProperties" IsVisible="False" ItemSpacing="{DynamicResource UI.ItemSpacing}">
+          <CheckBox x:Name="MaskEnabled" Content="{loc:Tr Enable mask}"/>
+          <CheckBox x:Name="MaskInvert" Content="{loc:Tr Invert mask}"/>
+          <CheckBox x:Name="MaskSolo" Content="{loc:Tr Solo mask}"/>
         </WrapPanel>
         <w:AdaptivePair x:Name="Properties" ColumnDefinitions="Auto,*" MinimumColumnEms="7"
                         ColumnSpacing="{DynamicResource UI.ItemSpacing}" RowSpacing="{DynamicResource UI.ItemSpacing}">

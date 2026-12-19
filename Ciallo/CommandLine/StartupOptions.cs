@@ -24,18 +24,18 @@ internal sealed record StartupOptions(bool FactoryStartup = false,
             if (string.IsNullOrWhiteSpace(path) || (path.StartsWith('-') && !args.Contains($"--user-data-dir={path}")))
                 result.AddError("--user-data-dir requires a directory. For names starting with '-', use --user-data-dir=DIR.");
         });
-        var trace = new Option<bool>("--trace-render") { Recursive = true, Description = "Trace rendering for 60 seconds." };
-        var view = new Option<int>("--trace-viewport") { Recursive = true, Description = "Limit render tracing to a viewport ID (0 = all)." };
-        var validation = new Option<bool>("--vulkan-validation") { Recursive = true, Description = "Require Vulkan validation and log driver messages." };
-        var dx11 = new Option<bool>("--dx11-validation") { Recursive = true, Arity = ArgumentArity.Zero,
+        var trace = new Option<bool>("--trace-render") { Arity = ArgumentArity.Zero, Description = "Trace rendering for 60 seconds." };
+        var view = new Option<int>("--trace-viewport") { Description = "Limit render tracing to a viewport ID (0 = all)." };
+        var validation = new Option<bool>("--vulkan-validation") { Arity = ArgumentArity.Zero, Description = "Require Vulkan validation and log driver messages." };
+        var dx11 = new Option<bool>("--dx11-validation") { Arity = ArgumentArity.Zero,
             Description = "Require D3D11/DXGI debug layers on the Windows desktop and log their messages." };
-        var dx11Break = new Option<bool>("--dx11-break-on-error") { Recursive = true, Arity = ArgumentArity.Zero,
+        var dx11Break = new Option<bool>("--dx11-break-on-error") { Arity = ArgumentArity.Zero,
             Description = "Enable DX11 validation and break on errors/corruption (native debugger required)." };
         view.Validators.Add(result => { if (result.GetValue(view) < 0) result.AddError("Viewport ID cannot be negative."); });
         var factory = new Option<bool>("--factory-startup") { Arity = ArgumentArity.Zero,
-            Description = "Use built-in defaults without loading or saving preferences." };
+            Description = "Use default preferences, brushes and workspace without loading or saving them." };
         var debug = new Option<bool>("--debug-info") { Arity = ArgumentArity.Zero,
-            Description = "Print startup and graphics information and keep running." };
+            Description = "Print build, runtime, Zafiro and graphics information and keep running." };
         var noActivate = new Option<bool>("--no-activate") { Arity = ArgumentArity.Zero,
             Description = "Show the main window without requesting keyboard focus at startup." };
         var language = new Option<string?>("--language") { HelpName = "CODE",
@@ -54,7 +54,13 @@ internal sealed record StartupOptions(bool FactoryStartup = false,
         };
         var file = new Argument<string?>("FILE") { Arity = ArgumentArity.ZeroOrOne, Description = "Document to open at startup." };
         var open = new Option<string?>("--open") { HelpName = "FILE", Description = "Open one document at startup." };
-        var command = new RootCommand("Start Ciallo.") { file, open, directory, trace, view, validation, dx11, dx11Break, factory, debug, language, size, noActivate };
+        var command = new RootCommand("Start Ciallo.") { file, open, directory, trace, view, factory, debug, language, size, noActivate };
+        if (OperatingSystem.IsWindows())
+        {
+            command.Options.Add(dx11);
+            command.Options.Add(dx11Break);
+        }
+        else if (!OperatingSystem.IsMacOS()) command.Options.Add(validation);
         command.Validators.Add(result =>
         {
             var positional = result.GetResult(file);
@@ -78,21 +84,27 @@ internal sealed record StartupOptions(bool FactoryStartup = false,
         var output = new Argument<string>("png");
         var width = new Option<int>("--width") { DefaultValueFactory = _ => 1024 };
         var height = new Option<int>("--height") { DefaultValueFactory = _ => 1024 };
-        var frames = new Option<int>("--frames") { DefaultValueFactory = _ => 30 };
+        var iterations = new Option<int?>("--benchmark-iterations")
+        {
+            Description = "After exporting, time N renders of the same frame (untiled images only).", HelpName = "N"
+        };
         var atFrame = new Option<int?>("--frame") { Description = "Timeline frame (defaults to the saved playhead)." };
-        var capture = new System.CommandLine.Command("render", "Render a document to a new transparent PNG using the native graphics backend.") { input, output, width, height, frames, atFrame };
+        var capture = new System.CommandLine.Command("render", "Render a document to a new transparent PNG using the native graphics backend.") { input, output, width, height, iterations, atFrame, trace, view };
+        if (!OperatingSystem.IsMacOS()) capture.Options.Add(validation);
         capture.SetAction(r =>
         {
-            int w = r.GetValue(width), h = r.GetValue(height), n = r.GetValue(frames);
-            if (w < 1 || h < 1 || n < 1) { Console.Error.WriteLine("Image dimensions and frame count must be positive."); return 2; }
+            int w = r.GetValue(width), h = r.GetValue(height);
+            var n = r.GetValue(iterations);
+            if (w < 1 || h < 1 || n < 1) { Console.Error.WriteLine("Image dimensions and benchmark iterations must be positive."); return 2; }
             return RenderPng(r.GetValue(input)!, r.GetValue(output)!, w, h, n, r.GetValue(atFrame));
         });
         command.Subcommands.Add(capture);
         var seqProject = new Argument<string>("project"); var folder = new Argument<string>("directory");
         var sw = new Option<int>("--width") { DefaultValueFactory = _ => 1024 }; var sh = new Option<int>("--height") { DefaultValueFactory = _ => 1024 };
-        var sequence = new System.CommandLine.Command("render-sequence", "Export the playback range as numbered transparent PNGs.") { seqProject, folder, sw, sh };
+        var sequence = new System.CommandLine.Command("render-sequence", "Export the playback range as numbered transparent PNGs.") { seqProject, folder, sw, sh, trace, view };
+        if (!OperatingSystem.IsMacOS()) sequence.Options.Add(validation);
         sequence.SetAction(r => r.GetValue(sw)>0 && r.GetValue(sh)>0
-            ? RenderPng(r.GetValue(seqProject)!, r.GetValue(folder)!, r.GetValue(sw),r.GetValue(sh),1,sequence:true) : 2);
+            ? RenderPng(r.GetValue(seqProject)!, r.GetValue(folder)!, r.GetValue(sw),r.GetValue(sh),sequence:true) : 2);
         command.Subcommands.Add(sequence);
         var exchangeInput = new Argument<string>("project");
         var exchangeOutput = new Argument<string>("glb2dim");
@@ -125,23 +137,26 @@ internal sealed record StartupOptions(bool FactoryStartup = false,
         }
         if (parsed.Action != parsed.CommandResult.Command.Action)
             return parsed.Invoke();
-        if (parsed.GetValue(dx11) || parsed.GetValue(dx11Break))
+        var selected = parsed.CommandResult.Command;
+        if (selected != command)
         {
-            if (!OperatingSystem.IsWindows() || parsed.CommandResult.Command != command)
+            foreach (var option in command.Options)
             {
-                Console.Error.WriteLine("DX11 validation is supported only for the Windows desktop, not CLI exports.");
+                if (option.Recursive || selected.Options.Contains(option) || parsed.GetResult(option)?.IdentifierToken == null) continue;
+                Console.Error.WriteLine($"{option.Name} is not supported by {selected.Name}.");
                 return 2;
             }
-            if (parsed.GetValue(validation))
+            if (parsed.GetResult(file) is { Tokens.Count: > 0 })
             {
-                Console.Error.WriteLine("Choose either DX11 or Vulkan validation, not both.");
+                Console.Error.WriteLine($"Place the input document after {selected.Name}.");
                 return 2;
             }
-            if (parsed.GetValue(dx11Break) && !Diagnostics.Dx11Validation.NativeDebuggerAttached())
-            {
-                Console.Error.WriteLine("--dx11-break-on-error requires a native Windows debugger. Use --dx11-validation alone for logging.");
-                return 2;
-            }
+        }
+        if (OperatingSystem.IsWindows() && selected == command &&
+            parsed.GetValue(dx11Break) && !Diagnostics.Dx11Validation.NativeDebuggerAttached())
+        {
+            Console.Error.WriteLine("--dx11-break-on-error requires a native Windows debugger. Use --dx11-validation alone for logging.");
+            return 2;
         }
         try
         {
@@ -161,7 +176,7 @@ internal sealed record StartupOptions(bool FactoryStartup = false,
 
     private static bool Dimension(string text, out int value) =>
         int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out value) && value > 0;
-    private static int RenderPng(string project, string output, int width, int height, int samples, int? selected = null, bool sequence = false)
+    private static int RenderPng(string project, string output, int width, int height, int? samples = null, int? selected = null, bool sequence = false)
     {
         using var gpu = Rendering.SharedGraphicsDevice.CreateStandalone();
         using var data = Diagnostics.AppLog.Operation("Document.Open", () => DuckDbProjectSerializer.Load(project));
@@ -175,8 +190,11 @@ internal sealed record StartupOptions(bool FactoryStartup = false,
             try { job.Write(job.Frames(viewport), gpu, plan); log.Complete(); }
             catch (Exception error) { log.Fail(error); throw; }
         }
-        if (!sequence && plan.Image == plan.Tile) Diagnostics.ViewportBenchmark.Measure(viewport, gpu, samples);
-        else if (!sequence) Console.WriteLine("Skipped the full-viewport benchmark for a tiled export.");
+        if (samples is { } count)
+        {
+            if (plan.Image == plan.Tile) Diagnostics.ViewportBenchmark.Measure(viewport, gpu, count);
+            else Console.WriteLine("Skipped the full-viewport benchmark for a tiled export.");
+        }
         return 0;
     }
 

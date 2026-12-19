@@ -117,7 +117,7 @@ Vulkan 保持设备内队列优先级 `1.0`。所选队列族报告支持全局�
 
 PNG 导出按最终像素尺寸分块；单图和序列使用相同的预算。导出对话框的「导出详情」显示每帧分块和预计的 GPU 工作内存，不计文档资源、编辑器或驱动本身。块工作区按 1.5 GiB 规划，CPU 按横带编码，不在内存中拼接整张图。缩放倍率没有固定上限，四舍五入后的每一边必须是 PNG 可表示的正整数（至多 2,147,483,647 像素）。
 
-`dotnet run -c Release -- render "项目.ciallo" "输出.png" --width 4096 --height 4096 --frames 60` 在透明背景上按比例居中绘制已保存的当前帧。`--frame 7` 指定时间轴帧号；`--frames 60` 表示重复渲染同一帧 60 次用于计时；分块出图时跳过整视口计时。导出时，动态虚线的时间由帧号和帧率确定。
+`dotnet run -c Release -- render "项目.ciallo" "输出.png" --width 4096 --height 4096 --benchmark-iterations 60` 在透明背景上按比例居中绘制已保存的当前帧。`--frame 7` 指定时间轴帧号；`--benchmark-iterations 60` 表示重复渲染同一帧 60 次用于计时；分块出图时跳过整视口计时。导出时，动态虚线的时间由帧号和帧率确定。
 
 `render-sequence "项目.ciallo" "输出目录" --width 1024 --height 1024` 导出文档播放区间，包含起始帧、不含结束帧，从 `frame_0000.png` 开始编号。PNG 导出不会覆盖已有文件。`export-glb2dim "项目.ciallo" "画廊.glb2dim"` 将当前帧导出为网页使用的 [`.glb2dim`](helper/RenderExchangeFormatRequirements.md) 文件，支持无虚线的 Airbrush 笔画和普通填充多边形组成的绘图层、文件夹。
 

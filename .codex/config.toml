@@ -1,0 +1,5 @@
+[mcp_servers.Zafiro]
+command = "dotnet"
+cwd = "Ciallo"
+args = ["tool", "run", "zafiro-avalonia-mcp"]
+startup_timeout_sec = 60

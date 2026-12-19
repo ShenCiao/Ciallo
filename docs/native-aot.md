@@ -1,10 +1,10 @@
 # Native AOT
 
-Desktop packages default to self-contained JIT. Select Native AOT independently for Windows x64, Linux x64 and macOS arm64 in the [packaging workflows](releases.md#desktop-packages).
+[Desktop CI packages](releases.md#desktop-packages) use Release Native AOT on Windows x64, Linux x64 and macOS arm64.
 
 ## CI checks
 
-Pull requests to `dev` and `main` build JIT packages and verify Native AOT separately on each platform. Manual workflows verify only the platforms selected for AOT. Each AOT job publishes from fresh intermediates, runs the linked executable with `--help` and checks the publish log before packaging. This verifies command-line startup, not graphics, document I/O or signing.
+Every desktop packaging job publishes from fresh intermediates, runs the linked executable with `--help` and checks the publish log before packaging. This verifies command-line startup, not graphics, document I/O or signing.
 
 The [warning baseline](../.github/scripts/aot-warnings.txt) is a shared upper bound, initially measured on Windows. The [check](../.github/scripts/check-aot-warnings.ps1) compares full IL diagnostics without the trailing project path. A missing diagnostic is allowed; a new or changed message or an extra occurrence fails the job. The baseline tracks regressions, **not** approval of the open items below. Linux and macOS still need their first runner validation.
 

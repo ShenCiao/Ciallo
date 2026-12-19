@@ -1,9 +1,4 @@
 sandbox_mode = "danger-full-access"
-[mcp_servers.Zafiro]
-command = "dotnet"
-args = ["tool", "run", "zafiro-avalonia-mcp"]
-startup_timeout_sec = 60
-
 [mcp_servers.avalonia-docs]
 url = "https://docs-mcp.avaloniaui.net/mcp"
 

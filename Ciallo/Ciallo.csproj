@@ -3,6 +3,7 @@
   <PropertyGroup>
     <SelfContained Condition="'$(UseSatoriGC)' == 'true'">true</SelfContained>
     <AppendRuntimeIdentifierToOutputPath Condition="'$(RuntimeIdentifier)' == ''">false</AppendRuntimeIdentifierToOutputPath>
+    <DefineConstants Condition="'$(UseSatoriGC)' == 'true'">$(DefineConstants);SATORI_GC</DefineConstants>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net11.0</TargetFramework>
     <RootNamespace>Ciallo</RootNamespace>

@@ -5,19 +5,6 @@ name: Ciallo Publish Release
 
 "on":
   workflow_dispatch:
-    inputs:
-      aot_windows:
-        description: Use Native AOT instead of JIT for Windows x64.
-        type: boolean
-        default: false
-      aot_linux:
-        description: Use Native AOT instead of JIT for Linux x64.
-        type: boolean
-        default: false
-      aot_macos:
-        description: Use Native AOT instead of JIT for macOS arm64.
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -77,9 +64,6 @@ jobs:
     with:
       checkout_ref: ${{ needs.prepare.outputs.head_sha }}
       release_ref: ${{ needs.prepare.outputs.tag }}
-      aot_windows: ${{ inputs.aot_windows }}
-      aot_linux: ${{ inputs.aot_linux }}
-      aot_macos: ${{ inputs.aot_macos }}
       sign_macos: true
     secrets: inherit
 

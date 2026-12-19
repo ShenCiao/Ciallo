@@ -370,6 +370,5 @@ MigrationBackup/
 /Ciallo/addons/fennara/
 /Ciallo/addons/.fennara.ciallo-*/
 /Ciallo/*.fennara.bak
-/.codex/config.toml
 /.codex/.config.toml.ciallo-*
 /tools/engine/.dependencies.lock.ciallo-*

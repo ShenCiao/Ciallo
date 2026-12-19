@@ -1,5 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <Sdk Name="PublishWithSatoriGC" Version="11.0.2-satori.50427786344.1" />
   <PropertyGroup>
+    <SelfContained Condition="'$(UseSatoriGC)' == 'true'">true</SelfContained>
+    <AppendRuntimeIdentifierToOutputPath Condition="'$(RuntimeIdentifier)' == ''">false</AppendRuntimeIdentifierToOutputPath>
     <OutputType>Exe</OutputType>
     <TargetFramework>net11.0</TargetFramework>
     <Nullable>enable</Nullable>

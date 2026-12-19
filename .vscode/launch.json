@@ -6,7 +6,7 @@
       "type": "coreclr",
       "request": "launch",
       "preLaunchTask": "build: Debug",
-      "program": "${workspaceFolder}/Ciallo/bin/Debug/net11.0/Ciallo.dll",
+      "program": "${workspaceFolder}/Ciallo/bin/Debug/net11.0/Ciallo",
       "windows": {
         "program": "${workspaceFolder}/Ciallo/bin/Debug/net11.0/Ciallo.exe"
       },
@@ -32,7 +32,10 @@
       "type": "coreclr",
       "request": "launch",
       "preLaunchTask": "build: Release",
-      "program": "${workspaceFolder}/Ciallo/bin/Release/net11.0/Ciallo.dll",
+      "program": "${workspaceFolder}/Ciallo/bin/Release/net11.0/Ciallo",
+      "windows": {
+        "program": "${workspaceFolder}/Ciallo/bin/Release/net11.0/Ciallo.exe"
+      },
       "args": [],
       "cwd": "${workspaceFolder}/Ciallo",
       "console": "internalConsole",

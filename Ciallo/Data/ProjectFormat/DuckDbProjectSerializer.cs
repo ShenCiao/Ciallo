@@ -200,12 +200,9 @@ public static class DuckDbProjectSerializer
         bool legacyLayer = context.Version < 5 && component.Name == nameof(CommonLayerSetting) && !actual.Contains(nameof(CommonLayerSetting.Mask));
         if (legacyLayer) expected.Remove(nameof(CommonLayerSetting.Mask));
         if (legacyPaper) { expected.Remove(nameof(DocumentSetting.ArtboardBounds)); expected.Add("ReferenceSize"); }
-        if (hasOverrideColor) expected.Add("OverrideColor");
         var missing = expected.Except(actual).Where(c => context.Version != 1 || VersionOneFieldDefault(component.Name, c) is null).ToArray();
-        // For a marker, row membership is the entire payload.
-        var unsupported = columns.Length == 0 ? [] : actual.Except(expected).ToArray();
-        if (missing.Length != 0 || unsupported.Length != 0)
-            throw new InvalidDataException($"Fields differ in {component.TableName}. Missing: {string.Join(", ", missing)}; unsupported: {string.Join(", ", unsupported)}.");
+        if (missing.Length != 0)
+            throw new InvalidDataException($"Missing fields in {component.TableName}: {string.Join(", ", missing)}.");
 
         var projection = columns.Select(c => legacyLayer && c == nameof(CommonLayerSetting.Mask) ? "NULL::INTEGER" :
             legacyPaper && c == nameof(DocumentSetting.ArtboardBounds)
